@@ -72,6 +72,12 @@ See the [performance plan](docs/performance.md), [release readiness notes](docs/
 
 The planned Country Experience feature is tracked in [Issue #3](https://github.com/nadjmbo-pixel/nbtube/issues/3). The detailed implementation reference for coding agents is [docs/COUNTRY_EXPERIENCE_IMPLEMENTATION.md](docs/COUNTRY_EXPERIENCE_IMPLEMENTATION.md). OpenCode and contributors should read that document before implementing the feature. It is a specification; the feature is not considered implemented until code, tests and builds are complete.
 
+## OpenCode implementation task — discovery, guest Shorts and Settings
+
+The active engineering task is documented in [docs/DISCOVERY_GUEST_SHORTS_SETTINGS_FIX.md](docs/DISCOVERY_GUEST_SHORTS_SETTINGS_FIX.md). OpenCode must read that document and `OPENCODE_MASTER_BRIEF.md` before editing. It covers the reported signed-in Home recommendations issue, public Home fallback, guest Shorts playback, country-aware discovery for signed-in and guest users, and a complete NBTUBE-native Settings redesign. The task is not complete until source changes, regression tests and CI builds pass.
+
+Implementation branch: [fix/discovery-guest-shorts-settings](https://github.com/nadjmbo-pixel/nbtube/tree/fix/discovery-guest-shorts-settings).
+
 ## Build from source
 
 Requirements: JDK 21 and Android SDK.

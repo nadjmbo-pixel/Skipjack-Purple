@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Discovery modes, Shorts guest prompts/errors and Settings group labels. -->
+<resources>
+    <string name="home_mode_explore">Explorar</string>
+    <string name="home_mode_for_you">Para ti</string>
+    <string name="home_mode_explore_country">Explorar %1$s</string>
+    <string name="home_mode_explore_note">Descubrimiento regional público para %1$s. Usa el país elegido en Ajustes › Descubrimiento y país; no cambia tu cuenta de Google.</string>
+    <string name="home_mode_for_you_note">Personalizado por YouTube según la actividad de tu cuenta. El país aún puede influir en algunos resultados.</string>
+    <string name="home_fallback_notice">No se cargaron las recomendaciones de tu cuenta, así que esto es Explorar público para %1$s.</string>
+    <string name="home_empty_title">Aún no hay recomendaciones</string>
+    <string name="home_empty_body">Inténtalo de nuevo o busca algo que ver. El descubrimiento público puede ser limitado en este país.</string>
+    <string name="shorts_sign_in_title">Inicia sesión para continuar</string>
+    <string name="shorts_sign_in_to_comment">Inicia sesión para comentar en Shorts.</string>
+    <string name="shorts_more_failed">No se pudieron cargar más Shorts. Inténtalo de nuevo.</string>
+    <string name="shorts_fresh_failed">No se pudo actualizar Shorts. Inténtalo de nuevo.</string>
+    <string name="settings_group_account_privacy">Cuenta y privacidad</string>
+    <string name="settings_group_playback">Reproducción</string>
+    <string name="settings_group_discovery_country">Descubrimiento y país</string>
+    <string name="settings_group_shorts">Shorts</string>
+    <string name="settings_group_appearance_language">Apariencia e idioma</string>
+    <string name="settings_group_downloads_storage">Descargas y almacenamiento</string>
+    <string name="settings_group_notifications">Notificaciones</string>
+    <string name="settings_group_accessibility">Accesibilidad</string>
+    <string name="settings_group_diagnostics_about">Diagnóstico y acerca de</string>
+    <string name="settings_section_country">País para el descubrimiento</string>
+    <string name="settings_discovery_controls">Controles de feed y enfoque</string>
+    <string name="settings_all_groups">Todos los ajustes</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Discovery modes, Shorts guest prompts/errors and Settings group labels. -->
+<resources>
+    <string name="home_mode_explore">Esplora</string>
+    <string name="home_mode_for_you">Per te</string>
+    <string name="home_mode_explore_country">Esplora %1$s</string>
+    <string name="home_mode_explore_note">Scoperta regionale pubblica per %1$s. Usa il paese scelto in Impostazioni › Scoperta e paese; non cambia il tuo account Google.</string>
+    <string name="home_mode_for_you_note">Personalizzato da YouTube in base all\'attività del tuo account. Il paese può comunque influenzare alcuni risultati.</string>
+    <string name="home_fallback_notice">I consigli dell\'account non si sono caricati: questo è Esplora pubblico per %1$s.</string>
+    <string name="home_empty_title">Ancora nessun consiglio</string>
+    <string name="home_empty_body">Riprova o cerca qualcosa da guardare. La scoperta pubblica può essere limitata in questo paese.</string>
+    <string name="shorts_sign_in_title">Accedi per continuare</string>
+    <string name="shorts_sign_in_to_comment">Accedi per commentare gli Shorts.</string>
+    <string name="shorts_more_failed">Impossibile caricare altri Shorts. Riprova.</string>
+    <string name="shorts_fresh_failed">Impossibile aggiornare gli Shorts. Riprova.</string>
+    <string name="settings_group_account_privacy">Account e privacy</string>
+    <string name="settings_group_playback">Riproduzione</string>
+    <string name="settings_group_discovery_country">Scoperta e paese</string>
+    <string name="settings_group_shorts">Shorts</string>
+    <string name="settings_group_appearance_language">Aspetto e lingua</string>
+    <string name="settings_group_downloads_storage">Download e archiviazione</string>
+    <string name="settings_group_notifications">Notifiche</string>
+    <string name="settings_group_accessibility">Accessibilità</string>
+    <string name="settings_group_diagnostics_about">Diagnostica e info</string>
+    <string name="settings_section_country">Paese per la scoperta</string>
+    <string name="settings_discovery_controls">Controlli feed e concentrazione</string>
+    <string name="settings_all_groups">Tutte le impostazioni</string>
+</resources>

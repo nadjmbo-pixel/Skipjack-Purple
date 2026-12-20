@@ -447,7 +447,7 @@ fun CommentsCard(state: CommentsState, onOpen: () -> Unit) {
  * down move the panel the same way (the author, 2026-10-10).
  */
 @Composable
-fun CommentsPanel(state: CommentsState, partialTop: Dp, onClose: () -> Unit) {
+fun CommentsPanel(state: CommentsState, partialTop: Dp, onClose: () -> Unit, onSignIn: (() -> Unit)? = null, signedIn: Boolean = Account.signedIn) {
     val c = MaterialTheme.colorScheme
     PlayerPanel(
         partialTop = partialTop,
@@ -491,11 +491,14 @@ fun CommentsPanel(state: CommentsState, partialTop: Dp, onClose: () -> Unit) {
             }
             item { Spacer(Modifier.height(12.dp)) }
         }
-        if (Account.signedIn) Composer(state) else Text(
-            stringResource(R.string.comments_sign_in_to_comment),
-            color = c.onSurfaceVariant, fontSize = 13.sp,
-            modifier = Modifier.fillMaxWidth().background(c.surfaceContainer).padding(horizontal = 20.dp, vertical = 14.dp),
-        )
+        if (signedIn) Composer(state) else {
+            val action = onSignIn?.let { Modifier.pressable(onClick = it) } ?: Modifier
+            Text(
+                stringResource(R.string.comments_sign_in_to_comment),
+                color = if (onSignIn != null) c.primary else c.onSurfaceVariant, fontSize = 13.sp,
+                modifier = Modifier.fillMaxWidth().then(action).background(c.surfaceContainer).padding(horizontal = 20.dp, vertical = 14.dp),
+            )
+        }
         // Clear of the gesture bar when the keyboard isn't up.
         Spacer(Modifier.fillMaxWidth().background(c.surfaceContainer).windowInsetsBottomHeight(WindowInsets.navigationBars))
     }

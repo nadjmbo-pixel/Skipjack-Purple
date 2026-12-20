@@ -21,6 +21,8 @@ class MyTubeApplication : Application(), ImageLoaderFactory {
         AppLog.init(this)
         // First: everything below may already word something (str()).
         AppLanguage.init(this)
+        // Country Experience: local preference used by discovery requests (default Automatic = US).
+        CountryPreference.init(this)
         NewPipe.init(NewPipeDownloader.instance)
         // The iOS client only adds HLS livestream formats; live streams play from the DASH manifest the other
         // clients' answer already has (Live.kt), so that request is skipped.
@@ -75,7 +77,7 @@ class MyTubeApplication : Application(), ImageLoaderFactory {
         // composition. An object first touched on a background thread (BotCheck from PlayerFallback's
         // request) made its state after the player's composition snapshot was taken, and reading it
         // there crashed: "Reading a state that was created after the snapshot was taken" (2026-11-21).
-        listOf<Any>(BotCheck, StreamRecovery, ChannelNames, Dismissed, IncomingLinks, StatusBarOverVideo, SharedVideoTexture, LiveSetting, LiveReminders, Downloads, LocalPlaylists, WatchedStore, RecentVideos, Wrapped, Moments, GuestMode, FeedFilters, SubscriptionGroups, OpenDownloads, AccountSwitcher, SleepTimer, Ambient, Dislikes, FocusMode, SceneIndex, FocusTrails)
+        listOf<Any>(BotCheck, StreamRecovery, ChannelNames, Dismissed, IncomingLinks, StatusBarOverVideo, SharedVideoTexture, LiveSetting, LiveReminders, Downloads, LocalPlaylists, WatchedStore, RecentVideos, Wrapped, Moments, GuestMode, FeedFilters, SubscriptionGroups, CountryPreference, OpenDownloads, AccountSwitcher, SleepTimer, Ambient, Dislikes, FocusMode, SceneIndex, FocusTrails)
             .forEach { it.hashCode() }
         // Stream URLs are bound to the network they were fetched on: forget them on a switch.
         getSystemService(android.net.ConnectivityManager::class.java)?.registerDefaultNetworkCallback(

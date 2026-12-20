@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Discovery modes, Shorts guest prompts/errors and Settings group labels. -->
+<resources>
+    <string name="home_mode_explore">Odkrywaj</string>
+    <string name="home_mode_for_you">Dla Ciebie</string>
+    <string name="home_mode_explore_country">Odkrywaj: %1$s</string>
+    <string name="home_mode_explore_note">Publiczne regionalne odkrywanie dla %1$s. Używa kraju z Ustawienia › Odkrywanie i kraj; nie zmienia Twojego konta Google.</string>
+    <string name="home_mode_for_you_note">Spersonalizowane przez YouTube na podstawie aktywności konta. Kraj nadal może wpływać na część wyników.</string>
+    <string name="home_fallback_notice">Nie udało się wczytać rekomendacji konta, więc to publiczne Odkrywanie dla %1$s.</string>
+    <string name="home_empty_title">Brak rekomendacji</string>
+    <string name="home_empty_body">Spróbuj ponownie lub wyszukaj coś do obejrzenia. Publiczne odkrywanie może być ograniczone w tym kraju.</string>
+    <string name="shorts_sign_in_title">Zaloguj się, aby kontynuować</string>
+    <string name="shorts_sign_in_to_comment">Zaloguj się, aby komentować Shorts.</string>
+    <string name="shorts_more_failed">Nie udało się wczytać kolejnych Shorts. Spróbuj ponownie.</string>
+    <string name="shorts_fresh_failed">Nie udało się odświeżyć Shorts. Spróbuj ponownie.</string>
+    <string name="settings_group_account_privacy">Konto i prywatność</string>
+    <string name="settings_group_playback">Odtwarzanie</string>
+    <string name="settings_group_discovery_country">Odkrywanie i kraj</string>
+    <string name="settings_group_shorts">Shorts</string>
+    <string name="settings_group_appearance_language">Wygląd i język</string>
+    <string name="settings_group_downloads_storage">Pobieranie i pamięć</string>
+    <string name="settings_group_notifications">Powiadomienia</string>
+    <string name="settings_group_accessibility">Ułatwienia dostępu</string>
+    <string name="settings_group_diagnostics_about">Diagnostyka i informacje</string>
+    <string name="settings_section_country">Kraj odkrywania</string>
+    <string name="settings_discovery_controls">Sterowanie kanałem i skupieniem</string>
+    <string name="settings_all_groups">Wszystkie ustawienia</string>
+</resources>

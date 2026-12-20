@@ -21,8 +21,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
@@ -113,6 +111,7 @@ import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.LiveTv
@@ -145,7 +144,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -155,7 +153,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
@@ -165,7 +162,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -178,6 +174,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -226,9 +226,37 @@ enum class SettingsPage(@StringRes val titleRes: Int, val icon: ImageVector) {
     Account(R.string.settings_account, Icons.Rounded.Person),
 }
 
+/** The nine NBTUBE Settings groups, in the landing page's order. */
+enum class SettingsGroup(@StringRes val titleRes: Int, val icon: ImageVector) {
+    AccountPrivacy(R.string.settings_group_account_privacy, Icons.Rounded.Person),
+    Playback(R.string.settings_group_playback, Icons.Rounded.PlayCircle),
+    DiscoveryCountry(R.string.settings_group_discovery_country, Icons.Rounded.Public),
+    Shorts(R.string.settings_group_shorts, Icons.Rounded.SlowMotionVideo),
+    AppearanceLanguage(R.string.settings_group_appearance_language, Icons.Rounded.Palette),
+    DownloadsStorage(R.string.settings_group_downloads_storage, Icons.Rounded.Download),
+    Notifications(R.string.settings_group_notifications, Icons.Rounded.Notifications),
+    Accessibility(R.string.settings_group_accessibility, Icons.Rounded.ClosedCaption),
+    DiagnosticsAbout(R.string.settings_group_diagnostics_about, Icons.Rounded.Info);
+
+    val pages: List<SettingsPage> get() = when (this) {
+        AccountPrivacy -> listOf(SettingsPage.Account)
+        Playback -> listOf(SettingsPage.Playback, SettingsPage.SponsorBlock)
+        DiscoveryCountry -> listOf(SettingsPage.YourFeed, SettingsPage.Focus)
+        Shorts -> listOf(SettingsPage.Shorts)
+        AppearanceLanguage -> listOf(SettingsPage.Appearance, SettingsPage.Language)
+        DownloadsStorage -> listOf(SettingsPage.Downloads)
+        Notifications -> listOf(SettingsPage.Notifications)
+        Accessibility -> listOf(SettingsPage.Captions)
+        DiagnosticsAbout -> listOf(SettingsPage.About)
+    }
+}
+
+internal fun settingsGroupOf(page: SettingsPage): SettingsGroup =
+    SettingsGroup.entries.first { page in it.pages }
+
+/** A calm NBTUBE-native Settings frame: fixed top bar, one readable scroll column, no folded hero. */
+private val SettingsCardCorner = 16.dp
 private val BarHeight = 64.dp
-/** Scrolled this far, the big title has folded into the bar. */
-private val FoldDistance = 70.dp
 private val OuterCorner = 21.dp
 private val InnerCorner = 7.dp
 private val JoinGap = 3.dp
@@ -236,14 +264,13 @@ private const val SourceUrl = "https://github.com/nadjmbo-pixel/Skipjack-Purple"
 private const val DonateUrl = "https://ko-fi.com/arnauluengo"
 
 /**
- * The whole page. [active] is false while it slides away (its Back stops catching). Back goes up one
- * level: a category → the front page, a search → cleared, the front page → closed.
+ * The NBTUBE Settings experience: a searchable landing page with a compact account summary,
+ * quick controls and nine clearly named groups. Each group opens a focused hub (or its single
+ * page), with country discovery under Discovery & country. Back goes one level up; every
+ * existing setting and action stays one search away.
  *
- * [wide] (a window 600 dp or wider; large screens, "Rail 3" in docs/design/large-screens-rail.html): list-detail.
- * The front page stays on the left with the open category's tile lit; the category is a panel on the right
- * with its own title and scroll. Both are always in view, so Back only clears a search, then closes. All
- * state lives above the switch, so a window that narrows (rotation, a fold) carries on as the phone page on
- * the same category, and going wide again keeps it.
+ * [wide] keeps the group list on the left and the selected group/page on the right. All state
+ * lives above the switch, so resizing carries on where the person was.
  */
 @Composable
 fun SettingsScreen(
@@ -253,7 +280,7 @@ fun SettingsScreen(
     onSignIn: () -> Unit,
     onSignedOut: () -> Unit,
     wide: Boolean = false,
-    /** Open on this category (Downloads' gear); null = the front page. */
+    /** Open on this category (Downloads' gear, Home's feed filters); null = the landing page. */
     startPage: SettingsPage? = null,
     /** Settings › Downloads › Manage downloads. */
     onOpenDownloads: () -> Unit = {},
@@ -262,28 +289,54 @@ fun SettingsScreen(
 ) {
     val c = MaterialTheme.colorScheme
     val reduced = rememberReducedMotion()
-    // Saveable: picking a language rebuilds the window, which reopens here on Language.
-    // Opened wide, the panel's first category counts as open, so a window that narrows stays on it.
-    var page by rememberSaveable { mutableStateOf(startPage ?: if (wide) SettingsPage.Playback else null) }
-    /** The category opened last this session: what the wide page's panel shows while [page] is null (back on the phone's front page). */
-    var last by rememberSaveable { mutableStateOf(startPage ?: SettingsPage.Playback) }
+    var page by rememberSaveable { mutableStateOf(startPage) }
+    var group by rememberSaveable { mutableStateOf<SettingsGroup?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
-    /** The setting a search result points at, lit once its category opens. */
+    /** The setting a search result points at, lit once its group/page opens. */
     var target by remember { mutableStateOf<String?>(null) }
-    /** Counts search picks, so a result in the category already open (wide) still scrolls to its row. */
+    /** Counts search picks, so a result in the open screen still scrolls to its row. */
     var findSeq by remember { mutableIntStateOf(0) }
     val indexScroll = rememberScrollState()
-    // Moodii's entrance: flips true a frame after Settings opens; the front page rises in once per opening.
-    val entered by rememberEntered()
     val searchFocus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
-    val panelShift = with(LocalDensity.current) { PanelShift.roundToPx() }
+    val panelShift = with(LocalDensity.current) { 24.dp.roundToPx() }
 
-    fun open(to: SettingsPage, key: String?) {
+    fun openPage(to: SettingsPage, key: String?, fromGroup: Boolean = false) {
         target = key
         page = to
-        last = to
+        if (!fromGroup) group = null
         if (key != null) findSeq++
+    }
+
+    fun openGroup(to: SettingsGroup) {
+        target = null
+        query = ""
+        focusManager.clearFocus(force = true)
+        if (to.pages.size == 1) {
+            page = to.pages.single()
+            group = null
+        } else {
+            group = to
+            page = null
+        }
+    }
+
+    fun pickHit(hit: Hit) {
+        focusManager.clearFocus(force = true)
+        val hitPage = hit.page
+        if (hitPage != null) {
+            openPage(hitPage, hit.key)
+        } else {
+            val g = hit.group ?: return
+            if (hit.key != null) {
+                group = g
+                page = null
+                target = hit.key
+                findSeq++
+            } else {
+                openGroup(g)
+            }
+        }
     }
 
     val close = { focusManager.clearFocus(force = true); onClose() }
@@ -291,42 +344,38 @@ fun SettingsScreen(
     BackHandler(enabled = active) {
         when {
             !wide && page != null -> { page = null; target = null }
+            !wide && group != null -> { group = null; target = null }
             query.isNotEmpty() -> query = ""
             else -> close()
         }
     }
 
     @Composable
-    fun Front(selected: SettingsPage?) = FrontPane(
+    fun Front(selected: SettingsGroup?) = FrontPane(
         player = player,
         query = query,
         onQuery = { query = it },
         scroll = indexScroll,
-        entered = entered,
         searchFocus = searchFocus,
         selected = selected,
-        onOpen = { open(it, null) },
-        onPick = { hit ->
-            focusManager.clearFocus(force = true)
-            open(hit.page, hit.key)
-        },
+        onOpenGroup = ::openGroup,
+        onPick = ::pickHit,
         onClose = close,
     )
 
     @Composable
-    fun Category(shown: SettingsPage, inPanel: Boolean) {
+    fun Category(shown: SettingsPage, inPanel: Boolean, onBack: () -> Unit) {
         val scroll = rememberScrollState()
-        val find = remember(shown) { Find(target) }
-        // A plain field the reach effect reads: the row the latest search pick points at (null after a tile tap).
+        val find = remember(shown) { Find(target, reduced) }
         find.key = target
-        FoldingPage(
+        SettingsPageFrame(
             title = stringResource(shown.titleRes),
             summary = summaryOf(shown),
             scroll = scroll,
             find = find,
             findSeq = findSeq,
             inPanel = inPanel,
-            onBack = { page = null; target = null },
+            onBack = onBack,
         ) {
             CompositionLocalProvider(LocalFind provides find) {
                 when (shown) {
@@ -347,8 +396,38 @@ fun SettingsScreen(
         }
     }
 
+    @Composable
+    fun Group(shown: SettingsGroup, inPanel: Boolean, onBack: () -> Unit) {
+        val scroll = rememberScrollState()
+        val find = remember(shown) { Find(target, reduced) }
+        find.key = target
+        SettingsPageFrame(
+            title = stringResource(shown.titleRes),
+            summary = groupSummary(shown),
+            scroll = scroll,
+            find = find,
+            findSeq = findSeq,
+            inPanel = inPanel,
+            onBack = onBack,
+        ) {
+            CompositionLocalProvider(LocalFind provides find) {
+                if (shown == SettingsGroup.DiscoveryCountry) {
+                    GroupLabel(stringResource(R.string.settings_section_country))
+                    CountrySettingCard()
+                    Spacer(Modifier.height(8.dp))
+                    GroupLabel(stringResource(R.string.settings_discovery_controls))
+                } else {
+                    Spacer(Modifier.height(8.dp))
+                }
+                CategoryTiles(shown.pages, null, onOpen = { openPage(it, null, fromGroup = true) })
+            }
+        }
+    }
+
     if (wide) {
-        val detail = page ?: last
+        val selectedGroup = page?.let(::settingsGroupOf) ?: group ?: SettingsGroup.Playback
+        val detailPage = page
+        val detailGroup = selectedGroup
         val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         BoxWithConstraints(
             Modifier
@@ -356,9 +435,9 @@ fun SettingsScreen(
                 .background(c.surface)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
-            val listWidth = (maxWidth * 0.45f).coerceIn(300.dp, 400.dp)
+            val listWidth = (maxWidth * 0.42f).coerceIn(300.dp, 380.dp)
             Row(Modifier.fillMaxSize()) {
-                Box(Modifier.width(listWidth).fillMaxHeight()) { Front(selected = detail) }
+                Box(Modifier.width(listWidth).fillMaxHeight()) { Front(selected = selectedGroup) }
                 Box(
                     Modifier
                         .weight(1f)
@@ -366,21 +445,24 @@ fun SettingsScreen(
                         .padding(top = statusTop + 8.dp, end = 12.dp)
                         .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                         .padding(bottom = 12.dp)
-                        .clip(RoundedCornerShape(PanelCorner))
+                        .clip(RoundedCornerShape(20.dp))
                         .background(c.surfaceContainerLow),
                 ) {
                     AnimatedContent(
-                        targetState = detail,
+                        targetState = detailPage to detailGroup,
                         modifier = Modifier.fillMaxSize(),
                         transitionSpec = {
-                            // Shared axis Y inside the panel: the next category comes in from its tile's side.
-                            val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
                             if (reduced) fadeIn(snap()) togetherWith fadeOut(snap())
-                            else (slideInVertically(tween(440, easing = SettingsEase)) { dir * panelShift } + fadeIn(tween(350, delayMillis = 60))) togetherWith
-                                (slideOutVertically(tween(260)) { -dir * panelShift * 3 / 4 } + fadeOut(tween(160)))
+                            else (fadeIn(tween(180)) + slideInVertically(tween(220)) { panelShift / 2 }) togetherWith fadeOut(tween(120))
                         },
                         label = "settingsPanel",
-                    ) { shown -> Category(shown, inPanel = true) }
+                    ) { (shownPage, shownGroup) ->
+                        if (shownPage != null) {
+                            Category(shownPage, inPanel = true) { page = null; target = null }
+                        } else {
+                            Group(shownGroup, inPanel = true) { group = null; target = null }
+                        }
+                    }
                 }
             }
         }
@@ -388,179 +470,129 @@ fun SettingsScreen(
     }
 
     AnimatedContent(
-        targetState = page,
+        targetState = page to group,
         modifier = Modifier.fillMaxSize().background(c.surface),
         transitionSpec = {
-            // Ledgii's shared axis X: in from 1/8 of the width while fading, out a little the other way.
-            val dir = if (targetState != null) 1 else -1
+            val forward = targetState.first != null || targetState.second != null
             if (reduced) fadeIn(snap()) togetherWith fadeOut(snap())
-            else (slideInHorizontally(tween(440, easing = SettingsEase)) { dir * it / 8 } + fadeIn(tween(350))) togetherWith
-                (slideOutHorizontally(tween(260)) { -dir * it / 10 } + fadeOut(tween(220)))
+            else (fadeIn(tween(180)) + slideInHorizontally(tween(220)) { if (forward) it / 12 else -it / 12 }) togetherWith
+                fadeOut(tween(140))
         },
         label = "settingsPage",
-    ) { shown ->
-        if (shown == null) Front(selected = null) else Category(shown, inPanel = false)
+    ) { (shownPage, shownGroup) ->
+        when {
+            shownPage != null -> Category(shownPage, inPanel = false) { page = null; target = null }
+            shownGroup != null -> Group(shownGroup, inPanel = false) { group = null; target = null }
+            else -> Front(selected = null)
+        }
     }
 }
 
-/** The front page: the big title, search, then the account card, quick toggles and tiles (or the search results). */
+/** The front page: search, compact account summary, quick controls and the nine groups (or search results). */
 @Composable
 private fun FrontPane(
     player: PlayerState,
     query: String,
     onQuery: (String) -> Unit,
     scroll: ScrollState,
-    entered: Boolean,
     searchFocus: FocusRequester,
-    selected: SettingsPage?,
-    onOpen: (SettingsPage) -> Unit,
+    selected: SettingsGroup?,
+    onOpenGroup: (SettingsGroup) -> Unit,
     onPick: (Hit) -> Unit,
     onClose: () -> Unit,
 ) {
-    FoldingPage(
+    SettingsPageFrame(
         title = stringResource(R.string.settings_title),
         summary = null,
         scroll = scroll,
         find = null,
-        titleModifier = Modifier.riseIn(entered, 0),
         onBack = onClose,
         onSearch = {
             scroll.animateScrollTo(0)
             searchFocus.requestFocus()
         },
     ) {
-        Box(Modifier.riseIn(entered, 1)) { SearchField(query, onQuery, searchFocus) }
-        if (query.isBlank()) FrontPage(player, entered, selected, onOpen) else Results(query, onPick)
+        SearchField(query, onQuery, searchFocus)
+        if (query.isBlank()) FrontPage(player, selected, onOpenGroup) else Results(query, onPick)
     }
 }
 
-/** The wide page's category panel: its corners and how far a category travels as it comes in. */
-private val PanelCorner = 28.dp
-private val PanelShift = 40.dp
-
-/** Ledgii's settings curve (fast out, long soft landing). */
+/** The light NBTUBE transition curve for search-result scrolling. */
 private val SettingsEase = CubicBezierEasing(0.2f, 0.85f, 0.22f, 1f)
 
-// ── The page frame: big title that folds into the bar ─────────────────────────
+// ── The page frame: fixed top bar, one readable column ───────────────────────
 
 @Composable
-private fun FoldingPage(
+private fun SettingsPageFrame(
     title: String,
     summary: String?,
     scroll: ScrollState,
     find: Find?,
     onBack: () -> Unit,
-    titleModifier: Modifier = Modifier,
-    onSearch: (suspend () -> Unit)? = null,
     findSeq: Int = 0,
-    /** The wide page's category panel: already clear of the status bar, no back arrow, the panel's tone. */
+    /** The wide page's panel: already clear of the status bar and on the panel's surface. */
     inPanel: Boolean = false,
+    onSearch: (suspend () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
     val density = LocalDensity.current
-    val foldPx = with(density) { FoldDistance.toPx() }
-    // Read in layer lambdas only, so scrolling never recomposes the page.
-    val fold = { (scroll.value / foldPx).coerceIn(0f, 1f) }
-    val folded by remember { derivedStateOf { fold() > 0.6f } }
     val statusTop = if (inPanel) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val surface = if (inPanel) c.surfaceContainerLow else c.surface
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     if (find != null) {
         find.scroll = scroll
-        find.topPx = with(density) { (statusTop + BarHeight + 48.dp).toPx() }
+        find.topPx = with(density) { (statusTop + BarHeight + 12.dp).toPx() }
         LaunchedEffect(find, findSeq) { find.reach() }
     }
     Box(Modifier.fillMaxSize().background(surface)) {
         Column(
             Modifier
                 .fillMaxSize()
-                // Before the scroll, so a focused field scrolls clear of the keyboard.
                 .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
                 .verticalScroll(scroll)
                 .onGloballyPositioned { find?.content = it }
-                .padding(horizontal = if (inPanel) 24.dp else 20.dp),
+                .padding(horizontal = if (inPanel) 20.dp else 16.dp),
         ) {
-            // In the panel the title sits near its top; the bar only appears (fades in) as the title folds into it.
-            Spacer(Modifier.height(if (inPanel) 16.dp else statusTop + BarHeight))
-            Text(
-                title,
-                modifier = titleModifier
-                    .padding(start = 4.dp, top = 6.dp)
-                    .graphicsLayer {
-                        val f = fold()
-                        alpha = 1f - f
-                        val s = 1f - 0.12f * f
-                        scaleX = s
-                        scaleY = s
-                        transformOrigin = TransformOrigin(0f, 1f)
-                    },
-                fontFamily = RoundedHeavy,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 38.sp,
-                lineHeight = 42.sp,
-                letterSpacing = (-1.2).sp,
-            )
+            Spacer(Modifier.height(BarHeight))
             if (summary != null) {
                 Text(
                     summary,
                     color = c.onSurfaceVariant,
                     fontSize = 13.5.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp),
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 6.dp),
                 )
             }
             content()
             Spacer(Modifier.height(36.dp))
         }
-        // Under the folded bar the page fades out instead of cutting off (the tabs' top vignette).
-        val vignette = remember(surface) { vignetteBrush(surface, opaqueAtTop = true) }
-        Box(
-            Modifier
-                .padding(top = statusTop + BarHeight)
-                .fillMaxWidth()
-                .height(28.dp)
-                .graphicsLayer { alpha = fold() }
-                .drawBehind { drawRect(vignette) },
-        )
-        // The bar the title folds into (opaque: the page scrolls under it).
+        // Fixed, opaque top bar: clean navigation, no folding title or large moving surfaces.
         Row(
             Modifier
                 .fillMaxWidth()
-                .drawBehind { drawRect(surface, alpha = if (inPanel) fold() else 1f) }
+                .background(surface)
                 .padding(top = statusTop)
                 .height(BarHeight)
-                .padding(start = if (inPanel) 22.dp else 6.dp, end = 8.dp),
+                .padding(start = 4.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (!inPanel) {
-                Box(Modifier.size(48.dp).pressable(onClick = onBack), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.ui_back), tint = c.onSurface)
-                }
+            Box(Modifier.size(48.dp).pressable(onClick = onBack), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.ui_back), tint = c.onSurface)
             }
             Text(
                 title,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = if (inPanel) 0.dp else 6.dp)
-                    .graphicsLayer {
-                        val f = fold()
-                        alpha = f
-                        translationY = (1f - f) * 10.dp.toPx()
-                    },
-                fontFamily = RoundedHeavy,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 22.sp,
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                color = c.onSurface,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (onSearch != null) {
+            val searchAction = onSearch
+            if (searchAction != null) {
                 Box(
-                    Modifier
-                        .size(48.dp)
-                        .graphicsLayer { alpha = fold() }
-                        .pressable(enabled = folded) { scope.launch { onSearch() } },
+                    Modifier.size(48.dp).pressable { scope.launch { searchAction() } },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Rounded.Search, stringResource(R.string.settings_search), tint = c.onSurface)
@@ -586,15 +618,15 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, focus: FocusRe
     }
     Row(
         Modifier
-            .padding(top = 16.dp)
+            .padding(top = 4.dp)
             .fillMaxWidth()
-            .height(52.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(c.surfaceContainerHighest)
-            .padding(start = 18.dp, end = 6.dp),
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(c.surfaceContainerLow)
+            .padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Search, null, tint = c.onSurfaceVariant, modifier = Modifier.size(22.dp))
+        Icon(Icons.Rounded.Search, null, tint = c.primary, modifier = Modifier.size(21.dp))
         Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (query.isEmpty()) {
@@ -612,31 +644,105 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, focus: FocusRe
             )
         }
         if (query.isNotEmpty()) {
-            Box(Modifier.size(40.dp).pressable { onQuery("") }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).pressable { onQuery("") }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Close, stringResource(R.string.ui_clear_search), tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         } else {
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
         }
     }
 }
 
 @Composable
-private fun FrontPage(player: PlayerState, entered: Boolean, selected: SettingsPage?, onOpen: (SettingsPage) -> Unit) {
-    Box(Modifier.riseIn(entered, 2)) { AccountCard { onOpen(SettingsPage.Account) } }
-    Box(Modifier.riseIn(entered, 3)) { QuickToggles(player) }
-    Column(Modifier.riseIn(entered, 4)) {
-        GroupLabel(stringResource(R.string.settings_group_watching))
-        CategoryTiles(listOf(SettingsPage.Playback, SettingsPage.Downloads, SettingsPage.Captions, SettingsPage.SponsorBlock, SettingsPage.Shorts, SettingsPage.Focus, SettingsPage.YourFeed), selected, onOpen)
+private fun FrontPage(player: PlayerState, selected: SettingsGroup?, onOpenGroup: (SettingsGroup) -> Unit) {
+    AccountCard { onOpenGroup(SettingsGroup.AccountPrivacy) }
+    QuickToggles(player)
+    GroupLabel(stringResource(R.string.settings_all_groups))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsGroup.entries.forEach { group ->
+            GroupRow(
+                icon = group.icon,
+                title = stringResource(group.titleRes),
+                line = groupSummary(group),
+                isSelected = group == selected,
+                onClick = { onOpenGroup(group) },
+            )
+        }
     }
-    Column(Modifier.riseIn(entered, 5)) {
-        GroupLabel(stringResource(R.string.settings_group_look))
-        CategoryTiles(listOf(SettingsPage.Appearance, SettingsPage.Language), selected, onOpen)
+}
+
+@Composable
+private fun CountrySettingCard() {
+    var pickCountry by remember { mutableStateOf(false) }
+    Joined(1) { _, shape ->
+        LinkSetting(
+            "feed_country", shape, Icons.Rounded.Public,
+            stringResource(R.string.country_setting_title), countrySummary(),
+        ) { pickCountry = true }
     }
-    Column(Modifier.padding(top = 24.dp).riseIn(entered, 6)) {
-        CategoryTiles(listOf(SettingsPage.Notifications, SettingsPage.About), selected, onOpen)
+    Note(stringResource(R.string.country_setting_note))
+    if (pickCountry) CountrySheet(
+        selectedCode = CountryPreference.code,
+        onPick = { code ->
+            CountryPreference.set(code)
+            pickCountry = false
+        },
+        onDismiss = { pickCountry = false },
+    )
+}
+
+/** A group on the NBTUBE landing page: icon tile, name, live summary, chevron. */
+@Composable
+private fun GroupRow(
+    icon: ImageVector,
+    title: String,
+    line: String?,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 68.dp)
+            .semantics { role = Role.Button; selected = isSelected }
+            .pressable(onClick = onClick)
+            .clip(RoundedCornerShape(SettingsCardCorner))
+            .background(if (isSelected) c.primaryContainer else c.surfaceContainerLow)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconSquare(icon)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                color = if (isSelected) c.onPrimaryContainer else c.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.5.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!line.isNullOrBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    line,
+                    color = if (isSelected) c.onPrimaryContainer.copy(alpha = 0.8f) else c.onSurfaceVariant,
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            Icons.Rounded.ChevronRight,
+            null,
+            tint = if (isSelected) c.onPrimaryContainer.copy(alpha = 0.75f) else c.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
     }
-    Column(Modifier.padding(top = 26.dp, bottom = 8.dp).riseIn(entered, 7)) {}
 }
 
 /** Ko-fi donations, right under the contact card. */
@@ -898,35 +1004,6 @@ private fun IconSquare(icon: ImageVector) {
     }
 }
 
-/**
- * Moodii's entrance trigger: flips true one frame after first composition. With animations off
- * it starts true, so nothing rises.
- */
-@Composable
-private fun rememberEntered(): androidx.compose.runtime.State<Boolean> {
-    val reduced = rememberReducedMotion()
-    val entered = remember { mutableStateOf(reduced) }
-    LaunchedEffect(Unit) { entered.value = true }
-    return entered
-}
-
-/** Moodii's riseIn: fades in and rises 26 dp into place, [order] × 70 ms after the page appears. */
-private fun Modifier.riseIn(entered: Boolean, order: Int): Modifier = composed {
-    val progress by animateFloatAsState(
-        targetValue = if (entered) 1f else 0f,
-        animationSpec = tween(620, delayMillis = 70 * order, easing = MoodiiDecelerate),
-        label = "riseIn",
-    )
-    graphicsLayer {
-        alpha = progress
-        translationY = (1f - progress) * 26.dp.toPx()
-    }
-}
-
-/** Moodii's EmphasizedDecelerate. */
-private val MoodiiDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-
-
 /** Opens [intent]; with no app on the phone to take it, says so instead. */
 internal fun android.content.Context.openOrSay(intent: Intent, onMessage: (String) -> Unit) {
     try {
@@ -975,6 +1052,7 @@ private fun summaryOf(page: SettingsPage): String = when (page) {
         )
     SettingsPage.Shorts -> stringResource(if (ShortsSetting.enabled) R.string.ui_shorts_on_line else R.string.settings_off)
     SettingsPage.YourFeed -> listOfNotNull(
+        countrySummary(),
         if (FeedFilters.mutedChannels.isNotEmpty()) stringResource(R.string.settings_blocked_count, FeedFilters.mutedChannels.size.toString()) else null,
         if (FeedFilters.hideAi) stringResource(R.string.settings_ai_hidden) else null,
         if (FeedFilters.hideWatched) stringResource(R.string.feed_hide_watched) else null,
@@ -1001,6 +1079,13 @@ private fun summaryOf(page: SettingsPage): String = when (page) {
         if (CrashLog.unshared) stringResource(R.string.settings_crash_tile) else null,
     ).joinDots()
     SettingsPage.Account -> Account.profile?.let { p -> listOfNotNull(p.name, p.handle).joinDots() } ?: stringResource(R.string.ui_account_pitch_title)
+}
+
+/** The live one-line summary of a Settings group on the landing page. */
+@Composable
+private fun groupSummary(group: SettingsGroup): String {
+    if (group == SettingsGroup.DiscoveryCountry) return countrySummary()
+    return group.pages.map { summaryOf(it) }.filter { it.isNotBlank() }.distinct().joinDots()
 }
 
 @Composable
@@ -1037,14 +1122,31 @@ private fun updateStatus(): String = AppUpdate.available?.let { stringResource(R
 
 // ── Search ────────────────────────────────────────────────────────────────────
 
-/** One searchable setting: where it lives ([key] = its row there; null = the category itself) and its words. */
-private class Entry(val page: SettingsPage, val key: String?, val title: String, val words: List<String>)
+/**
+ * One searchable setting: where it lives ([key] = its row there; null = the category itself) and
+ * its words. Group-level entries (a group name, or the country picker under Discovery & country)
+ * carry [group] instead of [page].
+ */
+private class Entry(
+    val page: SettingsPage?,
+    val key: String?,
+    val title: String,
+    val words: List<String>,
+    val group: SettingsGroup? = null,
+)
 
-private class Hit(val page: SettingsPage, val key: String?, val title: String, val line: String?)
+private class Hit(
+    val page: SettingsPage?,
+    val key: String?,
+    val title: String,
+    val line: String?,
+    val group: SettingsGroup? = null,
+)
 
 /** Every setting, in the app's language. Built per search; cheap. */
 private fun entries(): List<Entry> = buildList {
     SettingsPage.entries.forEach { add(Entry(it, null, str(it.titleRes), emptyList())) }
+    SettingsGroup.entries.forEach { add(Entry(null, null, str(it.titleRes), emptyList(), it)) }
     val pb = SettingsPage.Playback
     add(Entry(pb, "controls", str(R.string.ui_player_controls), listOf(str(R.string.ui_player_controls_pill), str(R.string.ui_player_controls_on_video))))
     add(Entry(pb, "speed", str(R.string.settings_speed_remember_title), listOf(str(R.string.settings_speed_keep), str(R.string.bar_speed_remember))))
@@ -1087,6 +1189,16 @@ private fun entries(): List<Entry> = buildList {
     add(Entry(fc, "focus_from", str(R.string.settings_focus_from), listOf(FocusMode.label(FocusMode.startMinute))))
     add(Entry(fc, "focus_to", str(R.string.settings_focus_to), listOf(FocusMode.label(FocusMode.endMinute))))
     val yf = SettingsPage.YourFeed
+    // The country picker lives under Discovery & country; search opens that group and lights it.
+    add(Entry(null, "feed_country", str(R.string.country_setting_title), listOf(
+        str(R.string.country_automatic), str(R.string.country_automatic_line), str(R.string.country_setting_note),
+        str(R.string.country_words), CountryPreference.code?.let { it + " " + CountryPreference.displayName(it, AppLanguage.locale) }.orEmpty(),
+        str(R.string.settings_group_discovery_country), str(R.string.home_mode_explore),
+    ), group = SettingsGroup.DiscoveryCountry))
+    add(Entry(yf, "feed_audience", str(R.string.country_audience_title), listOf(
+        str(R.string.country_audience_disclaimer), str(R.string.country_audience_tip_1), str(R.string.country_audience_tip_2),
+        str(R.string.country_audience_tip_3), str(R.string.country_audience_tip_4),
+    )))
     add(Entry(yf, "feed_watched", str(R.string.feed_hide_watched), listOf(str(R.string.feed_hide_watched_line))))
     add(Entry(yf, "feed_ai", str(R.string.settings_ai_title), listOf(str(R.string.settings_ai_line))))
     add(Entry(yf, "feed_blocked", str(R.string.feed_muted_channels), FeedFilters.mutedChannels.map { it.name }))
@@ -1120,12 +1232,12 @@ private fun hits(query: String, tv: Boolean = false): List<Hit> {
     if (q.isEmpty()) return emptyList()
     return entries().filterNot { tv && it.key in PhoneOnlyRows }.mapNotNull { e ->
         when {
-            fold(e.title).contains(q) -> Hit(e.page, e.key, e.title, null)
-            else -> e.words.firstOrNull { fold(it).contains(q) }?.let { Hit(e.page, e.key, e.title, it) }
+            fold(e.title).contains(q) -> Hit(e.page, e.key, e.title, null, e.group)
+            else -> e.words.firstOrNull { fold(it).contains(q) }?.let { Hit(e.page, e.key, e.title, it, e.group) }
         }
     }.let { found ->
         // A category and its own switch share a name (SponsorBlock, Shorts): keep the switch, it's the more exact spot.
-        found.filterNot { hit -> hit.key == null && found.any { it.key != null && it.page == hit.page && it.title == hit.title } }
+        found.filterNot { hit -> hit.key == null && hit.group == null && found.any { it.key != null && it.page == hit.page && it.group == hit.group && it.title == hit.title } }
     }.take(24)
 }
 
@@ -1146,12 +1258,21 @@ private fun Results(query: String, onPick: (Hit) -> Unit) {
     Spacer(Modifier.height(16.dp))
     Joined(found.size) { i, shape ->
         val hit = found[i]
+        val targetPage = hit.page
+        val targetGroup = hit.group
+        val icon = targetPage?.icon ?: targetGroup?.icon ?: Icons.Rounded.Search
+        val crumb = when {
+            hit.key == null -> settingsTitle
+            targetPage != null -> stringResource(targetPage.titleRes)
+            targetGroup != null -> stringResource(targetGroup.titleRes)
+            else -> settingsTitle
+        }
         Tile(
-            hit.page.icon,
+            icon,
             marked(hit.title, query, mark),
             hit.line?.let { marked(it, query, mark) },
             shape,
-            crumb = if (hit.key == null) settingsTitle else stringResource(hit.page.titleRes),
+            crumb = crumb,
         ) { onPick(hit) }
     }
 }
@@ -1174,7 +1295,7 @@ private fun marked(text: String, query: String, style: SpanStyle): AnnotatedStri
 // ── Finding a setting: scroll to it and light it up ───────────────────────────
 
 /** The setting a search result opened, found once the category has laid out. */
-private class Find(var key: String?) {
+private class Find(var key: String?, private val reduced: Boolean = false) {
     val rows = HashMap<String, LayoutCoordinates>()
     var content: LayoutCoordinates? = null
     var scroll: ScrollState? = null
@@ -1186,11 +1307,12 @@ private class Find(var key: String?) {
         // The same row picked again (wide: its category stays open) lights up again.
         lit = null
         // Once the category has slid in.
-        delay(380)
+        if (!reduced) delay(380)
         val row = rows[key]?.takeIf { it.isAttached } ?: return
         val page = content?.takeIf { it.isAttached } ?: return
         val y = page.localPositionOf(row, Offset.Zero).y
-        scroll?.animateScrollTo((y - topPx).toInt().coerceAtLeast(0), tween(420, easing = SettingsEase))
+        val target = (y - topPx).toInt().coerceAtLeast(0)
+        if (reduced) scroll?.scrollTo(target) else scroll?.animateScrollTo(target, tween(420, easing = SettingsEase))
         lit = key
     }
 }
@@ -1648,7 +1770,7 @@ private fun DubLanguageSheet(selectedTag: String?, onPick: (String) -> Unit, onD
                 Modifier
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth()
-                    .height(46.dp)
+                    .heightIn(min = 48.dp)
                     .clip(CircleShape)
                     .background(c.surfaceContainerHigh)
                     .padding(horizontal = 16.dp),
@@ -2061,6 +2183,35 @@ private fun YourFeedPage(channels: List<ChannelRef> = emptyList()) {
         }
     }
     Note(stringResource(R.string.settings_your_feed_note))
+    GroupLabel(stringResource(R.string.country_audience_title))
+    SettingBox("feed_audience", joinedShape(0, 1)) {
+        Row(verticalAlignment = Alignment.Top) {
+            IconSquare(Icons.Rounded.Info)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.country_audience_disclaimer),
+                    color = c.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                listOf(
+                    R.string.country_audience_tip_1, R.string.country_audience_tip_2,
+                    R.string.country_audience_tip_3, R.string.country_audience_tip_4,
+                ).forEach { tip ->
+                    Row(Modifier.padding(bottom = 8.dp)) {
+                        Text(
+                            "•", color = c.primary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp,
+                            modifier = Modifier.padding(end = 8.dp),
+                        )
+                        Text(
+                            stringResource(tip), color = c.onSurface, fontSize = 13.5.sp, lineHeight = 19.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
     if (pickSpoilerChannels) SpoilerChannelsSheet(
         channels, FeedFilters.spoilerChannels,
         onChange = { ids ->
@@ -2069,6 +2220,178 @@ private fun YourFeedPage(channels: List<ChannelRef> = emptyList()) {
         },
         onDismiss = { pickSpoilerChannels = false },
     )
+}
+
+@Composable
+private fun countrySummary(): String {
+    val code = CountryPreference.code ?: return stringResource(R.string.country_automatic_summary)
+    return stringResource(R.string.country_active, CountryPreference.displayName(code, AppLanguage.locale), code)
+}
+
+/** Searchable country picker (Settings › Discovery & country): Automatic, then every ISO 3166-1 alpha-2 region. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CountrySheet(selectedCode: String?, onPick: (String?) -> Unit, onDismiss: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val locale = AppLanguage.locale
+    var query by remember { mutableStateOf("") }
+    val options = remember(locale) { CountryPreference.options(locale) }
+    val englishNames = remember(locale) {
+        CountryPreference.ISO_CODES.associateWith { CountryPreference.displayName(it, java.util.Locale.ENGLISH) }
+    }
+    val filtered = remember(options, englishNames, query) {
+        val q = foldWords(query.trim())
+        if (q.isEmpty()) options
+        else options.filter { o ->
+            foldWords(o.code).contains(q) || foldWords(o.name).contains(q) ||
+                foldWords(englishNames[o.code].orEmpty()).contains(q)
+        }
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = c.surfaceContainerLow,
+    ) {
+        val keyboard = LocalSoftwareKeyboardController.current
+        val focusManager = LocalFocusManager.current
+        val view = LocalView.current
+        fun done() {
+            focusManager.clearFocus(force = true)
+            keyboard?.hide()
+            view.postDelayed({ view.context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0) }, 120)
+        }
+        val statusTop = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val cap = if (maxHeight == androidx.compose.ui.unit.Dp.Infinity) 560.dp
+                else minOf(560.dp, maxHeight - statusTop - 16.dp).coerceAtLeast(160.dp)
+            Column(Modifier.fillMaxWidth().heightIn(max = cap)) {
+                Text(
+                    stringResource(R.string.country_pick_title),
+                    fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
+                )
+                Row(
+                    Modifier
+                        .padding(horizontal = 16.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(CircleShape)
+                        .background(c.surfaceContainerHigh)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Search, null, tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) {
+                            Text(stringResource(R.string.country_search), color = c.onSurfaceVariant, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        }
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = LocalTextStyle.current.copy(color = c.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                            cursorBrush = SolidColor(c.primary),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { done() }, onDone = { done() }),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (query.isNotEmpty()) {
+                        Box(Modifier.size(30.dp).pressable { query = "" }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Close, stringResource(R.string.ui_clear), tint = c.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(
+                    modifier = Modifier.weight(1f, fill = false),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    val q = query.trim()
+                    if (q.isEmpty()) {
+                        item(key = "automatic") {
+                            val on = selectedCode == null
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .pressable(pressedScale = 0.98f) { onPick(null) }
+                                    .semantics { role = Role.RadioButton; selected = on }
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(if (on) c.primaryContainer else c.primaryContainer.copy(alpha = 0f))
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        stringResource(R.string.country_automatic),
+                                        fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Bold,
+                                        fontSize = 15.5.sp,
+                                        color = if (on) c.onPrimaryContainer else c.onSurface,
+                                    )
+                                    Text(
+                                        stringResource(R.string.country_automatic_line),
+                                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                        color = if (on) c.onPrimaryContainer.copy(alpha = 0.78f) else c.onSurfaceVariant,
+                                    )
+                                }
+                                Icon(
+                                    if (on) Icons.Rounded.RadioButtonChecked else Icons.Rounded.RadioButtonUnchecked,
+                                    if (on) stringResource(R.string.ui_selected) else null,
+                                    tint = if (on) c.onPrimaryContainer else c.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    if (filtered.isEmpty()) {
+                        item(key = "empty") {
+                            Text(
+                                stringResource(R.string.country_no_results, q),
+                                color = c.onSurfaceVariant, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 20.dp),
+                            )
+                        }
+                    } else {
+                        items(filtered, key = { it.code }) { option ->
+                            val on = option.code == selectedCode
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .pressable(pressedScale = 0.98f) { onPick(option.code) }
+                                    .semantics { role = Role.RadioButton; selected = on }
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(if (on) c.primaryContainer else c.primaryContainer.copy(alpha = 0f))
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        option.name,
+                                        fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Bold,
+                                        fontSize = 15.5.sp,
+                                        color = if (on) c.onPrimaryContainer else c.onSurface,
+                                    )
+                                    Text(
+                                        option.code,
+                                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                        color = if (on) c.onPrimaryContainer.copy(alpha = 0.78f) else c.onSurfaceVariant,
+                                    )
+                                }
+                                Icon(
+                                    if (on) Icons.Rounded.RadioButtonChecked else Icons.Rounded.RadioButtonUnchecked,
+                                    if (on) stringResource(R.string.ui_selected) else null,
+                                    tint = if (on) c.onPrimaryContainer else c.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -2503,6 +2826,10 @@ private fun AboutPage(player: PlayerState) {
         Spacer(Modifier.height(14.dp))
         OpenLinksSetting(player)
     }
+    Spacer(Modifier.height(14.dp))
+    ContactCard(player)
+    Spacer(Modifier.height(8.dp))
+    DonateCard(player)
     if (whatsNew) AppUpdate.available?.let { WhatsNewSheet(it, onDismiss = { whatsNew = false }) }
 }
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Country Experience (Issue #3): regional discovery setting and Creator Audience Guide. -->
+<resources>
+    <string name="country_setting_title">Country</string>
+    <string name="country_tile_summary">Country: %1$s</string>
+    <!-- %1$s = country name, %2$s = ISO 3166-1 alpha-2 code. -->
+    <string name="country_active">%1$s · %2$s</string>
+    <string name="country_automatic">Automatic</string>
+    <string name="country_automatic_line">Default behavior (United States)</string>
+    <string name="country_automatic_summary">Automatic (current default)</string>
+    <string name="country_pick_title">Choose country</string>
+    <string name="country_search">Search countries</string>
+    <!-- %1$s = what was typed in the country search. -->
+    <string name="country_no_results">No countries match “%1$s”</string>
+    <string name="country_setting_note">Changes regional discovery in Home, Search and Shorts only where YouTube supports it. It doesn\'t change the app language, your account, GPS, or where YouTube recommends your uploads.</string>
+    <string name="country_audience_title">Creator Audience Guide</string>
+    <string name="country_audience_disclaimer">For creators: this guide is informational. The country picker changes what you browse; it does not control YouTube\'s recommendation distribution for your uploads.</string>
+    <string name="country_audience_tip_1">Publish in your audience\'s language: localize titles, descriptions and subtitles for the viewers you want to reach.</string>
+    <string name="country_audience_tip_2">Consider your audience\'s time zones when scheduling uploads and premieres.</string>
+    <string name="country_audience_tip_3">Study audience interests and retention in YouTube Studio analytics, then improve your next video.</string>
+    <string name="country_audience_tip_4">Add translated subtitles so viewers can find and finish your videos in other languages.</string>
+    <string name="country_words">region, location, discovery, explore, trending, browse, audience, gl</string>
+</resources>

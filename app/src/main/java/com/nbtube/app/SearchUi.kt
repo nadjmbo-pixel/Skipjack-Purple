@@ -103,7 +103,15 @@ import kotlinx.coroutines.withTimeoutOrNull
  * account's subscriptions (Subscriptions' row), matched locally for the channel quick-hit while typing.
  */
 @Stable
-class SearchState(private val scope: CoroutineScope, private val channels: () -> List<ChannelRef> = { emptyList() }) {
+class SearchState(
+    private val scope: CoroutineScope,
+    /** The web search call; tests substitute a fake to check region scoping without a network. */
+    private val searchLoader: suspend (String, SearchFilters, String?) -> SearchPage = { q, f, c -> InnerTube.search(q, f, c) },
+    private val contextKey: () -> String = { CountryPreference.contextKey },
+    /** Local transcript matches; tests substitute a fake so search tests never touch SQLite. */
+    private val sceneSearch: suspend (String) -> List<SceneSearchResult> = { SceneIndex.search(it, 24) },
+    private val channels: () -> List<ChannelRef> = { emptyList() },
+) {
     var query by mutableStateOf("")
         private set
     var submitted by mutableStateOf("")
@@ -125,6 +133,8 @@ class SearchState(private val scope: CoroutineScope, private val channels: () ->
     /** Bumped to put the cursor in the field (the Search widget). */
     var focusField by mutableStateOf(0)
     private var next: String? = null
+    /** Region/language context of [next]; cleared whenever that context changes. */
+    private var tokenContext: String? = null
     val hasMore get() = next != null
 
     /** What's typed so far: YouTube's suggestions and a channel, landed together (never one row at a time). */
@@ -180,6 +190,7 @@ class SearchState(private val scope: CoroutineScope, private val channels: () ->
         SearchHistory.add(q)
         submitted = q
         sceneHits = emptyList()
+        next = null; tokenContext = null
         load()
         searchScenes()
     }
@@ -196,7 +207,7 @@ class SearchState(private val scope: CoroutineScope, private val channels: () ->
         sceneLoading = true
         sceneJob = scope.launch {
             val found = try {
-                SceneIndex.search(q, 24)
+                sceneSearch(q)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -216,35 +227,68 @@ class SearchState(private val scope: CoroutineScope, private val channels: () ->
     private fun load() {
         val q = submitted.ifBlank { return }
         val f = filters
+        val ctx = contextKey()
         loading = true
         error = null
         moreFailed = false
         job?.cancel()
         job = scope.launch {
-            runCatching { InnerTube.search(q, f) }
-                .onSuccess { page -> hits = page.hits; next = page.next; generation++ }
-                .onFailure { if (it !is kotlinx.coroutines.CancellationException) { hits = emptyList(); next = null; error = YouTube.friendlyError(it) } else throw it }
-            loading = false
+            runCatching { searchLoader(q, f, null) }
+                .onSuccess { page ->
+                    if (contextKey() != ctx) return@onSuccess
+                    hits = page.hits; next = page.next
+                    tokenContext = if (page.next != null) ctx else null
+                    generation++
+                }
+                .onFailure {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    if (contextKey() == ctx) { hits = emptyList(); next = null; tokenContext = null; error = YouTube.friendlyError(it) }
+                }
+            if (contextKey() == ctx) loading = false
         }
     }
 
     fun loadMore() {
         val token = next ?: return
         if (loading || moreFailed) return
+        val ctx = contextKey()
+        if (!tokenMatchesContext(tokenContext, ctx)) {
+            // A continuation token is only valid in the country/language that issued it.
+            next = null; tokenContext = null
+            return
+        }
         loading = true
         job = scope.launch {
-            runCatching { InnerTube.search(submitted, filters, token) }
+            if (!tokenMatchesContext(tokenContext, contextKey())) {
+                loading = false; next = null; tokenContext = null
+                return@launch
+            }
+            runCatching { searchLoader(submitted, filters, token) }
                 .onSuccess { page ->
+                    if (contextKey() != ctx) return@onSuccess
                     val seen = hits.mapTo(HashSet()) { it.key }
                     hits = hits + page.hits.filter { seen.add(it.key) }
                     next = page.next
+                    tokenContext = if (page.next != null) ctx else null
                 }
-                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it else moreFailed = true }
-            loading = false
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; if (contextKey() == ctx) moreFailed = true }
+            if (contextKey() == ctx) loading = false
         }
     }
 
     fun retryMore() { moreFailed = false; loadMore() }
+
+    /**
+     * Country Experience changed: cancel in-flight searches, drop results/tokens from the old
+     * region and rerun the submitted query (first page) under the new one, if there is one.
+     */
+    fun onCountryChanged() {
+        job?.cancel(); typingJob?.cancel()
+        hits = emptyList(); next = null; tokenContext = null
+        moreFailed = false; error = null; loading = false
+        suggestions = emptyList(); quickHit = null
+        if (submitted.isNotBlank()) load()
+    }
 
     private companion object {
         const val SuggestDelayMs = 180L

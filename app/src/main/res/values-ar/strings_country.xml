@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Country Experience (Issue #3): regional discovery setting and Creator Audience Guide. -->
+<resources>
+    <string name="country_setting_title">الدولة</string>
+    <string name="country_tile_summary">الدولة: %1$s</string>
+    <!-- %1$s = country name, %2$s = ISO 3166-1 alpha-2 code. -->
+    <string name="country_active">%1$s · %2$s</string>
+    <string name="country_automatic">تلقائي</string>
+    <string name="country_automatic_line">السلوك الافتراضي (الولايات المتحدة)</string>
+    <string name="country_automatic_summary">تلقائي (الافتراضي الحالي)</string>
+    <string name="country_pick_title">اختر الدولة</string>
+    <string name="country_search">ابحث عن الدول</string>
+    <!-- %1$s = what was typed in the country search. -->
+    <string name="country_no_results">لا توجد دول تطابق «%1$s»</string>
+    <string name="country_setting_note">يغيّر اكتشاف المحتوى الإقليمي في الرئيسية والبحث وفيديوهات Shorts حيث يدعم YouTube ذلك. لا يغيّر لغة التطبيق أو حسابك أو GPS أو الدول التي يُوصى فيها بفيديوهاتك.</string>
+    <string name="country_audience_title">دليل جمهور المبدع</string>
+    <string name="country_audience_disclaimer">للمبدعين: هذا الدليل إرشادي فقط. اختيار الدولة يغيّر ما تتصفحه أنت؛ ولا يتحكم في كيفية توزيع YouTube لتوصيات فيديوهاتك المرفوعة.</string>
+    <string name="country_audience_tip_1">انشر بلغة جمهورك: ترجم العناوين والأوصاف والترجمات للمشاهدين الذين تريد الوصول إليهم.</string>
+    <string name="country_audience_tip_2">راعِ المناطق الزمنية لجمهورك عند جدولة الرفع والبث الأول.</string>
+    <string name="country_audience_tip_3">ادرس اهتمامات الجمهور ومعدلات المشاهدة في تحليلات YouTube Studio ثم طوّر فيديوك التالي.</string>
+    <string name="country_audience_tip_4">أضف ترجمات لمساعدة المشاهدين على اكتشاف فيديوهاتك وإكمالها بلغات أخرى.</string>
+    <string name="country_words">الدولة، المنطقة، الموقع، الاستكشاف، الرائج، الجمهور، gl</string>
+</resources>

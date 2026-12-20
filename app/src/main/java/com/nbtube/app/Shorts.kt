@@ -51,11 +51,13 @@ import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -266,6 +268,20 @@ object ShortsSetting {
  */
 class ShortsList(val items: List<VideoItem>, val start: Int, val next: String? = null, val more: (suspend (String) -> FeedPage)? = null)
 
+/** Account actions in Shorts; guests get a focused sign-in prompt only when one is invoked. */
+internal enum class ShortsAccountAction { Like, Subscribe, Comment }
+
+/** The prompt string for a signed-out guest invoking [action], or null when the action can run. */
+@androidx.annotation.StringRes
+internal fun shortsSignInPromptFor(action: ShortsAccountAction, signedIn: Boolean): Int? {
+    if (signedIn) return null
+    return when (action) {
+        ShortsAccountAction.Like -> R.string.shorts_sign_in_to_like
+        ShortsAccountAction.Subscribe -> R.string.shorts_sign_in_to_subscribe
+        ShortsAccountAction.Comment -> R.string.shorts_sign_in_to_comment
+    }
+}
+
 @Stable
 class ShortsState(context: Context, private val scope: CoroutineScope) {
     private val app = context.applicationContext
@@ -273,6 +289,8 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     /** Shorts seen this session (on screen at least once): never banked, never offered again. */
     private val viewed = HashSet<String>()
     private var bankJob: Job? = null
+    /** Serializes bank clears (and a feed start waiting on one) off the main thread. */
+    private var bankClearJob: Job? = null
     private var bankingId: String? = null
     private val bankFailed = HashSet<String>()
     /** The app's own video is waiting on the network (set by the shell); the bank holds off then. */
@@ -289,6 +307,8 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     var feedVersion by mutableIntStateOf(0)
         private set
     private var next: String? = null
+    /** Region/language context of the discovery feed's [next] token. */
+    private var tokenContext: String? = null
     private var pageJob: Job? = null
     private var moreFailedAt = 0L
 
@@ -309,6 +329,21 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     private val watched = HashSet<String>()
     /** Short notes ("Sign in to like Shorts."), shown by the app shell. */
     var onMessage: (String) -> Unit = {}
+    /** Opened only when a guest invokes an account action; never a wall over playback. */
+    var signInPrompt by mutableStateOf<String?>(null)
+        private set
+    /** Runs after the guest confirms the focused sign-in prompt. */
+    var onSignIn: () -> Unit = {}
+
+    fun dismissSignInPrompt() { signInPrompt = null }
+    fun confirmSignInPrompt() { signInPrompt = null; onSignIn() }
+    fun requestCommentSignIn() { requireSignIn(ShortsAccountAction.Comment) }
+
+    private fun requireSignIn(action: ShortsAccountAction): Boolean {
+        val prompt = shortsSignInPromptFor(action, Account.signedIn && !GuestMode.active) ?: return true
+        signInPrompt = str(prompt)
+        return false
+    }
 
     val comments = CommentsState(scope)
     var commentsOpen by mutableStateOf(false)
@@ -362,15 +397,30 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     private var pixels = IntArray(0)
     private var spare = IntArray(0)
 
+    private val countryListener: (String?) -> Unit = { onCountryChanged() }
+
     init {
-        // Last time's bank first: these play at once, before any request.
-        val banked = ShortsBank.entries()
-        if (banked.isNotEmpty()) {
-            items = banked.map { it.item }
-            banked.forEach { details[it.item.id] = it.details() }
-            next = ShortsBank.next
-            feedVersion++
+        // Last time's bank first: these play at once, before any request. A bank from another
+        // country context is discarded instead of shown or continued under the new one.
+        val context = CountryPreference.contextKey
+        val bankContext = ShortsBank.nextContext
+        val bankFits = bankContext == null || tokenMatchesContext(bankContext, context)
+        if (bankFits) {
+            val banked = ShortsBank.entries()
+            if (banked.isNotEmpty()) {
+                items = banked.map { it.item }
+                banked.forEach { details[it.item.id] = it.details() }
+                val savedNext = ShortsBank.next
+                if (savedNext != null && (bankContext == null || tokenMatchesContext(bankContext, context))) {
+                    next = savedNext
+                    tokenContext = context
+                }
+                feedVersion++
+            }
+        } else {
+            clearBank("country context changed")
         }
+        CountryPreference.addListener(countryListener)
         // Shortly after the app opens (its own pages load first), then every 1.5 s for good.
         scope.launch { delay(3_000); while (isActive) { if (ShortsSetting.enabled) fillBank(); delay(1_500) } }
     }
@@ -384,14 +434,16 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
         if (active) return
         bankJob?.cancel()
         pageJob?.cancel()
+        bankingId = null
         loading = false
         pendingFresh = false
         releasePlayers()
         items = emptyList()
         next = null
+        tokenContext = null
         index = 0
         feedVersion++
-        scope.launch(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { ShortsBank.clear() }
+        clearBank("Shorts turned off")
     }
 
     private fun ShortsBank.Entry.details() = VideoDetails(
@@ -402,7 +454,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     // ── Someone's shorts (a channel's) in place of the feed ──
 
     /** The feed and its spot, put aside while a [ShortsList] plays; back on [closeList] or [leave]. */
-    private class SavedFeed(val items: List<VideoItem>, val next: String?, val index: Int)
+    private class SavedFeed(val items: List<VideoItem>, val next: String?, val index: Int, val tokenContext: String?)
     private var saved: SavedFeed? = null
     private var listMore: (suspend (String) -> FeedPage)? = null
     /** A channel's shorts are playing instead of the feed. */
@@ -415,7 +467,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
      */
     fun openList(list: ShortsList) {
         if (list.items.isEmpty()) return
-        if (saved == null) saved = SavedFeed(items, next, index)
+        if (saved == null) saved = SavedFeed(items, next, index, tokenContext)
         bankJob?.cancel()
         swapFeed(list.items, list.next, list.start.coerceIn(list.items.indices))
         listMore = list.more
@@ -425,8 +477,16 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     fun closeList() {
         val back = saved ?: return
         saved = null
-        swapFeed(back.items, back.next, back.index)
         listMore = null
+        if (back.items.isEmpty()) {
+            // The country changed while a channel's list played: start the discovery feed afresh.
+            swapFeed(emptyList(), null, 0)
+            tokenContext = null
+            if (active) loadWhenBankClearDone(requireActive = true)
+            return
+        }
+        tokenContext = back.tokenContext
+        swapFeed(back.items, back.next, back.index)
     }
 
     private fun swapFeed(list: List<VideoItem>, token: String?, at: Int) {
@@ -454,7 +514,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
         active = true
         // Players still being let go from last time carry on going in the background (none is in use).
         markShown()
-        if (items.isEmpty() && !loading) refresh()
+        if (items.isEmpty() && !loading) loadWhenBankClearDone(requireActive = true)
         loop = scope.launch { while (isActive) { tick(); delay(TickMs) } }
     }
 
@@ -485,8 +545,10 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
             loading = false
             items = back.items
             next = back.next
+            tokenContext = back.tokenContext
             index = back.index
             feedVersion++
+            if (items.isEmpty()) loadWhenBankClearDone(requireActive = false)
         }
         // Next time it opens on a short not seen yet (the bank's next one), like YouTube.
         else if (current?.id in viewed && index < items.lastIndex) {
@@ -623,12 +685,15 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
         pageJob?.cancel()
         loading = true
         error = null
+        val ctx = CountryPreference.contextKey
         pageJob = scope.launch {
             runCatching { InnerTube.shorts() }
                 .onSuccess { page ->
+                    if (CountryPreference.contextKey != ctx) return@onSuccess
                     releasePlayers()
                     items = page.videos
                     next = page.next
+                    tokenContext = if (next != null) ctx else null
                     index = 0
                     feedVersion++
                     ShortsBank.setNext(next)
@@ -638,37 +703,111 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
                 }
                 .onFailure {
                     if (it is CancellationException) throw it
+                    if (CountryPreference.contextKey != ctx) return@onFailure
                     AppLog.w(TAG, "shorts: feed failed", it)
                     // InnerTube.shorts says "YouTube didn't offer any Shorts right now." (English) when there's no seed.
                     error = if (it is java.io.IOException && it.message?.startsWith("YouTube didn't") == true) str(R.string.shorts_none_offered) else YouTube.friendlyError(it)
                 }
-            loading = false
+            if (CountryPreference.contextKey == ctx) loading = false
         }
     }
 
     private fun loadMore() {
         val token = next ?: return
         if (loading || SystemClock.elapsedRealtime() - moreFailedAt < 10_000) return
-        loading = true
         // A channel's list pages on through that channel; the feed through its reel sequence.
         val more = listMore
+        val ctx = CountryPreference.contextKey
+        if (more == null && !tokenMatchesContext(tokenContext, ctx)) {
+            // Never reuse a reel sequence token across country/language contexts.
+            next = null; tokenContext = null; ShortsBank.setNext(null)
+            return
+        }
+        loading = true
         pageJob = scope.launch {
+            if (more == null && !tokenMatchesContext(tokenContext, ctx)) {
+                // Country changed before this continuation started: drop the stale token.
+                loading = false; next = null; tokenContext = null; ShortsBank.setNext(null)
+                return@launch
+            }
             runCatching { more?.invoke(token) ?: InnerTube.shorts(token) }
                 .onSuccess { page ->
+                    if (more == null && CountryPreference.contextKey != ctx) return@onSuccess
                     val seen = items.mapTo(HashSet()) { it.id }
                     items = items + page.videos.filter { seen.add(it.id) }
                     next = page.next
-                    if (more == null) ShortsBank.setNext(next)
+                    if (more == null) {
+                        tokenContext = if (next != null) ctx else null
+                        ShortsBank.setNext(next)
+                    }
                 }
                 .onFailure {
                     if (it is CancellationException) throw it
+                    if (more == null && CountryPreference.contextKey != ctx) return@onFailure
                     AppLog.w(TAG, "shorts: next page failed", it)
                     moreFailedAt = SystemClock.elapsedRealtime()
+                    onMessage(str(R.string.shorts_more_failed))
                     // A kept token can go stale (the bank's, from days ago): start a new sequence.
-                    if (more == null && items.isNotEmpty()) { next = null; ShortsBank.setNext(null); pendingFresh = true }
+                    if (more == null && items.isNotEmpty()) { next = null; tokenContext = null; ShortsBank.setNext(null); pendingFresh = true }
+                    else if (more == null) error = YouTube.friendlyError(it)
                 }
-            loading = false
+            if (more != null || CountryPreference.contextKey == ctx) loading = false
         }
+    }
+
+    /**
+     * Country Experience changed. A reel sequence, the shorts banked from it and its continuation
+     * token all belong to the old region: cancel the in-flight page, drop them and reload when
+     * Shorts is on screen (the bank loop loads a fresh sequence otherwise). A channel's Shorts
+     * list is not regional discovery, so it keeps playing; its saved feed is replaced by a fresh
+     * one when the list closes.
+     */
+    fun onCountryChanged() {
+        val ctx = CountryPreference.contextKey
+        clearBank("country changed")
+        if (saved != null) {
+            // Channel list playing: discard the old discovery feed put aside, keep the list.
+            saved = SavedFeed(emptyList(), null, 0, null)
+            return
+        }
+        pageJob?.cancel()
+        bankJob?.cancel()
+        bankingId = null
+        loading = false
+        pendingFresh = false
+        releasePlayers()
+        items = emptyList()
+        next = null
+        tokenContext = null
+        index = 0
+        error = null
+        feedVersion++
+        if (active) loadWhenBankClearDone(requireActive = true, ctx = ctx)
+    }
+
+    /** Clears the bank off the main thread, after any clear already queued. */
+    private fun clearBank(reason: String) {
+        val previous = bankClearJob
+        bankClearJob = scope.launch {
+            previous?.join()
+            withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { ShortsBank.clear(reason) }
+        }
+    }
+
+    /** Starts the feed once a pending bank clear has finished, so a new token isn't wiped by an old clear. */
+    private fun loadWhenBankClearDone(requireActive: Boolean = true, ctx: String = CountryPreference.contextKey) {
+        fun go() {
+            if (CountryPreference.contextKey != ctx) return
+            if (requireActive && !active) return
+            if (saved == null && items.isEmpty() && !loading) refresh()
+        }
+        val pending = bankClearJob
+        if (pending?.isActive == true) {
+            bankClearJob = scope.launch {
+                pending.join()
+                go()
+            }
+        } else go()
     }
 
     private var pendingFresh = false
@@ -678,16 +817,25 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
         if (loading) return
         pendingFresh = false
         loading = true
+        val ctx = CountryPreference.contextKey
         pageJob = scope.launch {
             runCatching { InnerTube.shorts() }
                 .onSuccess { page ->
+                    if (CountryPreference.contextKey != ctx) return@onSuccess
                     val seen = items.mapTo(HashSet()) { it.id }
                     items = items + page.videos.filter { seen.add(it.id) }
                     next = page.next
+                    tokenContext = if (next != null) ctx else null
                     ShortsBank.setNext(next)
                 }
-                .onFailure { if (it is CancellationException) throw it; AppLog.w(TAG, "shorts: fresh sequence failed", it) }
-            loading = false
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    if (CountryPreference.contextKey != ctx) return@onFailure
+                    AppLog.w(TAG, "shorts: fresh sequence failed", it)
+                    onMessage(str(R.string.shorts_fresh_failed))
+                    if (items.isEmpty()) error = YouTube.friendlyError(it)
+                }
+            if (CountryPreference.contextKey == ctx) loading = false
         }
     }
 
@@ -808,8 +956,9 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
      * loaded; elsewhere: the app's video isn't waiting on it). Runs every 1.5 s, app open or not.
      */
     private fun fillBank() {
-        // The bank is the feed's; it waits while a channel's shorts play.
+        // The bank is the feed's; it waits while a channel's shorts play or its clear runs.
         if (saved != null) return
+        if (bankClearJob?.isActive == true) return
         val list = items
         if (list.isEmpty()) { if (!active && !loading && error == null) refresh(); return }
         if (pendingFresh) appendFresh()
@@ -926,7 +1075,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     // ── Account ──
 
     private fun accountFor(id: String) {
-        if (!Account.signedIn || !accountAsked.add(id)) return
+        if (!Account.signedIn || GuestMode.active || !accountAsked.add(id)) return
         scope.launch {
             runCatching { InnerTube.videoState(id) }
                 // A like (or subscribe) made before this answer came wins over it.
@@ -941,7 +1090,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
 
     /** Watched Shorts join the account's history, as on YouTube (the start ping; no watch time). */
     private fun joinHistory(id: String) {
-        if (!Account.signedIn || !watched.add(id)) return
+        if (!Account.signedIn || GuestMode.active || !watched.add(id)) return
         scope.launch(Dispatchers.IO) {
             runCatching { InnerTube.startWatch(id) }.onFailure { AppLog.w(TAG, "shorts: history for $id", it) }
         }
@@ -949,7 +1098,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
 
     fun toggleLike() {
         val id = current?.id ?: return
-        if (!Account.signedIn) { onMessage(str(R.string.shorts_sign_in_to_like)); return }
+        if (!requireSignIn(ShortsAccountAction.Like)) return
         // Not known yet (the answer is on its way): like it now, without waiting.
         val before = accountStates[id] ?: VideoAccountState(LikeStatus.None, subscribed = null, channelId = null)
         val next = if (before.like == LikeStatus.Like) LikeStatus.None else LikeStatus.Like
@@ -970,28 +1119,36 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
      */
     fun likeFromTap(): Boolean {
         val id = current?.id ?: return false
-        if (!Account.signedIn) { onMessage(str(R.string.shorts_sign_in_to_like)); return false }
+        if (!requireSignIn(ShortsAccountAction.Like)) return false
         if (accountStates[id]?.like != LikeStatus.Like) toggleLike()
         return true
     }
 
     fun toggleSubscribe() {
         val id = current?.id ?: return
-        if (!Account.signedIn) { onMessage(str(R.string.shorts_sign_in_to_subscribe)); return }
-        val before = accountStates[id] ?: return
-        val channelId = before.channelId
+        if (!requireSignIn(ShortsAccountAction.Subscribe)) return
+        val before = accountStates[id]
+        val channelId = before?.channelId
             ?: details[id]?.item?.channelUrl?.substringAfter("/channel/", "")?.takeIf { it.startsWith("UC") }
             ?: return
-        val subscribe = before.subscribed != true
-        // Every loaded short from that channel shows it.
+        val subscribe = before?.subscribed != true
+        // Every loaded short from that channel shows it. Works even before the account-state
+        // answer arrived (or if it failed): the subscribe action itself must not need cached state.
         val touched = accountStates.filterValues { it.channelId == channelId }.keys + id
-        touched.forEach { k -> accountStates[k]?.let { accountStates[k] = it.copy(subscribed = subscribe, channelId = channelId) } }
+        val previous = touched.associateWith { accountStates[it] }
+        val base = before ?: VideoAccountState(LikeStatus.None, subscribed = null, channelId = channelId)
+        accountStates[id] = base.copy(subscribed = subscribe, channelId = channelId)
+        touched.forEach { k ->
+            if (k != id) accountStates[k]?.let { accountStates[k] = it.copy(subscribed = subscribe, channelId = channelId) }
+        }
         scope.launch {
             runCatching { InnerTube.setSubscribed(channelId, subscribe) }
                 .onSuccess { if (!subscribe) Bells.forget(channelId) }
                 .onFailure {
                     if (it is CancellationException) throw it
-                    touched.forEach { k -> accountStates[k]?.let { s -> accountStates[k] = s.copy(subscribed = !subscribe) } }
+                    previous.forEach { (k, state) ->
+                        if (state == null) accountStates.remove(k) else accountStates[k] = state
+                    }
                     onMessage(str(R.string.shorts_subscription_failed))
                 }
         }
@@ -1321,12 +1478,32 @@ fun ShortsScreen(
                 // Wide: beside the short (where its details are), so it keeps playing in full view.
                 val height = maxHeight
                 val margin = shortsMargin(LocalWindowLayout.current, maxWidth, height)
-                if (margin == null) CommentsPanel(shorts.comments, partialTop = height * 0.42f, onClose = { shorts.commentsOpen = false })
+                if (margin == null) CommentsPanel(shorts.comments, partialTop = height * 0.42f, onClose = { shorts.commentsOpen = false }, onSignIn = shorts::requestCommentSignIn, signedIn = Account.signedIn && !GuestMode.active)
                 else Box(Modifier.padding(start = margin.first).width(margin.second).padding(horizontal = 12.dp)) {
-                    CommentsPanel(shorts.comments, partialTop = height * 0.1f, onClose = { shorts.commentsOpen = false })
+                    CommentsPanel(shorts.comments, partialTop = height * 0.1f, onClose = { shorts.commentsOpen = false }, onSignIn = shorts::requestCommentSignIn, signedIn = Account.signedIn && !GuestMode.active)
                 }
             }
             }
+        }
+        shorts.signInPrompt?.let { message ->
+            AlertDialog(
+                onDismissRequest = shorts::dismissSignInPrompt,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                title = { Text(stringResource(R.string.shorts_sign_in_title), fontWeight = FontWeight.ExtraBold) },
+                text = { Text(message, fontSize = 14.sp, lineHeight = 20.sp) },
+                confirmButton = {
+                    TextButton(onClick = shorts::confirmSignInPrompt) {
+                        Text(stringResource(R.string.ui_sign_in_with_google), fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = shorts::dismissSignInPrompt) {
+                        Text(stringResource(R.string.ui_cancel))
+                    }
+                },
+            )
         }
     }
 }
@@ -1907,7 +2084,7 @@ fun ShortsBar(
                 // The channel as drawn (no optical nudge: the author, 2026-10-28), its badge + / ✓.
                 Box(Modifier.size(30.dp)) {
                     ChannelAvatar(details?.item?.avatar, details?.item?.channel.orEmpty(), size = 30)
-                    if (Account.signedIn && account != null) {
+                    if (Account.signedIn && !GuestMode.active && account != null) {
                         val subscribed = account.subscribed == true
                         Box(
                             Modifier

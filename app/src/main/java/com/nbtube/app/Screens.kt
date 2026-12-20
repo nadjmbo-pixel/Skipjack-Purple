@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -78,6 +79,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Subscriptions
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
@@ -107,6 +109,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -149,7 +155,9 @@ fun HomeScreen(
     val c = MaterialTheme.colorScheme
     val home = lib.home
     val message = LocalMessage.current
-    LaunchedEffect(signedIn) { if (signedIn) lib.home.ensureLoaded() }
+    // Public discovery loads for everyone (signed in, signed out or Guest Mode). The mode
+    // effect also reloads after a mode switch; country changes are handled by LibraryData.
+    LaunchedEffect(signedIn, lib.discoveryMode) { lib.home.ensureLoaded() }
     LaunchedEffect(home.chips) {
         if (home.chip?.title.equals("Custom feed", ignoreCase = true)) {
             home.chips.firstOrNull { it.token == null }?.let(home::selectChip)
@@ -175,15 +183,17 @@ fun HomeScreen(
             }
         },
     ) { top ->
-        if (signedIn) {
-            FeedList(home, contentPadding.withTop(top), onOpen, videos = FeedFilters.apply(home.videos), filtered = FeedFilters.active,
-                state = state,
-                filteredEmpty = { more ->
-                    FilteredOut(stringResource(R.string.feed_filtered_out_title), stringResource(R.string.feed_filtered_out_body), stringResource(R.string.feed_edit_filters), onEditFilters, more)
-                },
-                header = {
+        FeedList(home, contentPadding.withTop(top), onOpen, videos = FeedFilters.apply(home.videos), filtered = FeedFilters.active,
+            state = state,
+            filteredEmpty = { more ->
+                FilteredOut(stringResource(R.string.feed_filtered_out_title), stringResource(R.string.feed_filtered_out_body), stringResource(R.string.feed_edit_filters), onEditFilters, more)
+            },
+            header = {
                 // Always present (empty until YouTube sends chips) so their arrival never shifts the list.
                 item(key = "searchEntry") { HomeSearchEntry(onSearch, Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp)) }
+                item(key = "discoveryMode") {
+                    HomeDiscoveryBar(lib, signedIn, home, onSignIn = onSignIn)
+                }
                 item(key = "chips") {
                     if (home.chips.isNotEmpty()) HomeChips(home.chips, home.chip, home::selectChip)
                     else if (home.waiting || (home.loading && home.videos.isEmpty())) HomeChipsSkeleton()
@@ -204,16 +214,17 @@ fun HomeScreen(
                         Spacer(Modifier.height(8.dp))
                     }
                 }
-                // Only on the plain feed ("All"), never under a topic chip.
+                // Account-only shelf: signed in and not in Guest Mode, only on the plain feed ("All").
                 val subShorts = lib.subscriptions.shorts
-                if (subsShorts && home.chip?.token == null) {
+                if (signedIn && subsShorts && home.chip?.token == null) {
                     if (subShorts.isNotEmpty()) item(key = "subShorts") {
                         SubscriptionShortsRow(subShorts) { i -> onOpenShorts(ShortsList(subShorts, i)) }
                     } else if (lib.subscriptions.waiting || (lib.subscriptions.loading && lib.subscriptions.videos.isEmpty())) {
                         item(key = "subShorts") { ShortsShelfSkeleton() }
                     }
                 }
-                // A chip whose page held no videos: say so, never a blank page.
+                // A chip whose page held no videos, or a plain discovery page YouTube left empty:
+                // say so with a way forward, never a blank Home.
                 val chosen = home.chip
                 val plain = home.chips.firstOrNull { it.token == null }
                 if (chosen != null && home.loadedEmpty) item(key = "chipEmpty") {
@@ -223,42 +234,27 @@ fun HomeScreen(
                         body = stringResource(R.string.ui_chip_empty_body, chosen.title),
                         action = plain?.let { { PillButton(it.title, { home.selectChip(it) }) } },
                     )
-                }
-            }, scrollToTop = scrollToTop, indicatorTop = top, gridExtra = shortsCard)
-        } else {
-            val localContinue = if (GuestMode.active) emptyList() else RecentVideos.unfinished().take(12)
-            LazyColumn(state = state, contentPadding = contentPadding.withTop(top)) {
-                item(key = "searchEntry") { HomeSearchEntry(onSearch, Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)) }
-                if (localContinue.isNotEmpty()) item(key = "localContinue") {
-                    Column {
-                        SectionTitle(stringResource(R.string.home_continue_watching))
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            items(localContinue, key = { "local-cw-" + it.id }) { video ->
-                                ContinueWatchingCard(video) { onOpen(video) }
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                    }
-                }
-                item {
+                } else if (chosen == null && home.loadedEmpty) item(key = "homeEmpty") {
                     EmptyState(
-                        icon = Icons.Rounded.Subscriptions,
-                        title = stringResource(R.string.ui_home_signed_out_title),
-                        body = stringResource(R.string.ui_home_signed_out_body),
+                        icon = Icons.Rounded.VideoLibrary,
+                        title = stringResource(R.string.home_empty_title),
+                        body = stringResource(R.string.home_empty_body),
                         action = {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                PillButton(stringResource(R.string.ui_sign_in_with_google), onSignIn)
-                                Spacer(Modifier.height(12.dp))
-                                TextLink(stringResource(R.string.ui_search_instead), onSearch)
+                                PillButton(stringResource(R.string.ui_try_again), { home.refresh() })
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    stringResource(R.string.ui_search_instead),
+                                    color = c.primary,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.pressable(onClick = onSearch).padding(8.dp),
+                                )
                             }
                         },
                     )
                 }
-            }
-        }
+            }, scrollToTop = scrollToTop, indicatorTop = top, gridExtra = shortsCard)
     }
     if (showFit) TimeFitSheet(
         onPick = { n ->
@@ -272,6 +268,104 @@ fun HomeScreen(
         },
         onDismiss = { showFit = false },
     )
+}
+
+/**
+ * Home's discovery context: signed-in users can explicitly switch between account-personalized
+ * "For you" and public regional "Explore [country]"; guests see the regional Explore label
+ * without a sign-in wall. A failed signed-in first page says it fell back to public Explore.
+ */
+@Composable
+private fun HomeDiscoveryBar(lib: LibraryData, signedIn: Boolean, home: FeedState, onSignIn: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val mode = lib.effectiveDiscoveryMode
+    val country = CountryPreference.displayName(CountryPreference.resolvedGl, AppLanguage.locale)
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp)) {
+        if (signedIn) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(DiscoveryMode.ForYou, DiscoveryMode.Explore).forEach { option ->
+                    val on = mode == option
+                    val label = if (option == DiscoveryMode.Explore) {
+                        stringResource(R.string.home_mode_explore_country, country)
+                    } else {
+                        stringResource(R.string.home_mode_for_you)
+                    }
+                    Row(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .semantics { role = Role.Tab; selected = on }
+                            .pressable { lib.setDiscoveryMode(option) }
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (on) c.primaryContainer else c.surfaceContainerLow)
+                            .padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            label,
+                            color = if (on) c.onPrimaryContainer else c.onSurfaceVariant,
+                            fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            fontSize = 13.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Public, null, tint = c.primary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.home_mode_explore_country, country),
+                    color = c.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                Box(
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .pressable(onClick = onSignIn)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.ui_sign_in),
+                        color = c.primary,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 13.sp,
+                    )
+                }
+            }
+        }
+        Text(
+            if (mode == DiscoveryMode.ForYou) stringResource(R.string.home_mode_for_you_note)
+            else stringResource(R.string.home_mode_explore_note, country),
+            color = c.onSurfaceVariant,
+            fontSize = 12.5.sp,
+            lineHeight = 17.sp,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        if (signedIn && mode == DiscoveryMode.ForYou && home.fallback) {
+            Text(
+                stringResource(R.string.home_fallback_notice, country),
+                color = c.onPrimaryContainer,
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(c.primaryContainer)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            )
+        }
+    }
 }
 
 /** Compact Home search entry: one tap opens the Search/Discover tab without a modal keyboard. */

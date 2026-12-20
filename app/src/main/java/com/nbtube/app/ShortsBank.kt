@@ -63,8 +63,13 @@ object ShortsBank {
     @Volatile private var indexFile: File? = null
     private val entries = LinkedHashMap<String, Entry>()
     /** The feed's next page after the banked shorts (kept with them, so the feed carries on). */
-    var next: String? = null
+    @Volatile var next: String? = null
         private set
+    /** The country/language context that issued [next]; a token is never used in another context. */
+    @Volatile var nextContext: String? = null
+        private set
+    /** Bumped on [clear]; a bank download from before a clear never adds its entry. */
+    @Volatile private var generation = 0
 
     private val upstream by lazy { OkHttpDataSource.Factory(Net.client).setUserAgent(Net.USER_AGENT) }
 
@@ -91,18 +96,22 @@ object ShortsBank {
         save()
     }
 
-    /** Shorts turned off ([ShortsSetting]): everything banked goes, bytes and all. */
-    fun clear() {
+    /** Shorts turned off ([ShortsSetting]) or the country changed: everything banked goes, bytes and all. */
+    fun clear(reason: String = "Shorts turned off") {
+        generation++
         synchronized(entries) { entries.clear() }
         next = null
+        nextContext = null
         save()
         cleanup(emptySet())
-        AppLog.i("MyTube", "shorts bank: cleared (Shorts turned off)")
+        AppLog.i("MyTube", "shorts bank: cleared ($reason)")
     }
 
-    fun setNext(token: String?) {
-        if (token == next) return
+    fun setNext(token: String?, context: String = CountryPreference.contextKey) {
+        val ctx = if (token != null) context else null
+        if (token == next && ctx == nextContext) return
         next = token
+        nextContext = ctx
         save()
     }
 
@@ -154,6 +163,7 @@ object ShortsBank {
     /** Downloads [item]'s two streams whole, then banks it. Throws if it can't; cancellable between pieces. */
     suspend fun download(item: VideoItem, aspect: Float, video: Track, audio: Track) = withContext(Dispatchers.IO) {
         val c = cache ?: error("no media cache")
+        val startedGeneration = generation
         val source = CacheDataSource.Factory().setCache(c).setUpstreamDataSourceFactory(upstream).createDataSource()
         val startedAt = android.os.SystemClock.elapsedRealtime()
         for (t in listOf(video, audio)) {
@@ -171,8 +181,12 @@ object ShortsBank {
                 at += length
             }
         }
+        ensureActive()
         val entry = Entry(item, aspect, video, audio)
-        synchronized(entries) { entries[item.id] = entry }
+        val kept = synchronized(entries) {
+            if (generation != startedGeneration) false else { entries[item.id] = entry; true }
+        }
+        if (!kept) return@withContext
         save()
         AppLog.i(
             "MyTube",
@@ -193,6 +207,7 @@ object ShortsBank {
         val file = indexFile ?: return
         val json = JSONObject()
             .put("next", next)
+            .put("nextContext", nextContext ?: "")
             .put("entries", JSONArray().apply { entries().forEach { put(it.toJson()) } })
         runCatching {
             val tmp = File(file.path + ".tmp")
@@ -205,8 +220,10 @@ object ShortsBank {
         val file = indexFile ?: return
         if (!file.exists()) return
         runCatching {
+            val startedGeneration = generation
             val json = JSONObject(file.readText())
-            next = json.optString("next").ifBlank { null }
+            val loadedNext = json.optString("next").ifBlank { null }
+            val loadedContext = if (loadedNext != null) json.optString("nextContext").ifBlank { null } else null
             val list = json.optJSONArray("entries") ?: JSONArray()
             val loaded = ArrayList<Entry>()
             for (i in 0 until list.length()) {
@@ -214,8 +231,28 @@ object ShortsBank {
                 // Only shorts whose bytes are all still there (the system may clear the cache).
                 if (complete(e)) loaded += e
             }
+            val currentContext = CountryPreference.contextKey
+            // A bank from another country/language is not offered or continued under this one.
+            val staleContext = loadedNext != null && loadedContext != null && !tokenMatchesContext(loadedContext, currentContext)
+            if (staleContext) {
+                if (generation == startedGeneration) {
+                    next = null
+                    nextContext = null
+                    save()
+                    cleanup(emptySet())
+                }
+                AppLog.i("MyTube", "shorts bank: dropped (country context changed)")
+                return@runCatching
+            }
             // Runs on its own thread at startup; entries() is read from the UI thread.
-            synchronized(entries) { loaded.forEach { entries[it.item.id] = it } }
+            // A country change/clear while reading wins: the old bank never lands after it.
+            synchronized(entries) {
+                if (generation == startedGeneration) {
+                    loaded.forEach { entries[it.item.id] = it }
+                    next = loadedNext
+                    nextContext = if (loadedNext != null) loadedContext ?: currentContext else null
+                }
+            }
         }.onFailure { AppLog.w("MyTube", "shorts bank: unreadable index; starting empty", it) }
     }
 

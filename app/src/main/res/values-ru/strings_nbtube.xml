@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Discovery modes, Shorts guest prompts/errors and Settings group labels. -->
+<resources>
+    <string name="home_mode_explore">Обзор</string>
+    <string name="home_mode_for_you">Для вас</string>
+    <string name="home_mode_explore_country">Обзор: %1$s</string>
+    <string name="home_mode_explore_note">Общедоступный региональный обзор для %1$s. Использует страну из Настройки › Обзор и страна; не меняет аккаунт Google.</string>
+    <string name="home_mode_for_you_note">Персонализация YouTube по активности вашего аккаунта. Страна всё же может влиять на часть результатов.</string>
+    <string name="home_fallback_notice">Рекомендации аккаунта не загрузились, поэтому показан общедоступный обзор для %1$s.</string>
+    <string name="home_empty_title">Рекомендаций пока нет</string>
+    <string name="home_empty_body">Попробуйте снова или найдите что-нибудь посмотреть. Общедоступный обзор в этой стране может быть ограничен.</string>
+    <string name="shorts_sign_in_title">Войдите, чтобы продолжить</string>
+    <string name="shorts_sign_in_to_comment">Войдите, чтобы комментировать Shorts.</string>
+    <string name="shorts_more_failed">Не удалось загрузить больше Shorts. Попробуйте снова.</string>
+    <string name="shorts_fresh_failed">Не удалось обновить Shorts. Попробуйте снова.</string>
+    <string name="settings_group_account_privacy">Аккаунт и конфиденциальность</string>
+    <string name="settings_group_playback">Воспроизведение</string>
+    <string name="settings_group_discovery_country">Обзор и страна</string>
+    <string name="settings_group_shorts">Shorts</string>
+    <string name="settings_group_appearance_language">Оформление и язык</string>
+    <string name="settings_group_downloads_storage">Загрузки и память</string>
+    <string name="settings_group_notifications">Уведомления</string>
+    <string name="settings_group_accessibility">Специальные возможности</string>
+    <string name="settings_group_diagnostics_about">Диагностика и о приложении</string>
+    <string name="settings_section_country">Страна обзора</string>
+    <string name="settings_discovery_controls">Настройки ленты и фокуса</string>
+    <string name="settings_all_groups">Все настройки</string>
+</resources>

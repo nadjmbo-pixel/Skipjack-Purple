@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Discovery modes, Shorts guest prompts/errors and Settings group labels. -->
+<resources>
+    <string name="home_mode_explore">Explore</string>
+    <string name="home_mode_for_you">For you</string>
+    <string name="home_mode_explore_country">Explore %1$s</string>
+    <string name="home_mode_explore_note">Public regional discovery for %1$s. Uses the country picked in Settings › Discovery &amp; country; it doesn\'t change your Google account.</string>
+    <string name="home_mode_for_you_note">Personalized by YouTube from your account activity. Country may still shape some results.</string>
+    <string name="home_fallback_notice">Signed-in recommendations didn\'t load, so this is public Explore for %1$s.</string>
+    <string name="home_empty_title">No recommendations here yet</string>
+    <string name="home_empty_body">Try again or search for something to watch. Public discovery may be limited in this country.</string>
+    <string name="shorts_sign_in_title">Sign in to continue</string>
+    <string name="shorts_sign_in_to_comment">Sign in to comment on Shorts.</string>
+    <string name="shorts_more_failed">Couldn\'t load more Shorts. Try again.</string>
+    <string name="shorts_fresh_failed">Couldn\'t refresh Shorts. Try again.</string>
+    <string name="settings_group_account_privacy">Account &amp; privacy</string>
+    <string name="settings_group_playback">Playback</string>
+    <string name="settings_group_discovery_country">Discovery &amp; country</string>
+    <string name="settings_group_shorts">Shorts</string>
+    <string name="settings_group_appearance_language">Appearance &amp; language</string>
+    <string name="settings_group_downloads_storage">Downloads &amp; storage</string>
+    <string name="settings_group_notifications">Notifications</string>
+    <string name="settings_group_accessibility">Accessibility</string>
+    <string name="settings_group_diagnostics_about">Diagnostics &amp; about</string>
+    <string name="settings_section_country">Country for discovery</string>
+    <string name="settings_discovery_controls">Feed &amp; focus controls</string>
+    <string name="settings_all_groups">All settings</string>
+</resources>
