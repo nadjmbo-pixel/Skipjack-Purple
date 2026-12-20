@@ -34,6 +34,27 @@ jobs:
           set -o pipefail
           ./gradlew assembleDebug --console=plain 2>&1 | tee /tmp/assemble-debug.log
 
+      - name: Surface failure diagnostics
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import os
+          keys = ("FAILED", "e: file", "error:", "What went wrong", "Execution failed", "Caused by", "AssertionError", "Unresolved", "expects", "Exception", "Could not")
+          shown = 0
+          for f in ["/tmp/unit-tests.log", "/tmp/assemble-debug.log"]:
+              if not os.path.exists(f):
+                  continue
+              lines = open(f, errors="replace").read().splitlines()
+              hits = [l for l in lines if any(k in l for k in keys)]
+              if not hits:
+                  hits = lines[-25:]
+              for line in hits[-30:]:
+                  print("::error::" + line.replace("%", "%25").replace("\r", "")[:900])
+                  shown += 1
+          if not shown:
+              print("::error::No diagnostic log was produced")
+          PY
+
       - name: Upload failure diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
