@@ -6,9 +6,9 @@ nbtube is based on [Skipjack](https://github.com/arnauluengo/Skipjack) by [@arna
 
 ## Download
 
-**[Open GitHub Actions](https://github.com/nadjmbo-pixel/Skipjack-Purple/actions)** and select the newest successful Android build on `main`. In **Artifacts**, download **nbtube-debug**, extract the ZIP, then install the APK on Android 8.0 or newer.
+**[Download the latest NBTUBE APK](https://github.com/nadjmbo-pixel/Skipjack-Purple/releases/tag/nightly)** directly from GitHub Releases. If the first build is still running, open [GitHub Actions](https://github.com/nadjmbo-pixel/Skipjack-Purple/actions) and wait for **Publish NBTUBE APK** to finish successfully, then refresh the Releases page.
 
-> The Actions artifact is a test/debug build, not a public signed release. Android may ask you to allow installation from your file manager. A release signed with the owner's private keystore is not published yet.
+> The downloadable APK is an automatically built test/debug build, not a production-signed release. Android may ask you to allow installation from your file manager. A production release signed with the owner's private keystore is not published yet.
 
 ## NBTUBE features
 
