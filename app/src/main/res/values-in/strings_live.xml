@@ -17,8 +17,8 @@
     <string name="live_notify_me">Ingatkan</string>
     <string name="live_notify_me_long">Ingatkan saat dimulai</string>
     <string name="live_notify_set">Pengingat aktif</string>
-    <string name="live_notify_note">Skipjack mengirim notifikasi pukul %1$s, login atau tidak.</string>
-    <string name="live_notify_note_unknown">Skipjack mengirim notifikasi saat dimulai, login atau tidak.</string>
+    <string name="live_notify_note">nbtube mengirim notifikasi pukul %1$s, login atau tidak.</string>
+    <string name="live_notify_note_unknown">nbtube mengirim notifikasi saat dimulai, login atau tidak.</string>
     <string name="live_notify_added">Kamu akan dapat notifikasi saat dimulai</string>
     <string name="live_notify_removed">Pengingat dihapus</string>
     <string name="live_notify_allow">Izinkan notifikasi untuk mendapat pengingat</string>

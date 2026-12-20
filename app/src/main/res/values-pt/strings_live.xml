@@ -21,8 +21,8 @@
     <string name="live_notify_me">Avisar</string>
     <string name="live_notify_me_long">Avisar quando começar</string>
     <string name="live_notify_set">Lembrete definido</string>
-    <string name="live_notify_note">O Skipjack envia uma notificação às %1$s, com ou sem login.</string>
-    <string name="live_notify_note_unknown">O Skipjack envia uma notificação quando começar, com ou sem login.</string>
+    <string name="live_notify_note">O nbtube envia uma notificação às %1$s, com ou sem login.</string>
+    <string name="live_notify_note_unknown">O nbtube envia uma notificação quando começar, com ou sem login.</string>
     <string name="live_notify_added">Você vai receber uma notificação quando começar</string>
     <string name="live_notify_removed">Lembrete removido</string>
     <string name="live_notify_allow">Permita notificações para receber lembretes</string>

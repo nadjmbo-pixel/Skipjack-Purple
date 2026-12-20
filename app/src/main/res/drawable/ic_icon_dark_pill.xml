@@ -3,12 +3,12 @@
     android:viewportWidth="72" android:viewportHeight="72">
     <path
         android:pathData="M16,0 H56 A16,16 0 0 1 72,16 V56 A16,16 0 0 1 56,72 H16 A16,16 0 0 1 0,56 V16 A16,16 0 0 1 16,0 Z"
-        android:fillColor="#F21E1E" />
+        android:fillColor="#FF0B0B0E" />
     <path
         android:pathData="M24.2,19.7 H47.8 A16.3,16.3 0 0 1 64.1,36 A16.3,16.3 0 0 1 47.8,52.3 H24.2 A16.3,16.3 0 0 1 7.9,36 A16.3,16.3 0 0 1 24.2,19.7 Z"
-        android:fillColor="#FFFFFFFF" />
+        android:fillColor="#FFA78BFA" />
     <path
         android:pathData="M31.2,26.5 L45.2,36 L31.2,45.5 Z"
-        android:fillColor="#F21E1E" android:strokeColor="#F21E1E" android:strokeWidth="2.5"
+        android:fillColor="#FF0B0B0E" android:strokeColor="#FF0B0B0E" android:strokeWidth="2.5"
         android:strokeLineJoin="round" />
 </vector>

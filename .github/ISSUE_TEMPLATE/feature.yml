@@ -1,12 +1,12 @@
 name: Feature request
-description: Ask for something MyTube should do
+description: Ask for something nbtube should do
 title: "[Feature] "
 labels: ["enhancement"]
 body:
   - type: textarea
     id: idea
     attributes:
-      label: What would you like MyTube to do?
+      label: What would you like nbtube to do?
       description: The feature, and the moment in the app where you missed it.
     validations:
       required: true
@@ -18,5 +18,5 @@ body:
   - type: input
     id: version
     attributes:
-      label: MyTube version
+      label: nbtube version
       description: Settings › About shows it.

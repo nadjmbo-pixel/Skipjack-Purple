@@ -14,7 +14,7 @@ Chromecast-free TV build, widgets, tablet/fold/TV layouts.
 
 ## Done in this fork
 
-- Rebrand (name, icon, `com.mytube.app`), own release channel, no developer card.
+- Rebrand (name, icon, `com.nbtube.app`), own release channel, no developer card.
 - Player controls default to on-the-video; video settings behind one ⋮ card.
 - Home chips limited to All · Recently updated · first two topics · New to you.
 - Multiple accounts with a switcher (avatar double tap or Settings › Account).

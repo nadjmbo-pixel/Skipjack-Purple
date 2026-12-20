@@ -1,9 +1,9 @@
-# Skipjack — working notes
+# nbtube — working notes
 
 A native YouTube **player** for Android (not a YouTube client with uploads): Kotlin, Jetpack Compose,
 Media3, NewPipeExtractor. Sideloaded, no ads, no analytics, single user. The app id is
-`com.mytube.app` on purpose: it was an earlier name of the app, and keeping it means installed copies
-update in place.
+`com.nbtube.app`: an independent package that installs alongside upstream Skipjack; the Kotlin
+package was renamed from `com.mytube.app` and all features are unchanged.
 
 Every feature and the files behind it are listed in `docs/features.md`.
 
@@ -60,12 +60,12 @@ export ANDROID_HOME=/path/to/android-sdk
 
 ## Releases
 
-`scripts/publish-apk.sh` builds, tags `v<versionName>` and publishes `Skipjack.apk` with the notes
+`scripts/publish-apk.sh` builds, tags `v<versionName>` and publishes `nbtube.apk` with the notes
 in `CHANGELOG.md`. The app checks
-`api.github.com/repos/arnauluengo/Skipjack/releases` every six hours and installs a newer release by
+`api.github.com/repos/nadjmbo-pixel/Skipjack-Purple/releases` every six hours and installs a newer release by
 itself when the app is left.
 
-## Map (`app/src/main/java/com/mytube/app/`)
+## Map (`app/src/main/java/com/nbtube/app/`)
 
 - `YouTube.kt` — models, extraction, `StreamCache`, `StreamSelection`, quality and decoder limits.
 - `PlaybackService.kt` — MediaSessionService + ExoPlayer, link recovery, SponsorBlock skipping,

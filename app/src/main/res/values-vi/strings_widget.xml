@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ── Home-screen widgets (0.6.0) ───────────────────────────────────── -->
-    <string name="widget_player_name">Trình phát Skipjack</string>
+    <string name="widget_player_name">Trình phát nbtube</string>
     <string name="widget_player_desc">Nội dung đang phát cùng nút điều khiển và phần xem tiếp</string>
     <string name="widget_upnext_name">Tiếp theo</string>
     <string name="widget_upnext_desc">Video tiếp theo trong hàng đợi của bạn</string>
-    <string name="widget_search_name">Tìm kiếm Skipjack</string>
-    <string name="widget_search_desc">Mở tìm kiếm của Skipjack</string>
-    <string name="widget_playing">Skipjack · Đang phát</string>
-    <string name="widget_paused">Skipjack · Tạm dừng</string>
+    <string name="widget_search_name">Tìm kiếm nbtube</string>
+    <string name="widget_search_desc">Mở tìm kiếm của nbtube</string>
+    <string name="widget_playing">nbtube · Đang phát</string>
+    <string name="widget_paused">nbtube · Tạm dừng</string>
     <string name="widget_continue">Tiếp tục xem</string>
     <string name="widget_nothing">Không có gì đang phát</string>
     <string name="widget_queue_empty">Hàng đợi của bạn trống</string>

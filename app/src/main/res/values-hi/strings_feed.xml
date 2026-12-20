@@ -10,7 +10,7 @@
     </plurals>
     <string name="feed_hiding_none">अभी कुछ नहीं छिपा है</string>
     <string name="feed_hide_watched">देखे हुए वीडियो छिपाएं</string>
-    <string name="feed_hide_watched_line">Skipjack में अंत तक या लगभग अंत तक देखे गए</string>
+    <string name="feed_hide_watched_line">nbtube में अंत तक या लगभग अंत तक देखे गए</string>
     <string name="feed_shorter_than">इससे छोटे वीडियो छिपाएं</string>
     <string name="feed_off">बंद</string>
     <!-- "3 min" -->

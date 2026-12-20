@@ -47,7 +47,7 @@
         <item quantity="other">%1$s kênh đã bật chuông</item>
     </plurals>
     <string name="settings_bells_none">Chưa bật chuông kênh nào</string>
-    <string name="settings_bells_empty">Bật chuông trên nút Đăng ký của một kênh, Skipjack sẽ báo cho bạn mỗi video mới của kênh đó.</string>
+    <string name="settings_bells_empty">Bật chuông trên nút Đăng ký của một kênh, nbtube sẽ báo cho bạn mỗi video mới của kênh đó.</string>
     <string name="settings_bell_line">Mọi video mới</string>
     <string name="settings_system_notifications">Cài đặt thông báo của Android</string>
     <string name="settings_system_notifications_line">Âm thanh, rung, Không làm phiền</string>
@@ -61,7 +61,7 @@
     <string name="settings_source_line">Báo lỗi hoặc đề xuất tính năng</string>
     <string name="settings_crash_title">Báo cáo sự cố</string>
     <string name="settings_crash_saved">Bao gồm sự cố gần nhất. Gửi cho nhà phát triển qua email</string>
-    <string name="settings_crash_none">Gửi cho nhà phát triển qua email những gì Skipjack ghi lại gần đây, để tìm ra lỗi. Không có thông tin tài khoản</string>
+    <string name="settings_crash_none">Gửi cho nhà phát triển qua email những gì nbtube ghi lại gần đây, để tìm ra lỗi. Không có thông tin tài khoản</string>
     <string name="settings_crash_tile">Đã lưu báo cáo sự cố</string>
     <string name="settings_crash_share">Chia sẻ báo cáo sự cố</string>
     <string name="settings_made_by">Tạo bởi %1$s</string>
@@ -85,11 +85,11 @@
     <string name="settings_auto_pip_line">Về màn hình chính khi video đang phát thì video tiếp tục trong một cửa sổ nhỏ</string>
     <!-- Settings › Playback: playback controls as a live activity (Android's Live Updates) while the app is off screen. -->
     <string name="settings_live_title">Hoạt động trực tiếp</string>
-    <string name="settings_live_line">Rời Skipjack khi video đang phát sẽ đưa các nút điều khiển lên thanh trạng thái và màn hình khóa</string>
+    <string name="settings_live_line">Rời nbtube khi video đang phát sẽ đưa các nút điều khiển lên thanh trạng thái và màn hình khóa</string>
     <string name="settings_live_needs">Cần Android 16 QPR1 trở lên</string>
     <string name="settings_live_refused">Điện thoại này chỉ hiện nó như thông báo thường, nên chỉ còn các nút điều khiển phương tiện</string>
     <string name="settings_live_allow_title">Cho phép cập nhật trực tiếp</string>
-    <string name="settings_live_allow_line">Cập nhật trực tiếp đang tắt cho Skipjack trong cài đặt Android</string>
+    <string name="settings_live_allow_line">Cập nhật trực tiếp đang tắt cho nbtube trong cài đặt Android</string>
     <!-- Only for Settings' search: other words people use for it. -->
     <string name="settings_live_words">Cập nhật trực tiếp, Now Bar, thanh trạng thái, màn hình khóa</string>
     <string name="settings_swipe_brightness_title">Vuốt để chỉnh độ sáng</string>
@@ -101,15 +101,15 @@
     <!-- Only for Settings' search: other words people use for them. -->
     <string name="settings_swipe_words">cử chỉ, vuốt, độ sáng, âm lượng, âm thanh</string>
     <string name="settings_background_play_title">Phát trong nền</string>
-    <string name="settings_background_play_on">Vẫn phát khi bạn rời Skipjack hoặc màn hình tắt</string>
-    <string name="settings_background_play_off">Tạm dừng khi bạn rời Skipjack hoặc màn hình tắt (chế độ chỉ âm thanh vẫn phát)</string>
+    <string name="settings_background_play_on">Vẫn phát khi bạn rời nbtube hoặc màn hình tắt</string>
+    <string name="settings_background_play_off">Tạm dừng khi bạn rời nbtube hoặc màn hình tắt (chế độ chỉ âm thanh vẫn phát)</string>
     <string name="settings_open_links_title">Mở liên kết YouTube</string>
-    <string name="settings_open_links_line">Cho Skipjack mở liên kết youtube.com và youtu.be từ ứng dụng khác: Mở theo mặc định › Thêm đường liên kết</string>
-    <string name="settings_open_links_done">Liên kết YouTube mở trong Skipjack</string>
+    <string name="settings_open_links_line">Cho nbtube mở liên kết youtube.com và youtu.be từ ứng dụng khác: Mở theo mặc định › Thêm đường liên kết</string>
+    <string name="settings_open_links_done">Liên kết YouTube mở trong nbtube</string>
     <string name="settings_open_links_other">Hiện đang mở trong %1$s: hai bước bên dưới</string>
     <string name="settings_open_links_step1_title">1. Không cho %1$s mở chúng</string>
     <string name="settings_open_links_step1_line">Mở theo mặc định › Trong trình duyệt, hoặc tắt Mở các đường liên kết được hỗ trợ</string>
-    <string name="settings_open_links_step2_title">2. Cho Skipjack mở chúng</string>
+    <string name="settings_open_links_step2_title">2. Cho nbtube mở chúng</string>
     <string name="settings_open_links_step2_line">Mở theo mặc định › Thêm đường liên kết › chọn tất cả</string>
     <!-- The problem report (GitHub #102): the player's button and the note under a video that won't start. -->
     <string name="report_send">Gửi báo cáo</string>
@@ -139,21 +139,21 @@
     <string name="settings_blocked_count">Đã chặn: %1$s</string>
     <string name="settings_ai_hidden">Đã ẩn video AI</string>
     <string name="settings_your_feed_note">Chặn sẽ giữ video của kênh khỏi Trang chủ, Đăng ký, tìm kiếm và Video khác — không khỏi Lịch sử hay danh sách bạn đã lưu.</string>
-    <string name="settings_install_title">Cho Skipjack cài bản cập nhật</string>
+    <string name="settings_install_title">Cho nbtube cài bản cập nhật</string>
     <string name="settings_install_line">Trang Android cho ứng dụng này. Cho phép một lần; các bản sau được ứng dụng tự cài, không qua trình duyệt.</string>
     <string name="settings_update_note">Cập nhật giữ tài khoản và bản tải xuống của bạn. Gỡ cài đặt mới xóa chúng, và Android chỉ hỏi điều đó khi APK được ký bằng khóa khác. Cảnh báo vi-rút là của Play Protect, cho mọi ứng dụng ngoài Play Store.</string>
     <string name="settings_icon_title">Biểu tượng ứng dụng</string>
-    <string name="settings_icon_red">Skipjack 1</string>
-    <string name="settings_icon_black">Skipjack 2</string>
+    <string name="settings_icon_red">nbtube 1</string>
+    <string name="settings_icon_black">nbtube 2</string>
     <string name="settings_icon_pill">Pill 2</string>
     <string name="settings_icon_dark_pill">Pill 1</string>
     <string name="settings_icon_note">Đổi biểu tượng trên màn hình chính và thanh tiêu đề; một số trình khởi chạy cần chút thời gian để làm mới.</string>
-    <string name="settings_donate_title">Ủng hộ Skipjack</string>
+    <string name="settings_donate_title">Ủng hộ nbtube</string>
     <string name="settings_donate_line">Nếu ứng dụng hữu ích với bạn, mời tôi một ly cà phê trên Ko-fi.</string>
     <string name="guest_title">Chế độ khách</string>
     <string name="guest_line">Ẩn lịch sử, kênh đăng ký và khoảnh khắc đã lưu; phiên này không được ghi lại.</string>
     <string name="guest_unlock_title">Tắt chế độ khách?</string>
     <string name="guest_unlock_line">Xác nhận khóa màn hình để xem lại lịch sử và danh sách đã lưu.</string>
-    <string name="settings_saved_title">Tiết kiệm nhờ Skipjack</string>
+    <string name="settings_saved_title">Tiết kiệm nhờ nbtube</string>
     <string name="settings_saved_line">Bỏ qua nhà tài trợ và quảng cáo</string>
 </resources>

@@ -47,7 +47,7 @@
         <item quantity="other">ベルがオンのチャンネル %1$s 件</item>
     </plurals>
     <string name="settings_bells_none">オンのベルはまだありません</string>
-    <string name="settings_bells_empty">チャンネルの登録ボタンでベルをオンにすると、新しい動画が出るたびに Skipjack がお知らせします。</string>
+    <string name="settings_bells_empty">チャンネルの登録ボタンでベルをオンにすると、新しい動画が出るたびに nbtube がお知らせします。</string>
     <string name="settings_bell_line">新しい動画すべて</string>
     <string name="settings_system_notifications">Android の通知設定</string>
     <string name="settings_system_notifications_line">音、バイブレーション、サイレント モード</string>
@@ -61,7 +61,7 @@
     <string name="settings_source_line">問題の報告や機能のリクエスト</string>
     <string name="settings_crash_title">問題レポート</string>
     <string name="settings_crash_saved">前回のクラッシュを含みます。開発者にメールで送ります</string>
-    <string name="settings_crash_none">Skipjack が最近記録した内容を開発者にメールで送り、原因を調べます。アカウント情報は含みません</string>
+    <string name="settings_crash_none">nbtube が最近記録した内容を開発者にメールで送り、原因を調べます。アカウント情報は含みません</string>
     <string name="settings_crash_tile">クラッシュレポートを保存しました</string>
     <string name="settings_crash_share">問題レポートを共有</string>
     <string name="settings_made_by">作者: %1$s</string>
@@ -85,11 +85,11 @@
     <string name="settings_auto_pip_line">動画の再生中にホームへ戻ると、小さなウィンドウで再生が続きます</string>
     <!-- Settings › Playback: playback controls as a live activity (Android's Live Updates) while the app is off screen. -->
     <string name="settings_live_title">ライブアクティビティ</string>
-    <string name="settings_live_line">動画の再生中に Skipjack を離れると、操作ボタンがステータスバーとロック画面に表示されます</string>
+    <string name="settings_live_line">動画の再生中に nbtube を離れると、操作ボタンがステータスバーとロック画面に表示されます</string>
     <string name="settings_live_needs">Android 16 QPR1 以降が必要です</string>
     <string name="settings_live_refused">このスマホでは通常の通知としてしか表示されないため、メディア操作だけが残ります</string>
     <string name="settings_live_allow_title">ライブアップデートを許可</string>
-    <string name="settings_live_allow_line">Android の設定で Skipjack のライブアップデートがオフになっています</string>
+    <string name="settings_live_allow_line">Android の設定で nbtube のライブアップデートがオフになっています</string>
     <!-- Only for Settings' search: other words people use for it. -->
     <string name="settings_live_words">ライブアップデート、Now Bar、ステータスバー、ロック画面</string>
     <string name="settings_swipe_brightness_title">スワイプで明るさを調整</string>
@@ -101,15 +101,15 @@
     <!-- Only for Settings' search: other words people use for them. -->
     <string name="settings_swipe_words">ジェスチャー、スワイプ、明るさ、輝度、音量、サウンド</string>
     <string name="settings_background_play_title">バックグラウンド再生</string>
-    <string name="settings_background_play_on">Skipjack を離れても画面が消えても再生を続けます</string>
-    <string name="settings_background_play_off">Skipjack を離れるか画面が消えると一時停止します（音声のみは再生を続けます）</string>
+    <string name="settings_background_play_on">nbtube を離れても画面が消えても再生を続けます</string>
+    <string name="settings_background_play_off">nbtube を離れるか画面が消えると一時停止します（音声のみは再生を続けます）</string>
     <string name="settings_open_links_title">YouTube のリンクを開く</string>
-    <string name="settings_open_links_line">ほかのアプリの youtube.com と youtu.be のリンクを Skipjack で開きます: デフォルトで開く › リンクを追加</string>
-    <string name="settings_open_links_done">YouTube のリンクは Skipjack で開きます</string>
+    <string name="settings_open_links_line">ほかのアプリの youtube.com と youtu.be のリンクを nbtube で開きます: デフォルトで開く › リンクを追加</string>
+    <string name="settings_open_links_done">YouTube のリンクは nbtube で開きます</string>
     <string name="settings_open_links_other">今は %1$s で開きます: 下の 2 つの手順へ</string>
     <string name="settings_open_links_step1_title">1. %1$s で開かないようにする</string>
     <string name="settings_open_links_step1_line">デフォルトで開く › ブラウザ、または対応リンクを開くをオフ</string>
-    <string name="settings_open_links_step2_title">2. Skipjack で開けるようにする</string>
+    <string name="settings_open_links_step2_title">2. nbtube で開けるようにする</string>
     <string name="settings_open_links_step2_line">デフォルトで開く › リンクを追加 › すべてにチェック</string>
     <!-- The problem report (GitHub #102): the player's button and the note under a video that won't start. -->
     <string name="report_send">レポートを送信</string>
@@ -139,21 +139,21 @@
     <string name="settings_blocked_count">ブロック: %1$s</string>
     <string name="settings_ai_hidden">AI 動画は非表示</string>
     <string name="settings_your_feed_note">ブロックするとチャンネルの動画がホーム、登録チャンネル、検索、関連動画から消えます（履歴や保存したリストからは消えません）。</string>
-    <string name="settings_install_title">Skipjack に更新のインストールを許可</string>
+    <string name="settings_install_title">nbtube に更新のインストールを許可</string>
     <string name="settings_install_line">このアプリの Android のページです。一度許可すれば、以後はブラウザを使わずアプリからインストールします。</string>
     <string name="settings_update_note">更新してもアカウントとダウンロードは残ります。消えるのはアンインストールしたときで、Android がそれを求めるのは APK が別の鍵で署名されている場合だけです。ウイルスの警告は Play ストア外のアプリに対する Play Protect のものです。</string>
     <string name="settings_icon_title">アプリアイコン</string>
-    <string name="settings_icon_red">Skipjack 1</string>
-    <string name="settings_icon_black">Skipjack 2</string>
+    <string name="settings_icon_red">nbtube 1</string>
+    <string name="settings_icon_black">nbtube 2</string>
     <string name="settings_icon_pill">Pill 2</string>
     <string name="settings_icon_dark_pill">Pill 1</string>
     <string name="settings_icon_note">ホーム画面とヘッダーのアイコンを変更します。一部のランチャーでは更新に少し時間がかかります。</string>
-    <string name="settings_donate_title">Skipjackを応援</string>
+    <string name="settings_donate_title">nbtubeを応援</string>
     <string name="settings_donate_line">このアプリが役に立ったら、Ko-fiでコーヒーをごちそうしてください。</string>
     <string name="guest_title">ゲストモード</string>
     <string name="guest_line">履歴、登録チャンネル、保存した瞬間を隠します。このセッションは記録されません。</string>
     <string name="guest_unlock_title">ゲストモードをオフにしますか？</string>
     <string name="guest_unlock_line">画面ロックを確認すると、履歴と保存したリストが再び表示されます。</string>
-    <string name="settings_saved_title">Skipjack で節約</string>
+    <string name="settings_saved_title">nbtube で節約</string>
     <string name="settings_saved_line">スポンサーやプロモをスキップ</string>
 </resources>

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ── Home-screen widgets (0.6.0) ───────────────────────────────────── -->
-    <string name="widget_player_name">Skipjack プレーヤー</string>
+    <string name="widget_player_name">nbtube プレーヤー</string>
     <string name="widget_player_desc">再生中の操作と視聴の再開</string>
     <string name="widget_upnext_name">次の動画</string>
     <string name="widget_upnext_desc">キューの次の動画</string>
-    <string name="widget_search_name">Skipjack を検索</string>
-    <string name="widget_search_desc">Skipjack の検索を開きます</string>
-    <string name="widget_playing">Skipjack · 再生中</string>
-    <string name="widget_paused">Skipjack · 一時停止中</string>
+    <string name="widget_search_name">nbtube を検索</string>
+    <string name="widget_search_desc">nbtube の検索を開きます</string>
+    <string name="widget_playing">nbtube · 再生中</string>
+    <string name="widget_paused">nbtube · 一時停止中</string>
     <string name="widget_continue">視聴を再開</string>
     <string name="widget_nothing">再生中はありません</string>
     <string name="widget_queue_empty">キューは空です</string>

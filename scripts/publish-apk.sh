@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the release APK and publishes it as the newest GitHub Release, so the one download link
-#   https://github.com/<owner>/Skipjack/releases/latest/download/Skipjack.apk
+#   https://github.com/<owner>/nbtube/releases/latest/download/nbtube.apk
 # always serves the latest build. The release is tagged v<versionName>; publishing the same
 # version again replaces that release's APK and notes. Build locally, not in CI: the release is signed
 # with this Mac's debug key, and a different key won't install over the app already on the phone.
@@ -33,17 +33,17 @@ fi
 
 [[ "${1:-}" == "--no-build" ]] || ./gradlew assembleRelease --console=plain
 
-apk="$(mktemp -d)/Skipjack.apk"
+apk="$(mktemp -d)/nbtube.apk"
 cp app/build/outputs/apk/release/app-release.apk "$apk"
 body="$(dirname "$apk")/notes.md"
-printf '%s\n\n---\n\nInstall Skipjack.apk on Android (allow installs from your browser or file manager). Installed copies update from the Update button on Home.\n' \
+printf '%s\n\n---\n\nInstall nbtube.apk on Android (allow installs from your browser or file manager). Installed copies update from the Update button on Home.\n' \
   "$(sed -e '/./,$!d' <<<"$notes")" >"$body"
 
 if "$GH" release view "$tag" >/dev/null 2>&1; then
   "$GH" release upload "$tag" "$apk" --clobber
   "$GH" release edit "$tag" --latest --notes-file "$body"
 else
-  "$GH" release create "$tag" "$apk" --title "Skipjack $version" --latest --notes-file "$body"
+  "$GH" release create "$tag" "$apk" --title "nbtube $version" --latest --notes-file "$body"
 fi
 
 # The published notes become this version's section; a fresh, empty Unreleased goes above it.
@@ -53,4 +53,4 @@ if [[ "$from" == "Unreleased" ]]; then
 fi
 
 repo="$("$GH" repo view --json nameWithOwner -q .nameWithOwner)"
-echo "Published $tag: https://github.com/$repo/releases/latest/download/Skipjack.apk"
+echo "Published $tag: https://github.com/$repo/releases/latest/download/nbtube.apk"

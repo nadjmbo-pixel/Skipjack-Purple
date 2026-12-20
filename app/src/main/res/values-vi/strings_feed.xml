@@ -9,7 +9,7 @@
     </plurals>
     <string name="feed_hiding_none">Hiện không ẩn video nào</string>
     <string name="feed_hide_watched">Ẩn video tôi đã xem</string>
-    <string name="feed_hide_watched_line">Đã xem hết hoặc gần hết trên Skipjack</string>
+    <string name="feed_hide_watched_line">Đã xem hết hoặc gần hết trên nbtube</string>
     <string name="feed_shorter_than">Ẩn video ngắn hơn</string>
     <string name="feed_off">Tắt</string>
     <!-- "3 min" -->

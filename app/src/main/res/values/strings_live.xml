@@ -19,8 +19,8 @@
     <string name="live_notify_me">Notify me</string>
     <string name="live_notify_me_long">Notify me when it starts</string>
     <string name="live_notify_set">Reminder set</string>
-    <string name="live_notify_note">Skipjack sends a notification at %1$s, signed in or not.</string>
-    <string name="live_notify_note_unknown">Skipjack sends a notification when it starts, signed in or not.</string>
+    <string name="live_notify_note">nbtube sends a notification at %1$s, signed in or not.</string>
+    <string name="live_notify_note_unknown">nbtube sends a notification when it starts, signed in or not.</string>
     <string name="live_notify_added">You\'ll get a notification when it starts</string>
     <string name="live_notify_removed">Reminder removed</string>
     <string name="live_notify_allow">Allow notifications to get reminders</string>

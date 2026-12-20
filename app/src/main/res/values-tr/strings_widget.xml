@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ── Home-screen widgets (0.6.0) ───────────────────────────────────── -->
-    <string name="widget_player_name">Skipjack oynatıcı</string>
+    <string name="widget_player_name">nbtube oynatıcı</string>
     <string name="widget_player_desc">Oynatılan içerik, kontrolleri ve devam edilecekler</string>
     <string name="widget_upnext_name">Sıradaki</string>
     <string name="widget_upnext_desc">Sıranızdaki bir sonraki video</string>
-    <string name="widget_search_name">Skipjack\'de ara</string>
-    <string name="widget_search_desc">Skipjack aramasını açar</string>
-    <string name="widget_playing">Skipjack · Oynatılıyor</string>
-    <string name="widget_paused">Skipjack · Duraklatıldı</string>
+    <string name="widget_search_name">nbtube\'de ara</string>
+    <string name="widget_search_desc">nbtube aramasını açar</string>
+    <string name="widget_playing">nbtube · Oynatılıyor</string>
+    <string name="widget_paused">nbtube · Duraklatıldı</string>
     <string name="widget_continue">İzlemeye devam et</string>
     <string name="widget_nothing">Oynatılan yok</string>
     <string name="widget_queue_empty">Sıranız boş</string>

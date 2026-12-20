@@ -23,8 +23,8 @@
     <string name="live_notify_me">Powiadom mnie</string>
     <string name="live_notify_me_long">Powiadom mnie o rozpoczęciu</string>
     <string name="live_notify_set">Przypomnienie ustawione</string>
-    <string name="live_notify_note">Skipjack wyśle powiadomienie: %1$s, niezależnie od tego, czy jesteś zalogowany.</string>
-    <string name="live_notify_note_unknown">Skipjack wyśle powiadomienie o rozpoczęciu, niezależnie od tego, czy jesteś zalogowany.</string>
+    <string name="live_notify_note">nbtube wyśle powiadomienie: %1$s, niezależnie od tego, czy jesteś zalogowany.</string>
+    <string name="live_notify_note_unknown">nbtube wyśle powiadomienie o rozpoczęciu, niezależnie od tego, czy jesteś zalogowany.</string>
     <string name="live_notify_added">Dostaniesz powiadomienie, gdy transmisja się zacznie</string>
     <string name="live_notify_removed">Usunięto przypomnienie</string>
     <string name="live_notify_allow">Zezwól na powiadomienia, aby dostawać przypomnienia</string>

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
         maven("https://jitpack.io")
     }
 }
-rootProject.name = "Skipjack"
+rootProject.name = "nbtube"
 include(":app")

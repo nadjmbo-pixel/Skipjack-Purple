@@ -5,14 +5,14 @@ plugins {
 }
 
 android {
-    namespace = "com.mytube.app"
+    namespace = "com.nbtube.app"
     compileSdk = 36
 
     // Unit tests run code that logs through AppLog (android.util.Log): stubbed, it answers 0 instead of throwing.
     testOptions { unitTests.isReturnDefaultValues = true }
 
     defaultConfig {
-        applicationId = "com.mytube.app"
+        applicationId = "com.nbtube.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 182

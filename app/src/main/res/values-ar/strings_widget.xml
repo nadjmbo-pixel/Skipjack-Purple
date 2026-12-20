@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ── Home-screen widgets (0.6.0) ───────────────────────────────────── -->
-    <string name="widget_player_name">مشغّل Skipjack</string>
+    <string name="widget_player_name">مشغّل nbtube</string>
     <string name="widget_player_desc">ما يتم تشغيله مع عناصر التحكم، وما يمكنك متابعته</string>
     <string name="widget_upnext_name">التالي</string>
     <string name="widget_upnext_desc">الفيديو التالي في قائمة الانتظار</string>
-    <string name="widget_search_name">البحث في Skipjack</string>
-    <string name="widget_search_desc">يفتح البحث في Skipjack</string>
-    <string name="widget_playing">Skipjack · قيد التشغيل</string>
-    <string name="widget_paused">Skipjack · متوقف مؤقتًا</string>
+    <string name="widget_search_name">البحث في nbtube</string>
+    <string name="widget_search_desc">يفتح البحث في nbtube</string>
+    <string name="widget_playing">nbtube · قيد التشغيل</string>
+    <string name="widget_paused">nbtube · متوقف مؤقتًا</string>
     <string name="widget_continue">متابعة المشاهدة</string>
     <string name="widget_nothing">لا شيء قيد التشغيل</string>
     <string name="widget_queue_empty">قائمة الانتظار فارغة</string>

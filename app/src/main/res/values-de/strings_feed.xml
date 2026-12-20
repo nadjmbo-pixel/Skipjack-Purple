@@ -10,7 +10,7 @@
     </plurals>
     <string name="feed_hiding_none">Gerade nichts ausgeblendet</string>
     <string name="feed_hide_watched">Gesehene Videos ausblenden</string>
-    <string name="feed_hide_watched_line">In Skipjack bis zum Ende oder fast bis zum Ende gesehen</string>
+    <string name="feed_hide_watched_line">In nbtube bis zum Ende oder fast bis zum Ende gesehen</string>
     <string name="feed_shorter_than">Videos ausblenden unter</string>
     <string name="feed_off">Aus</string>
     <!-- "3 min" -->

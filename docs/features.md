@@ -3,7 +3,7 @@
 Skipjack is a native YouTube player for Android. This page is for whoever works on the code next:
 what each feature is, and where it lives.
 
-The app id is `com.mytube.app` (kept from an earlier name so installed copies update in place) and
+The app id is `com.nbtube.app` (kept from an earlier name so installed copies update in place) and
 the display name, launcher icon, TV banner and strings are Skipjack's. Releases come from this
 repository's GitHub releases, and the app updates itself from them.
 

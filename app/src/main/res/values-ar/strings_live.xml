@@ -27,8 +27,8 @@
     <string name="live_notify_me">ذكّرني</string>
     <string name="live_notify_me_long">ذكّرني عند البدء</string>
     <string name="live_notify_set">تم ضبط التذكير</string>
-    <string name="live_notify_note">يرسل Skipjack إشعارًا في %1$s، سواء سجّلت الدخول أم لا.</string>
-    <string name="live_notify_note_unknown">يرسل Skipjack إشعارًا عند البدء، سواء سجّلت الدخول أم لا.</string>
+    <string name="live_notify_note">يرسل nbtube إشعارًا في %1$s، سواء سجّلت الدخول أم لا.</string>
+    <string name="live_notify_note_unknown">يرسل nbtube إشعارًا عند البدء، سواء سجّلت الدخول أم لا.</string>
     <string name="live_notify_added">ستتلقى إشعارًا عند البدء</string>
     <string name="live_notify_removed">تمت إزالة التذكير</string>
     <string name="live_notify_allow">اسمح بالإشعارات لتلقي التذكيرات</string>

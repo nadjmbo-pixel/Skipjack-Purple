@@ -10,7 +10,7 @@
     </plurals>
     <string name="feed_hiding_none">Nada oculto ahora</string>
     <string name="feed_hide_watched">Ocultar videos que ya vi</string>
-    <string name="feed_hide_watched_line">Vistos hasta el final en Skipjack, o casi</string>
+    <string name="feed_hide_watched_line">Vistos hasta el final en nbtube, o casi</string>
     <string name="feed_shorter_than">Ocultar videos más cortos que</string>
     <string name="feed_off">Desactivado</string>
     <!-- "3 min" -->

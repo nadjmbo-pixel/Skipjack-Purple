@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ── Home-screen widgets (0.6.0) ───────────────────────────────────── -->
-    <string name="widget_player_name">Lecteur Skipjack</string>
+    <string name="widget_player_name">Lecteur nbtube</string>
     <string name="widget_player_desc">Lecture en cours avec ses commandes, et quoi reprendre</string>
     <string name="widget_upnext_name">À suivre</string>
     <string name="widget_upnext_desc">La prochaine vidéo de votre file d\'attente</string>
-    <string name="widget_search_name">Rechercher dans Skipjack</string>
-    <string name="widget_search_desc">Ouvre la recherche de Skipjack</string>
-    <string name="widget_playing">Skipjack · En cours</string>
-    <string name="widget_paused">Skipjack · En pause</string>
+    <string name="widget_search_name">Rechercher dans nbtube</string>
+    <string name="widget_search_desc">Ouvre la recherche de nbtube</string>
+    <string name="widget_playing">nbtube · En cours</string>
+    <string name="widget_paused">nbtube · En pause</string>
     <string name="widget_continue">Reprendre la lecture</string>
     <string name="widget_nothing">Aucune lecture</string>
     <string name="widget_queue_empty">Votre file d\'attente est vide</string>

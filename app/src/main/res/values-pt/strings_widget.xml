@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ── Home-screen widgets (0.6.0) ───────────────────────────────────── -->
-    <string name="widget_player_name">Player do Skipjack</string>
+    <string name="widget_player_name">Player do nbtube</string>
     <string name="widget_player_desc">O que está tocando com os controles, e o que continuar assistindo</string>
     <string name="widget_upnext_name">A seguir</string>
     <string name="widget_upnext_desc">O próximo vídeo da sua fila</string>
-    <string name="widget_search_name">Pesquisar no Skipjack</string>
-    <string name="widget_search_desc">Abre a pesquisa do Skipjack</string>
-    <string name="widget_playing">Skipjack · Reproduzindo</string>
-    <string name="widget_paused">Skipjack · Em pausa</string>
+    <string name="widget_search_name">Pesquisar no nbtube</string>
+    <string name="widget_search_desc">Abre a pesquisa do nbtube</string>
+    <string name="widget_playing">nbtube · Reproduzindo</string>
+    <string name="widget_paused">nbtube · Em pausa</string>
     <string name="widget_continue">Continuar assistindo</string>
     <string name="widget_nothing">Nada reproduzindo</string>
     <string name="widget_queue_empty">Sua fila está vazia</string>

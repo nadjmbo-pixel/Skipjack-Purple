@@ -23,8 +23,8 @@
     <string name="live_notify_me">Напомнить</string>
     <string name="live_notify_me_long">Напомнить, когда начнётся</string>
     <string name="live_notify_set">Напоминание включено</string>
-    <string name="live_notify_note">Skipjack пришлёт уведомление в %1$s, с входом в аккаунт или без.</string>
-    <string name="live_notify_note_unknown">Skipjack пришлёт уведомление, когда начнётся, с входом в аккаунт или без.</string>
+    <string name="live_notify_note">nbtube пришлёт уведомление в %1$s, с входом в аккаунт или без.</string>
+    <string name="live_notify_note_unknown">nbtube пришлёт уведомление, когда начнётся, с входом в аккаунт или без.</string>
     <string name="live_notify_added">Вы получите уведомление, когда начнётся</string>
     <string name="live_notify_removed">Напоминание удалено</string>
     <string name="live_notify_allow">Разрешите уведомления, чтобы получать напоминания</string>

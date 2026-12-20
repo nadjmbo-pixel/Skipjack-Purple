@@ -21,8 +21,8 @@
     <string name="live_notify_me">Avisarme</string>
     <string name="live_notify_me_long">Avisarme cuando empiece</string>
     <string name="live_notify_set">Recordatorio listo</string>
-    <string name="live_notify_note">Skipjack te avisará a las %1$s, con o sin sesión iniciada.</string>
-    <string name="live_notify_note_unknown">Skipjack te avisará cuando empiece, con o sin sesión iniciada.</string>
+    <string name="live_notify_note">nbtube te avisará a las %1$s, con o sin sesión iniciada.</string>
+    <string name="live_notify_note_unknown">nbtube te avisará cuando empiece, con o sin sesión iniciada.</string>
     <string name="live_notify_added">Recibirás una notificación cuando empiece</string>
     <string name="live_notify_removed">Recordatorio quitado</string>
     <string name="live_notify_allow">Permite las notificaciones para recibir recordatorios</string>

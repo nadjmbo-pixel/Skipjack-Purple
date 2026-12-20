@@ -264,7 +264,7 @@ changes something people see or feel (faster, fewer errors); then say that.
 ## 1.0.0
 
 ### New
-- **The app's own name, icon and package** (`com.mytube.app`), and a README of its own.
+- **The app's own name, icon and package** (`com.nbtube.app`), and a README of its own.
 - **Several accounts.** Sign in with more than one Google account and switch between them from the avatar (double tap) or **Settings › Account**, like Instagram. Each account keeps its own session, feeds, library and bells.
 - **Sleep timer.** In the player's settings card: 15, 30, 45 or 60 minutes, or stop at the end of the video. It pauses in the background too, so audio doesn't play all night.
 - **Home's topics** stay short: All, Recently updated, the first two topics YouTube sends, and New to you.

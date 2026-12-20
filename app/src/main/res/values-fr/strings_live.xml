@@ -21,8 +21,8 @@
     <string name="live_notify_me">Me prévenir</string>
     <string name="live_notify_me_long">Me prévenir quand ça commence</string>
     <string name="live_notify_set">Rappel activé</string>
-    <string name="live_notify_note">Skipjack vous envoie une notification à %1$s, connecté ou non.</string>
-    <string name="live_notify_note_unknown">Skipjack vous envoie une notification au début, connecté ou non.</string>
+    <string name="live_notify_note">nbtube vous envoie une notification à %1$s, connecté ou non.</string>
+    <string name="live_notify_note_unknown">nbtube vous envoie une notification au début, connecté ou non.</string>
     <string name="live_notify_added">Vous recevrez une notification au début</string>
     <string name="live_notify_removed">Rappel supprimé</string>
     <string name="live_notify_allow">Autorisez les notifications pour recevoir des rappels</string>

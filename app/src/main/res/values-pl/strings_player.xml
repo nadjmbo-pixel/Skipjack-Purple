@@ -54,7 +54,7 @@
     <string name="player_error_bot_check">YouTube prosi o potwierdzenie, że nie jesteś botem.</string>
     <string name="player_error_bot_check_hint">Zwykle pomaga włączenie i wyłączenie trybu samolotowego.</string>
     <string name="player_error_private">Ten film jest prywatny.</string>
-    <string name="player_error_members_only">Ten film jest tylko dla wspierających kanał. Skipjack nie odtwarza jeszcze takich filmów.</string>
+    <string name="player_error_members_only">Ten film jest tylko dla wspierających kanał. nbtube nie odtwarza jeszcze takich filmów.</string>
     <string name="player_error_unavailable">Ten film jest niedostępny.</string>
     <string name="player_error_rate_limited">YouTube ogranicza teraz liczbę żądań. Spróbuj ponownie za minutę.</string>
     <string name="player_error_offline">Nie udało się połączyć z YouTube. Sprawdź połączenie.</string>

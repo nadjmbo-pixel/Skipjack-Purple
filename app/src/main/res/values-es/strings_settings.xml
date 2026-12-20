@@ -49,7 +49,7 @@
         <item quantity="other">%1$s canales con la campana activada</item>
     </plurals>
     <string name="settings_bells_none">Aún no hay campanas activadas</string>
-    <string name="settings_bells_empty">Activa la campana en el botón Suscribirse de un canal y Skipjack te avisará de cada vídeo nuevo.</string>
+    <string name="settings_bells_empty">Activa la campana en el botón Suscribirse de un canal y nbtube te avisará de cada vídeo nuevo.</string>
     <string name="settings_bell_line">Cada vídeo nuevo</string>
     <string name="settings_system_notifications">Ajustes de notificaciones de Android</string>
     <string name="settings_system_notifications_line">Sonido, vibración, No molestar</string>
@@ -63,7 +63,7 @@
     <string name="settings_source_line">Informa de un problema o pide una función</string>
     <string name="settings_crash_title">Informe de problemas</string>
     <string name="settings_crash_saved">Incluye el último cierre inesperado. Lo envía al desarrollador por correo</string>
-    <string name="settings_crash_none">Envía al desarrollador por correo lo que Skipjack anotó hace poco, para encontrar el fallo. Sin datos de la cuenta</string>
+    <string name="settings_crash_none">Envía al desarrollador por correo lo que nbtube anotó hace poco, para encontrar el fallo. Sin datos de la cuenta</string>
     <string name="settings_crash_tile">Informe de errores guardado</string>
     <string name="settings_crash_share">Compartir informe de problemas</string>
     <string name="settings_made_by">Hecho por %1$s</string>
@@ -87,11 +87,11 @@
     <string name="settings_auto_pip_line">Si vas a la pantalla de inicio con un vídeo en marcha, sigue en una ventana pequeña</string>
     <!-- Settings › Playback: playback controls as a live activity (Android's Live Updates) while the app is off screen. -->
     <string name="settings_live_title">Actividad en vivo</string>
-    <string name="settings_live_line">Al salir de Skipjack mientras suena un vídeo, sus controles quedan en la barra de estado y en la pantalla de bloqueo</string>
+    <string name="settings_live_line">Al salir de nbtube mientras suena un vídeo, sus controles quedan en la barra de estado y en la pantalla de bloqueo</string>
     <string name="settings_live_needs">Requiere Android 16 QPR1 o posterior</string>
     <string name="settings_live_refused">Este teléfono solo la muestra como una notificación normal, así que quedan solo los controles multimedia</string>
     <string name="settings_live_allow_title">Permitir actualizaciones en vivo</string>
-    <string name="settings_live_allow_line">Las actualizaciones en vivo están desactivadas para Skipjack en los ajustes de Android</string>
+    <string name="settings_live_allow_line">Las actualizaciones en vivo están desactivadas para nbtube en los ajustes de Android</string>
     <!-- Only for Settings' search: other words people use for it. -->
     <string name="settings_live_words">Actualización en vivo, Now Bar, barra de estado, pantalla de bloqueo</string>
     <string name="settings_swipe_brightness_title">Deslizar para ajustar el brillo</string>
@@ -103,15 +103,15 @@
     <!-- Only for Settings' search: other words people use for them. -->
     <string name="settings_swipe_words">gesto, gestos, deslizar, brillo, volumen, sonido</string>
     <string name="settings_background_play_title">Reproducción en segundo plano</string>
-    <string name="settings_background_play_on">Sigue sonando al salir de Skipjack o al apagarse la pantalla</string>
-    <string name="settings_background_play_off">Se pausa al salir de Skipjack o al apagarse la pantalla (solo audio sigue sonando)</string>
+    <string name="settings_background_play_on">Sigue sonando al salir de nbtube o al apagarse la pantalla</string>
+    <string name="settings_background_play_off">Se pausa al salir de nbtube o al apagarse la pantalla (solo audio sigue sonando)</string>
     <string name="settings_open_links_title">Abrir enlaces de YouTube</string>
-    <string name="settings_open_links_line">Deja que Skipjack abra enlaces de youtube.com y youtu.be de otras apps: Abrir de forma predeterminada › Añadir enlaces</string>
-    <string name="settings_open_links_done">Los enlaces de YouTube se abren en Skipjack</string>
+    <string name="settings_open_links_line">Deja que nbtube abra enlaces de youtube.com y youtu.be de otras apps: Abrir de forma predeterminada › Añadir enlaces</string>
+    <string name="settings_open_links_done">Los enlaces de YouTube se abren en nbtube</string>
     <string name="settings_open_links_other">Por ahora se abren en %1$s: dos pasos abajo</string>
     <string name="settings_open_links_step1_title">1. Que %1$s deje de abrirlos</string>
     <string name="settings_open_links_step1_line">Abrir de forma predeterminada › En el navegador, o desactiva Abrir enlaces compatibles</string>
-    <string name="settings_open_links_step2_title">2. Deja que Skipjack los abra</string>
+    <string name="settings_open_links_step2_title">2. Deja que nbtube los abra</string>
     <string name="settings_open_links_step2_line">Abrir de forma predeterminada › Añadir enlaces › márcalos todos</string>
     <!-- The problem report (GitHub #102): the player's button and the note under a video that won't start. -->
     <string name="report_send">Enviar informe</string>
@@ -141,21 +141,21 @@
     <string name="settings_blocked_count">Bloqueados: %1$s</string>
     <string name="settings_ai_hidden">Vídeos de IA ocultos</string>
     <string name="settings_your_feed_note">Bloquear quita los vídeos de un canal de Inicio, Suscripciones, la búsqueda y Más vídeos; no de tu historial ni de las listas que guardaste.</string>
-    <string name="settings_install_title">Deja que Skipjack instale actualizaciones</string>
+    <string name="settings_install_title">Deja que nbtube instale actualizaciones</string>
     <string name="settings_install_line">La página de Android para esta app. Se permite una vez; las siguientes se instalan desde la app, sin el navegador.</string>
     <string name="settings_update_note">Actualizar conserva tu cuenta y tus descargas. Lo que las borra es desinstalar, y Android solo lo pide cuando una APK está firmada con otra clave. El aviso de virus es de Play Protect, para cualquier app fuera de Play Store.</string>
     <string name="settings_icon_title">Icono de la app</string>
-    <string name="settings_icon_red">Skipjack 1</string>
-    <string name="settings_icon_black">Skipjack 2</string>
+    <string name="settings_icon_red">nbtube 1</string>
+    <string name="settings_icon_black">nbtube 2</string>
     <string name="settings_icon_pill">Pill 2</string>
     <string name="settings_icon_dark_pill">Pill 1</string>
     <string name="settings_icon_note">Cambia el icono de la pantalla de inicio y el del encabezado; algunos lanzadores tardan un poco en actualizarlo.</string>
-    <string name="settings_donate_title">Apoyar Skipjack</string>
+    <string name="settings_donate_title">Apoyar nbtube</string>
     <string name="settings_donate_line">Si la app te resulta útil, invítame a un café en Ko-fi.</string>
     <string name="guest_title">Modo invitado</string>
     <string name="guest_line">Oculta tu historial, suscripciones y momentos guardados; esta sesión no se registra.</string>
     <string name="guest_unlock_title">¿Desactivar el modo invitado?</string>
     <string name="guest_unlock_line">Confirma el bloqueo de pantalla para volver a ver tu historial y tus listas guardadas.</string>
-    <string name="settings_saved_title">Ahorrado con Skipjack</string>
+    <string name="settings_saved_title">Ahorrado con nbtube</string>
     <string name="settings_saved_line">Saltando patrocinios y promos</string>
 </resources>

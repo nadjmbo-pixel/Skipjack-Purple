@@ -8,8 +8,8 @@
         android:shortcutShortLabel="@string/app_tab_search">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.mytube.app"
-            android:targetClass="com.mytube.app.MainActivity">
+            android:targetPackage="com.nbtube.app"
+            android:targetClass="com.nbtube.app.MainActivity">
             <extra android:name="shortcut" android:value="search" />
         </intent>
     </shortcut>
@@ -20,8 +20,8 @@
         android:shortcutShortLabel="@string/dl_title">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.mytube.app"
-            android:targetClass="com.mytube.app.MainActivity">
+            android:targetPackage="com.nbtube.app"
+            android:targetClass="com.nbtube.app.MainActivity">
             <extra android:name="shortcut" android:value="downloads" />
         </intent>
     </shortcut>
@@ -32,8 +32,8 @@
         android:shortcutShortLabel="@string/ui_shorts">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.mytube.app"
-            android:targetClass="com.mytube.app.MainActivity">
+            android:targetPackage="com.nbtube.app"
+            android:targetClass="com.nbtube.app.MainActivity">
             <extra android:name="shortcut" android:value="shorts" />
         </intent>
     </shortcut>

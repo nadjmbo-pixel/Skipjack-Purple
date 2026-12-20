@@ -9,7 +9,7 @@
     </plurals>
     <string name="feed_hiding_none">現在非表示の動画はありません</string>
     <string name="feed_hide_watched">視聴済みの動画を非表示</string>
-    <string name="feed_hide_watched_line">Skipjack で最後まで、またはほぼ最後まで視聴した動画</string>
+    <string name="feed_hide_watched_line">nbtube で最後まで、またはほぼ最後まで視聴した動画</string>
     <string name="feed_shorter_than">これより短い動画を非表示</string>
     <string name="feed_off">オフ</string>
     <!-- "3 min" -->

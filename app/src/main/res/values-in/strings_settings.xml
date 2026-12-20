@@ -47,7 +47,7 @@
         <item quantity="other">%1$s channel dengan lonceng aktif</item>
     </plurals>
     <string name="settings_bells_none">Belum ada lonceng yang aktif</string>
-    <string name="settings_bells_empty">Aktifkan lonceng di tombol Subscribe sebuah channel, dan Skipjack akan memberi tahu setiap video barunya.</string>
+    <string name="settings_bells_empty">Aktifkan lonceng di tombol Subscribe sebuah channel, dan nbtube akan memberi tahu setiap video barunya.</string>
     <string name="settings_bell_line">Setiap video baru</string>
     <string name="settings_system_notifications">Setelan notifikasi Android</string>
     <string name="settings_system_notifications_line">Suara, getar, Jangan Ganggu</string>
@@ -61,7 +61,7 @@
     <string name="settings_source_line">Laporkan masalah atau minta fitur</string>
     <string name="settings_crash_title">Laporan masalah</string>
     <string name="settings_crash_saved">Termasuk error terakhir. Dikirim ke pengembang lewat email</string>
-    <string name="settings_crash_none">Mengirim catatan Skipjack belakangan ini ke pengembang lewat email, untuk mencari penyebab masalah. Tanpa data akun</string>
+    <string name="settings_crash_none">Mengirim catatan nbtube belakangan ini ke pengembang lewat email, untuk mencari penyebab masalah. Tanpa data akun</string>
     <string name="settings_crash_tile">Laporan error tersimpan</string>
     <string name="settings_crash_share">Bagikan laporan masalah</string>
     <string name="settings_made_by">Dibuat oleh %1$s</string>
@@ -85,11 +85,11 @@
     <string name="settings_auto_pip_line">Ke layar utama saat video diputar membuatnya tetap jalan di jendela kecil</string>
     <!-- Settings › Playback: playback controls as a live activity (Android's Live Updates) while the app is off screen. -->
     <string name="settings_live_title">Aktivitas langsung</string>
-    <string name="settings_live_line">Keluar dari Skipjack saat video diputar menaruh kontrolnya di status bar dan layar kunci</string>
+    <string name="settings_live_line">Keluar dari nbtube saat video diputar menaruh kontrolnya di status bar dan layar kunci</string>
     <string name="settings_live_needs">Perlu Android 16 QPR1 atau lebih baru</string>
     <string name="settings_live_refused">Ponsel ini hanya menampilkannya sebagai notifikasi biasa, jadi hanya kontrol media yang tersisa</string>
     <string name="settings_live_allow_title">Izinkan Live Update</string>
-    <string name="settings_live_allow_line">Live Update dinonaktifkan untuk Skipjack di setelan Android</string>
+    <string name="settings_live_allow_line">Live Update dinonaktifkan untuk nbtube di setelan Android</string>
     <!-- Only for Settings' search: other words people use for it. -->
     <string name="settings_live_words">Live Update, Now Bar, status bar, layar kunci</string>
     <string name="settings_swipe_brightness_title">Geser untuk mengatur kecerahan</string>
@@ -101,15 +101,15 @@
     <!-- Only for Settings' search: other words people use for them. -->
     <string name="settings_swipe_words">gestur, geser, usap, kecerahan, volume, suara</string>
     <string name="settings_background_play_title">Putar di latar belakang</string>
-    <string name="settings_background_play_on">Tetap diputar saat keluar dari Skipjack atau layar mati</string>
-    <string name="settings_background_play_off">Dijeda saat keluar dari Skipjack atau layar mati (hanya audio tetap diputar)</string>
+    <string name="settings_background_play_on">Tetap diputar saat keluar dari nbtube atau layar mati</string>
+    <string name="settings_background_play_off">Dijeda saat keluar dari nbtube atau layar mati (hanya audio tetap diputar)</string>
     <string name="settings_open_links_title">Buka tautan YouTube</string>
-    <string name="settings_open_links_line">Izinkan Skipjack membuka tautan youtube.com dan youtu.be dari aplikasi lain: Buka secara default › Tambahkan tautan</string>
-    <string name="settings_open_links_done">Tautan YouTube terbuka di Skipjack</string>
+    <string name="settings_open_links_line">Izinkan nbtube membuka tautan youtube.com dan youtu.be dari aplikasi lain: Buka secara default › Tambahkan tautan</string>
+    <string name="settings_open_links_done">Tautan YouTube terbuka di nbtube</string>
     <string name="settings_open_links_other">Untuk sekarang terbuka di %1$s: dua langkah di bawah</string>
     <string name="settings_open_links_step1_title">1. Hentikan %1$s membukanya</string>
     <string name="settings_open_links_step1_line">Buka secara default › Di browser, atau nonaktifkan Buka link yang didukung</string>
-    <string name="settings_open_links_step2_title">2. Izinkan Skipjack membukanya</string>
+    <string name="settings_open_links_step2_title">2. Izinkan nbtube membukanya</string>
     <string name="settings_open_links_step2_line">Buka secara default › Tambahkan tautan › centang semuanya</string>
     <!-- The problem report (GitHub #102): the player's button and the note under a video that won't start. -->
     <string name="report_send">Kirim laporan</string>
@@ -139,21 +139,21 @@
     <string name="settings_blocked_count">Diblokir: %1$s</string>
     <string name="settings_ai_hidden">Video AI disembunyikan</string>
     <string name="settings_your_feed_note">Memblokir menyembunyikan video channel dari Beranda, Langganan, penelusuran, dan Video lainnya — bukan dari Riwayat atau daftar yang Anda simpan.</string>
-    <string name="settings_install_title">Izinkan Skipjack memasang pembaruan</string>
+    <string name="settings_install_title">Izinkan nbtube memasang pembaruan</string>
     <string name="settings_install_line">Halaman Android untuk aplikasi ini. Izinkan sekali; pembaruan berikutnya dipasang dari aplikasi, tanpa peramban.</string>
     <string name="settings_update_note">Memperbarui mempertahankan akun dan unduhan Anda. Menghapus aplikasi yang menghilangkannya, dan Android hanya memintanya bila APK ditandatangani dengan kunci lain. Peringatan virus berasal dari Play Protect, untuk aplikasi di luar Play Store.</string>
     <string name="settings_icon_title">Ikon aplikasi</string>
-    <string name="settings_icon_red">Skipjack 1</string>
-    <string name="settings_icon_black">Skipjack 2</string>
+    <string name="settings_icon_red">nbtube 1</string>
+    <string name="settings_icon_black">nbtube 2</string>
     <string name="settings_icon_pill">Pill 2</string>
     <string name="settings_icon_dark_pill">Pill 1</string>
     <string name="settings_icon_note">Mengubah ikon di layar utama dan header; beberapa peluncur perlu waktu untuk memperbaruinya.</string>
-    <string name="settings_donate_title">Dukung Skipjack</string>
+    <string name="settings_donate_title">Dukung nbtube</string>
     <string name="settings_donate_line">Kalau aplikasi ini bermanfaat, traktir saya kopi di Ko-fi.</string>
     <string name="guest_title">Mode tamu</string>
     <string name="guest_line">Sembunyikan riwayat, langganan dan momen tersimpan; sesi ini tidak dicatat.</string>
     <string name="guest_unlock_title">Matikan mode tamu?</string>
     <string name="guest_unlock_line">Konfirmasi kunci layar untuk melihat lagi riwayat dan daftar tersimpan Anda.</string>
-    <string name="settings_saved_title">Dihemat dengan Skipjack</string>
+    <string name="settings_saved_title">Dihemat dengan nbtube</string>
     <string name="settings_saved_line">Melewati sponsor dan promo</string>
 </resources>

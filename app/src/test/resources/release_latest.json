@@ -1,8 +1,8 @@
 {
-  "url": "https://api.github.com/repos/arnauluengo/Skipjack/releases/427414984",
-  "assets_url": "https://api.github.com/repos/arnauluengo/Skipjack/releases/427414984/assets",
+  "url": "https://api.github.com/repos/nadjmbo-pixel/Skipjack-Purple/releases/427414984",
+  "assets_url": "https://api.github.com/repos/nadjmbo-pixel/Skipjack-Purple/releases/427414984/assets",
   "upload_url": "https://uploads.github.com/repos/arnauluengo/MyTube/releases/427414984/assets{?name,label}",
-  "html_url": "https://github.com/arnauluengo/Skipjack/releases/tag/v0.5.54",
+  "html_url": "https://github.com/nadjmbo-pixel/Skipjack-Purple/releases/tag/v0.5.54",
   "id": 427414984,
   "author": {
     "login": "deciocrytek",
@@ -28,7 +28,7 @@
   "node_id": "RE_kwDOVFmqT84ZedXI",
   "tag_name": "v0.5.54",
   "target_commitish": "main",
-  "name": "Skipjack 0.5.54",
+  "name": "nbtube 0.5.54",
   "draft": false,
   "immutable": false,
   "prerelease": false,
@@ -37,10 +37,10 @@
   "published_at": "2026-10-29T02:54:48Z",
   "assets": [
     {
-      "url": "https://api.github.com/repos/arnauluengo/Skipjack/releases/assets/687156552",
+      "url": "https://api.github.com/repos/nadjmbo-pixel/Skipjack-Purple/releases/assets/687156552",
       "id": 687156552,
       "node_id": "RA_kwDOVFmqT84o9S1I",
-      "name": "Skipjack.apk",
+      "name": "nbtube.apk",
       "label": "",
       "uploader": {
         "login": "deciocrytek",
@@ -70,11 +70,11 @@
       "download_count": 2,
       "created_at": "2026-10-29T02:54:46Z",
       "updated_at": "2026-10-29T02:54:47Z",
-      "browser_download_url": "https://github.com/arnauluengo/Skipjack/releases/download/v0.5.54/Skipjack.apk"
+      "browser_download_url": "https://github.com/nadjmbo-pixel/Skipjack-Purple/releases/download/v0.5.54/nbtube.apk"
     }
   ],
-  "tarball_url": "https://api.github.com/repos/arnauluengo/Skipjack/tarball/v0.5.54",
-  "zipball_url": "https://api.github.com/repos/arnauluengo/Skipjack/zipball/v0.5.54",
-  "body": "**Shorts** — a new tab with a full-screen vertical feed of YouTube Shorts.\n\n- Your own Shorts feed when signed in, a general one when signed out.\n- Swipe between shorts; tap to pause. The tab bar turns into a frosted-glass bar with back, like, comments, share and the channel (subscribe or go to the channel).\n- No waiting: the next shorts are loaded ahead, and the next 10 unseen ones are kept downloaded (about 100–150 MB of cache), so they start instantly even right after opening the app.\n- Your regular video pauses while you're in Shorts and carries on when you leave.\n\nThanks to @essopsp for the idea of a Shorts tab (#10).\n\nInstall Skipjack.apk on Android (allow installs from your browser or file manager).",
+  "tarball_url": "https://api.github.com/repos/arnauluengo/nbtube/tarball/v0.5.54",
+  "zipball_url": "https://api.github.com/repos/arnauluengo/nbtube/zipball/v0.5.54",
+  "body": "**Shorts** — a new tab with a full-screen vertical feed of YouTube Shorts.\n\n- Your own Shorts feed when signed in, a general one when signed out.\n- Swipe between shorts; tap to pause. The tab bar turns into a frosted-glass bar with back, like, comments, share and the channel (subscribe or go to the channel).\n- No waiting: the next shorts are loaded ahead, and the next 10 unseen ones are kept downloaded (about 100–150 MB of cache), so they start instantly even right after opening the app.\n- Your regular video pauses while you're in Shorts and carries on when you leave.\n\nThanks to @essopsp for the idea of a Shorts tab (#10).\n\nInstall nbtube.apk on Android (allow installs from your browser or file manager).",
   "mentions_count": 1
 }

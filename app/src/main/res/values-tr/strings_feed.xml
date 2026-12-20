@@ -10,7 +10,7 @@
     </plurals>
     <string name="feed_hiding_none">Şu an gizlenen yok</string>
     <string name="feed_hide_watched">İzlediğim videoları gizle</string>
-    <string name="feed_hide_watched_line">Skipjack\'de sonuna kadar veya neredeyse sonuna kadar izlenenler</string>
+    <string name="feed_hide_watched_line">nbtube\'de sonuna kadar veya neredeyse sonuna kadar izlenenler</string>
     <string name="feed_shorter_than">Şundan kısa videoları gizle</string>
     <string name="feed_off">Kapalı</string>
     <!-- "3 min" -->

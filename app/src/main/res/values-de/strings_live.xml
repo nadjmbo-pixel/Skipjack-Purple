@@ -19,8 +19,8 @@
     <string name="live_notify_me">Erinnern</string>
     <string name="live_notify_me_long">Erinnern, wenn es losgeht</string>
     <string name="live_notify_set">Erinnerung aktiv</string>
-    <string name="live_notify_note">Skipjack benachrichtigt dich um %1$s, angemeldet oder nicht.</string>
-    <string name="live_notify_note_unknown">Skipjack benachrichtigt dich, wenn es losgeht, angemeldet oder nicht.</string>
+    <string name="live_notify_note">nbtube benachrichtigt dich um %1$s, angemeldet oder nicht.</string>
+    <string name="live_notify_note_unknown">nbtube benachrichtigt dich, wenn es losgeht, angemeldet oder nicht.</string>
     <string name="live_notify_added">Du wirst benachrichtigt, wenn es losgeht</string>
     <string name="live_notify_removed">Erinnerung entfernt</string>
     <string name="live_notify_allow">Erlaube Benachrichtigungen, um Erinnerungen zu erhalten</string>

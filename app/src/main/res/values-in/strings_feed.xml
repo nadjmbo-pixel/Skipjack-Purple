@@ -9,7 +9,7 @@
     </plurals>
     <string name="feed_hiding_none">Tidak ada yang disembunyikan saat ini</string>
     <string name="feed_hide_watched">Sembunyikan video yang sudah ditonton</string>
-    <string name="feed_hide_watched_line">Ditonton sampai selesai di Skipjack, atau hampir selesai</string>
+    <string name="feed_hide_watched_line">Ditonton sampai selesai di nbtube, atau hampir selesai</string>
     <string name="feed_shorter_than">Sembunyikan video lebih pendek dari</string>
     <string name="feed_off">Nonaktif</string>
     <!-- "3 min" -->

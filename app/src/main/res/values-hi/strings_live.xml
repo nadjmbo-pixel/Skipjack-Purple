@@ -19,8 +19,8 @@
     <string name="live_notify_me">याद दिलाएं</string>
     <string name="live_notify_me_long">शुरू होने पर याद दिलाएं</string>
     <string name="live_notify_set">रिमाइंडर सेट है</string>
-    <string name="live_notify_note">Skipjack %1$s पर सूचना भेजेगा, साइन इन हों या नहीं।</string>
-    <string name="live_notify_note_unknown">Skipjack शुरू होने पर सूचना भेजेगा, साइन इन हों या नहीं।</string>
+    <string name="live_notify_note">nbtube %1$s पर सूचना भेजेगा, साइन इन हों या नहीं।</string>
+    <string name="live_notify_note_unknown">nbtube शुरू होने पर सूचना भेजेगा, साइन इन हों या नहीं।</string>
     <string name="live_notify_added">शुरू होने पर आपको सूचना मिलेगी</string>
     <string name="live_notify_removed">रिमाइंडर हटाया गया</string>
     <string name="live_notify_allow">रिमाइंडर पाने के लिए सूचनाओं की अनुमति दें</string>

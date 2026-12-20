@@ -2,8 +2,6 @@
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <path
-        android:pathData="M36.86,35.57 L51.54,54 L36.86,72.43 M58.46,35.57 L73.14,54 L58.46,72.43"
-        android:fillColor="#00000000"
-        android:strokeColor="#FFFFFFFF" android:strokeWidth="8.35"
-        android:strokeLineCap="round" android:strokeLineJoin="round" />
+        android:pathData="M39,33.5 L70,49.5 Q76.5,54 70,58.5 L39,74.5 Q32.5,78 32.5,71 L32.5,37 Q32.5,30 39,33.5 Z"
+        android:fillColor="#FFFFFFFF" />
 </vector>

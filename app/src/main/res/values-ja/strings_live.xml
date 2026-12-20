@@ -17,8 +17,8 @@
     <string name="live_notify_me">通知する</string>
     <string name="live_notify_me_long">開始時に通知する</string>
     <string name="live_notify_set">リマインダー設定済み</string>
-    <string name="live_notify_note">ログインしていなくても、Skipjack が %1$s に通知します。</string>
-    <string name="live_notify_note_unknown">ログインしていなくても、Skipjack が開始時に通知します。</string>
+    <string name="live_notify_note">ログインしていなくても、nbtube が %1$s に通知します。</string>
+    <string name="live_notify_note_unknown">ログインしていなくても、nbtube が開始時に通知します。</string>
     <string name="live_notify_added">開始時に通知が届きます</string>
     <string name="live_notify_removed">リマインダーを削除しました</string>
     <string name="live_notify_allow">リマインダーを受け取るには通知を許可してください</string>

@@ -61,7 +61,7 @@
         <item quantity="other">%1$s channels with the bell on</item>
     </plurals>
     <string name="settings_bells_none">No bells on yet</string>
-    <string name="settings_bells_empty">Ring the bell on a channel\'s Subscribe button and Skipjack tells you about each of its new videos.</string>
+    <string name="settings_bells_empty">Ring the bell on a channel\'s Subscribe button and nbtube tells you about each of its new videos.</string>
     <string name="settings_bell_line">Every new video</string>
     <string name="settings_system_notifications">Android notification settings</string>
     <string name="settings_system_notifications_line">Sound, vibration, Do Not Disturb</string>
@@ -78,7 +78,7 @@
     <!-- Settings › About: the crash report (GitHub #55), shared to paste into an issue. -->
     <string name="settings_crash_title">Problem report</string>
     <string name="settings_crash_saved">Includes the last crash. Emails it to the developer</string>
-    <string name="settings_crash_none">Emails what Skipjack noted lately to the developer, to find what went wrong. No account details</string>
+    <string name="settings_crash_none">Emails what nbtube noted lately to the developer, to find what went wrong. No account details</string>
     <string name="settings_crash_tile">Crash report saved</string>
     <string name="settings_crash_share">Share problem report</string>
     <!-- The developer card, last on the Settings page; %1$s = the handle (@y7esdii). -->
@@ -103,11 +103,11 @@
     <string name="settings_auto_pip_line">Going home while a video plays keeps it playing in a small window</string>
     <!-- Settings › Playback: playback controls as a live activity (Android's Live Updates) while the app is off screen. -->
     <string name="settings_live_title">Live activity</string>
-    <string name="settings_live_line">Leaving Skipjack while a video plays puts its controls in the status bar and on the lock screen</string>
+    <string name="settings_live_line">Leaving nbtube while a video plays puts its controls in the status bar and on the lock screen</string>
     <string name="settings_live_needs">Needs Android 16 QPR1 or later</string>
     <string name="settings_live_refused">This phone shows it only as a normal notification, so the media controls stay on their own</string>
     <string name="settings_live_allow_title">Allow Live updates</string>
-    <string name="settings_live_allow_line">Live updates are off for Skipjack in Android\'s settings</string>
+    <string name="settings_live_allow_line">Live updates are off for nbtube in Android\'s settings</string>
     <!-- Only for Settings' search: other words people use for it. -->
     <string name="settings_live_words">Live update, Now Bar, status bar chip, lock screen</string>
     <string name="settings_swipe_brightness_title">Swipe to adjust brightness</string>
@@ -119,15 +119,15 @@
     <!-- Only for Settings' search: other words people use for them. -->
     <string name="settings_swipe_words">gesture, gestures, swipe, slide, brightness, volume, sound</string>
     <string name="settings_background_play_title">Background play</string>
-    <string name="settings_background_play_on">Keeps playing when you leave Skipjack or the screen turns off</string>
-    <string name="settings_background_play_off">Pauses when you leave Skipjack or the screen turns off (audio only keeps playing)</string>
+    <string name="settings_background_play_on">Keeps playing when you leave nbtube or the screen turns off</string>
+    <string name="settings_background_play_off">Pauses when you leave nbtube or the screen turns off (audio only keeps playing)</string>
     <string name="settings_open_links_title">Open YouTube links</string>
-    <string name="settings_open_links_line">Let Skipjack open youtube.com and youtu.be links from other apps: Open by default › Add links</string>
-    <string name="settings_open_links_done">YouTube links open in Skipjack</string>
+    <string name="settings_open_links_line">Let nbtube open youtube.com and youtu.be links from other apps: Open by default › Add links</string>
+    <string name="settings_open_links_done">YouTube links open in nbtube</string>
     <string name="settings_open_links_other">They open in %1$s for now: two steps below</string>
     <string name="settings_open_links_step1_title">1. Stop %1$s opening them</string>
     <string name="settings_open_links_step1_line">Open by default › In your browser, or turn off Open supported links</string>
-    <string name="settings_open_links_step2_title">2. Let Skipjack open them</string>
+    <string name="settings_open_links_step2_title">2. Let nbtube open them</string>
     <string name="settings_open_links_step2_line">Open by default › Add links › tick them all</string>
     <!-- The problem report (GitHub #102): the player's button and the note under a video that won't start. -->
     <string name="report_send">Send report</string>
@@ -157,21 +157,21 @@
     <string name="settings_blocked_count">Blocked: %1$s</string>
     <string name="settings_ai_hidden">AI videos hidden</string>
     <string name="settings_your_feed_note">Blocking keeps a channel\'s videos out of Home, Subscriptions, search and More videos — not out of your History or the lists you saved.</string>
-    <string name="settings_install_title">Let Skipjack install updates</string>
+    <string name="settings_install_title">Let nbtube install updates</string>
     <string name="settings_install_line">Android\'s page for this app. Allowed once; later updates install from the app, without the browser.</string>
     <string name="settings_update_note">Updates keep your account and your downloads. Uninstalling is what erases them, and Android only asks for that when an APK is signed with a different key. The virus warning is Play Protect\'s, for any app outside the Play Store.</string>
     <string name="settings_icon_title">App icon</string>
-    <string name="settings_icon_red">Skipjack 1</string>
-    <string name="settings_icon_black">Skipjack 2</string>
+    <string name="settings_icon_red">nbtube 1</string>
+    <string name="settings_icon_black">nbtube 2</string>
     <string name="settings_icon_pill">Pill 2</string>
     <string name="settings_icon_dark_pill">Pill 1</string>
     <string name="settings_icon_note">Changes the icon on the home screen and the header; some launchers take a moment to refresh it.</string>
-    <string name="settings_donate_title">Support Skipjack</string>
+    <string name="settings_donate_title">Support nbtube</string>
     <string name="settings_donate_line">If the app is useful to you, buy me a coffee on Ko-fi.</string>
     <string name="guest_title">Guest mode</string>
     <string name="guest_line">Hide your history, subscriptions and saved moments; this session is not recorded.</string>
     <string name="guest_unlock_title">Turn off guest mode?</string>
     <string name="guest_unlock_line">Confirm your screen lock to see your history and saved lists again.</string>
-    <string name="settings_saved_title">Saved with Skipjack</string>
+    <string name="settings_saved_title">Saved with nbtube</string>
     <string name="settings_saved_line">Skipping sponsors and promos</string>
 </resources>

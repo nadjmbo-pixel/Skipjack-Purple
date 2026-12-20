@@ -12,7 +12,7 @@
     </plurals>
     <string name="feed_hiding_none">Nic nie jest teraz ukryte</string>
     <string name="feed_hide_watched">Ukrywaj obejrzane filmy</string>
-    <string name="feed_hide_watched_line">Obejrzane w Skipjack do końca lub prawie do końca</string>
+    <string name="feed_hide_watched_line">Obejrzane w nbtube do końca lub prawie do końca</string>
     <string name="feed_shorter_than">Ukrywaj filmy krótsze niż</string>
     <string name="feed_off">Wył.</string>
     <!-- "3 min" -->

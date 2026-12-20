@@ -14,7 +14,7 @@
     </plurals>
     <string name="feed_hiding_none">لا شيء مخفي الآن</string>
     <string name="feed_hide_watched">إخفاء الفيديوهات التي شاهدتها</string>
-    <string name="feed_hide_watched_line">تمت مشاهدتها حتى النهاية في Skipjack أو تقريبًا</string>
+    <string name="feed_hide_watched_line">تمت مشاهدتها حتى النهاية في nbtube أو تقريبًا</string>
     <string name="feed_shorter_than">إخفاء الفيديوهات الأقصر من</string>
     <string name="feed_off">إيقاف</string>
     <!-- "3 min" -->

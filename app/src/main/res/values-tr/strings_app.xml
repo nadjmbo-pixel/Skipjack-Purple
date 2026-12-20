@@ -30,7 +30,7 @@
     <!-- Notification channel name (Android Settings › Notifications). -->
     <string name="app_update_channel">Uygulama güncellemeleri</string>
     <!-- Notification after the app updated itself, %1$s is the version ("0.5.79"). -->
-    <string name="app_updated_title">Skipjack güncellendi: %1$s</string>
+    <string name="app_updated_title">nbtube güncellendi: %1$s</string>
     <string name="app_updated_text">Açmak için dokunun</string>
 
     <!-- The Subscribe button (player and channel page). Short: shares a row with the bell key. -->
@@ -47,9 +47,9 @@
     <string name="app_bell_off_message_unnamed">Bu kanal için bildirimler kapalı</string>
     <string name="app_bell_failed">Zil değiştirilemedi.</string>
     <!-- Notifications were refused when asked (Android 13+). -->
-    <string name="app_bell_allow_notifications">Zili kullanmak için Skipjack\'nin bildirimlerine izin verin.</string>
+    <string name="app_bell_allow_notifications">Zili kullanmak için nbtube\'nin bildirimlerine izin verin.</string>
     <!-- Notifications are off in Android's settings; the settings page opens next. -->
-    <string name="app_bell_turn_on_notifications">Zili kullanmak için Skipjack\'nin bildirimlerini açın.</string>
+    <string name="app_bell_turn_on_notifications">Zili kullanmak için nbtube\'nin bildirimlerini açın.</string>
 
     <!-- Notification channel for new videos from channels with the bell on (Android Settings › Notifications). -->
     <string name="app_new_videos_channel">Yeni videolar</string>
@@ -64,10 +64,10 @@
     <string name="app_error_youtube_returned">YouTube şu yanıtı verdi: %1$s</string>
     <!-- The live activity's notification channel, and its skip buttons. %1$s = seconds ("10"). -->
     <string name="app_live_channel">Arka planda oynatılıyor</string>
-    <string name="app_live_channel_description">Skipjack ekranda değilken oynatma kontrolleri</string>
+    <string name="app_live_channel_description">nbtube ekranda değilken oynatma kontrolleri</string>
     <string name="app_live_back">−%1$s sn</string>
     <string name="app_live_forward">+%1$s sn</string>
     <string name="app_tab_subscriptions_short">Abonelik</string>
     <string name="app_link_playlist">Oynatma listesi</string>
-    <string name="app_link_unsupported">Skipjack bu bağlantıyı açamıyor</string>
+    <string name="app_link_unsupported">nbtube bu bağlantıyı açamıyor</string>
 </resources>

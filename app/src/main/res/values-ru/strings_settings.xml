@@ -50,7 +50,7 @@
         <item quantity="other">%1$s канала с колокольчиком</item>
     </plurals>
     <string name="settings_bells_none">Колокольчики пока не включены</string>
-    <string name="settings_bells_empty">Включите колокольчик на кнопке «Подписаться» канала, и Skipjack сообщит о каждом его новом видео.</string>
+    <string name="settings_bells_empty">Включите колокольчик на кнопке «Подписаться» канала, и nbtube сообщит о каждом его новом видео.</string>
     <string name="settings_bell_line">Каждое новое видео</string>
     <string name="settings_system_notifications">Настройки уведомлений Android</string>
     <string name="settings_system_notifications_line">Звук, вибрация, «Не беспокоить»</string>
@@ -64,7 +64,7 @@
     <string name="settings_source_line">Сообщить о проблеме или предложить функцию</string>
     <string name="settings_crash_title">Отчёт о проблеме</string>
     <string name="settings_crash_saved">Включает последний сбой. Отправляет его разработчику по почте</string>
-    <string name="settings_crash_none">Отправляет разработчику по почте то, что Skipjack записал за последнее время, чтобы найти причину. Без данных аккаунта</string>
+    <string name="settings_crash_none">Отправляет разработчику по почте то, что nbtube записал за последнее время, чтобы найти причину. Без данных аккаунта</string>
     <string name="settings_crash_tile">Сохранён отчёт о сбое</string>
     <string name="settings_crash_share">Поделиться отчётом о проблеме</string>
     <string name="settings_made_by">Автор: %1$s</string>
@@ -88,11 +88,11 @@
     <string name="settings_auto_pip_line">Если выйти на главный экран во время видео, оно продолжит играть в маленьком окне</string>
     <!-- Settings › Playback: playback controls as a live activity (Android's Live Updates) while the app is off screen. -->
     <string name="settings_live_title">Живая активность</string>
-    <string name="settings_live_line">Если выйти из Skipjack во время видео, управление останется в строке состояния и на экране блокировки</string>
+    <string name="settings_live_line">Если выйти из nbtube во время видео, управление останется в строке состояния и на экране блокировки</string>
     <string name="settings_live_needs">Нужен Android 16 QPR1 или новее</string>
     <string name="settings_live_refused">Этот телефон показывает её как обычное уведомление, поэтому остаются только элементы управления медиа</string>
     <string name="settings_live_allow_title">Разрешить живые обновления</string>
-    <string name="settings_live_allow_line">Живые обновления для Skipjack отключены в настройках Android</string>
+    <string name="settings_live_allow_line">Живые обновления для nbtube отключены в настройках Android</string>
     <!-- Only for Settings' search: other words people use for it. -->
     <string name="settings_live_words">Живое обновление, Now Bar, строка состояния, экран блокировки</string>
     <string name="settings_swipe_brightness_title">Яркость жестом</string>
@@ -104,15 +104,15 @@
     <!-- Only for Settings' search: other words people use for them. -->
     <string name="settings_swipe_words">жест, жесты, свайп, провести, яркость, громкость, звук</string>
     <string name="settings_background_play_title">Фоновое воспроизведение</string>
-    <string name="settings_background_play_on">Играет дальше, когда вы выходите из Skipjack или экран гаснет</string>
-    <string name="settings_background_play_off">Пауза, когда вы выходите из Skipjack или экран гаснет (режим «только звук» играет дальше)</string>
+    <string name="settings_background_play_on">Играет дальше, когда вы выходите из nbtube или экран гаснет</string>
+    <string name="settings_background_play_off">Пауза, когда вы выходите из nbtube или экран гаснет (режим «только звук» играет дальше)</string>
     <string name="settings_open_links_title">Открывать ссылки YouTube</string>
-    <string name="settings_open_links_line">Пусть Skipjack открывает ссылки youtube.com и youtu.be из других приложений: Открывать по умолчанию › Добавить ссылки</string>
-    <string name="settings_open_links_done">Ссылки YouTube открываются в Skipjack</string>
+    <string name="settings_open_links_line">Пусть nbtube открывает ссылки youtube.com и youtu.be из других приложений: Открывать по умолчанию › Добавить ссылки</string>
+    <string name="settings_open_links_done">Ссылки YouTube открываются в nbtube</string>
     <string name="settings_open_links_other">Пока они открываются в %1$s: два шага ниже</string>
     <string name="settings_open_links_step1_title">1. Запретить %1$s открывать их</string>
     <string name="settings_open_links_step1_line">Открывать по умолчанию › «В браузере» или выключите «Открывать поддерживаемые ссылки»</string>
-    <string name="settings_open_links_step2_title">2. Разрешить Skipjack открывать их</string>
+    <string name="settings_open_links_step2_title">2. Разрешить nbtube открывать их</string>
     <string name="settings_open_links_step2_line">Открывать по умолчанию › Добавить ссылки › отметьте все</string>
     <!-- The problem report (GitHub #102): the player's button and the note under a video that won't start. -->
     <string name="report_send">Отправить отчёт</string>
@@ -142,21 +142,21 @@
     <string name="settings_blocked_count">Заблокировано: %1$s</string>
     <string name="settings_ai_hidden">Видео ИИ скрыты</string>
     <string name="settings_your_feed_note">Блокировка убирает видео канала с Главной, из Подписок, поиска и «Других видео» — но не из истории и сохранённых списков.</string>
-    <string name="settings_install_title">Разрешить Skipjack устанавливать обновления</string>
+    <string name="settings_install_title">Разрешить nbtube устанавливать обновления</string>
     <string name="settings_install_line">Страница Android для этого приложения. Разрешается один раз; дальше приложение ставит обновления само, без браузера.</string>
     <string name="settings_update_note">Обновление сохраняет аккаунт и загрузки. Стирает их удаление приложения, и Android просит его только если APK подписан другим ключом. Предупреждение о вирусе — от Play Protect, для любого приложения вне Play Store.</string>
     <string name="settings_icon_title">Значок приложения</string>
-    <string name="settings_icon_red">Skipjack 1</string>
-    <string name="settings_icon_black">Skipjack 2</string>
+    <string name="settings_icon_red">nbtube 1</string>
+    <string name="settings_icon_black">nbtube 2</string>
     <string name="settings_icon_pill">Pill 2</string>
     <string name="settings_icon_dark_pill">Pill 1</string>
     <string name="settings_icon_note">Меняет значок на главном экране и в заголовке; некоторым лаунчерам нужно время на обновление.</string>
-    <string name="settings_donate_title">Поддержать Skipjack</string>
+    <string name="settings_donate_title">Поддержать nbtube</string>
     <string name="settings_donate_line">Если приложение полезно, угостите меня кофе на Ko-fi.</string>
     <string name="guest_title">Режим гостя</string>
     <string name="guest_line">Скрывает историю, подписки и сохранённые моменты; эта сессия не записывается.</string>
     <string name="guest_unlock_title">Выключить гостевой режим?</string>
     <string name="guest_unlock_line">Подтвердите блокировку экрана, чтобы снова увидеть историю и сохранённые списки.</string>
-    <string name="settings_saved_title">Сэкономлено со Skipjack</string>
+    <string name="settings_saved_title">Сэкономлено со nbtube</string>
     <string name="settings_saved_line">Пропуск спонсоров и промо</string>
 </resources>

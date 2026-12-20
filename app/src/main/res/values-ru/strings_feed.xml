@@ -12,7 +12,7 @@
     </plurals>
     <string name="feed_hiding_none">Сейчас ничего не скрыто</string>
     <string name="feed_hide_watched">Скрывать просмотренные видео</string>
-    <string name="feed_hide_watched_line">Досмотренные в Skipjack до конца или почти до конца</string>
+    <string name="feed_hide_watched_line">Досмотренные в nbtube до конца или почти до конца</string>
     <string name="feed_shorter_than">Скрывать видео короче</string>
     <string name="feed_off">Выкл.</string>
     <!-- "3 min" -->

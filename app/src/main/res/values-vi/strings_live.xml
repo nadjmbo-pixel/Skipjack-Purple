@@ -17,8 +17,8 @@
     <string name="live_notify_me">Nhắc tôi</string>
     <string name="live_notify_me_long">Nhắc tôi khi bắt đầu</string>
     <string name="live_notify_set">Đã đặt lời nhắc</string>
-    <string name="live_notify_note">Skipjack gửi thông báo lúc %1$s, dù đã đăng nhập hay chưa.</string>
-    <string name="live_notify_note_unknown">Skipjack gửi thông báo khi bắt đầu, dù đã đăng nhập hay chưa.</string>
+    <string name="live_notify_note">nbtube gửi thông báo lúc %1$s, dù đã đăng nhập hay chưa.</string>
+    <string name="live_notify_note_unknown">nbtube gửi thông báo khi bắt đầu, dù đã đăng nhập hay chưa.</string>
     <string name="live_notify_added">Bạn sẽ nhận thông báo khi bắt đầu</string>
     <string name="live_notify_removed">Đã xóa lời nhắc</string>
     <string name="live_notify_allow">Cho phép thông báo để nhận lời nhắc</string>

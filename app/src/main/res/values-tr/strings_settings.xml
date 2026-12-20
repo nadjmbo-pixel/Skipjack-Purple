@@ -48,7 +48,7 @@
         <item quantity="other">Zili açık %1$s kanal</item>
     </plurals>
     <string name="settings_bells_none">Henüz açık zil yok</string>
-    <string name="settings_bells_empty">Bir kanalın Abone ol düğmesindeki zili aç, Skipjack her yeni videosunu sana haber versin.</string>
+    <string name="settings_bells_empty">Bir kanalın Abone ol düğmesindeki zili aç, nbtube her yeni videosunu sana haber versin.</string>
     <string name="settings_bell_line">Her yeni video</string>
     <string name="settings_system_notifications">Android bildirim ayarları</string>
     <string name="settings_system_notifications_line">Ses, titreşim, Rahatsız Etmeyin</string>
@@ -62,7 +62,7 @@
     <string name="settings_source_line">Bir sorun bildir ya da özellik iste</string>
     <string name="settings_crash_title">Sorun raporu</string>
     <string name="settings_crash_saved">Son çökmeyi içerir. Geliştiriciye e-postayla gönderir</string>
-    <string name="settings_crash_none">Skipjack\'nin son zamanlarda not ettiklerini sorunu bulmak için geliştiriciye e-postayla gönderir. Hesap bilgisi yok</string>
+    <string name="settings_crash_none">nbtube\'nin son zamanlarda not ettiklerini sorunu bulmak için geliştiriciye e-postayla gönderir. Hesap bilgisi yok</string>
     <string name="settings_crash_tile">Çökme raporu kaydedildi</string>
     <string name="settings_crash_share">Sorun raporunu paylaş</string>
     <string name="settings_made_by">%1$s tarafından yapıldı</string>
@@ -86,11 +86,11 @@
     <string name="settings_auto_pip_line">Video oynarken ana ekrana dönersen küçük bir pencerede oynamaya devam eder</string>
     <!-- Settings › Playback: playback controls as a live activity (Android's Live Updates) while the app is off screen. -->
     <string name="settings_live_title">Canlı etkinlik</string>
-    <string name="settings_live_line">Video oynarken Skipjack\'den çıkınca kontroller durum çubuğunda ve kilit ekranında kalır</string>
+    <string name="settings_live_line">Video oynarken nbtube\'den çıkınca kontroller durum çubuğunda ve kilit ekranında kalır</string>
     <string name="settings_live_needs">Android 16 QPR1 veya üstü gerekir</string>
     <string name="settings_live_refused">Bu telefon onu yalnızca normal bir bildirim olarak gösteriyor, bu yüzden yalnızca medya kontrolleri kalır</string>
     <string name="settings_live_allow_title">Canlı güncellemelere izin ver</string>
-    <string name="settings_live_allow_line">Canlı güncellemeler Android ayarlarında Skipjack için kapalı</string>
+    <string name="settings_live_allow_line">Canlı güncellemeler Android ayarlarında nbtube için kapalı</string>
     <!-- Only for Settings' search: other words people use for it. -->
     <string name="settings_live_words">Canlı güncelleme, Now Bar, durum çubuğu, kilit ekranı</string>
     <string name="settings_swipe_brightness_title">Parlaklık için kaydır</string>
@@ -102,15 +102,15 @@
     <!-- Only for Settings' search: other words people use for them. -->
     <string name="settings_swipe_words">hareket, hareketler, kaydırma, parlaklık, ses, ses düzeyi</string>
     <string name="settings_background_play_title">Arka planda oynatma</string>
-    <string name="settings_background_play_on">Skipjack\'den çıktığınızda veya ekran kapandığında oynatmaya devam eder</string>
-    <string name="settings_background_play_off">Skipjack\'den çıktığınızda veya ekran kapandığında duraklar (yalnızca ses devam eder)</string>
+    <string name="settings_background_play_on">nbtube\'den çıktığınızda veya ekran kapandığında oynatmaya devam eder</string>
+    <string name="settings_background_play_off">nbtube\'den çıktığınızda veya ekran kapandığında duraklar (yalnızca ses devam eder)</string>
     <string name="settings_open_links_title">YouTube bağlantılarını aç</string>
-    <string name="settings_open_links_line">Skipjack diğer uygulamalardaki youtube.com ve youtu.be bağlantılarını açsın: Varsayılan olarak aç › Bağlantı ekle</string>
-    <string name="settings_open_links_done">YouTube bağlantıları Skipjack\'de açılıyor</string>
+    <string name="settings_open_links_line">nbtube diğer uygulamalardaki youtube.com ve youtu.be bağlantılarını açsın: Varsayılan olarak aç › Bağlantı ekle</string>
+    <string name="settings_open_links_done">YouTube bağlantıları nbtube\'de açılıyor</string>
     <string name="settings_open_links_other">Şimdilik %1$s ile açılıyor: aşağıda iki adım</string>
     <string name="settings_open_links_step1_title">1. %1$s bunları açmasın</string>
     <string name="settings_open_links_step1_line">Varsayılan olarak aç › Tarayıcınızda ya da Desteklenen bağlantıları aç\'ı kapatın</string>
-    <string name="settings_open_links_step2_title">2. Skipjack açsın</string>
+    <string name="settings_open_links_step2_title">2. nbtube açsın</string>
     <string name="settings_open_links_step2_line">Varsayılan olarak aç › Bağlantı ekle › hepsini işaretleyin</string>
     <!-- The problem report (GitHub #102): the player's button and the note under a video that won't start. -->
     <string name="report_send">Rapor gönder</string>
@@ -140,21 +140,21 @@
     <string name="settings_blocked_count">Engellenen: %1$s</string>
     <string name="settings_ai_hidden">YZ videoları gizli</string>
     <string name="settings_your_feed_note">Engellemek bir kanalın videolarını Ana sayfa, Abonelikler, arama ve Diğer videolardan çıkarır — Geçmişinden veya kaydettiğin listelerden değil.</string>
-    <string name="settings_install_title">Skipjack güncellemeleri yüklesin</string>
+    <string name="settings_install_title">nbtube güncellemeleri yüklesin</string>
     <string name="settings_install_line">Bu uygulama için Android sayfası. Bir kez izin verin; sonrakiler tarayıcı olmadan uygulamadan yüklenir.</string>
     <string name="settings_update_note">Güncellemek hesabınızı ve indirmelerinizi korur. Onları silen şey kaldırmaktır ve Android bunu yalnızca APK başka bir anahtarla imzalandığında ister. Virüs uyarısı Play Store dışındaki her uygulama için Play Protect’ten gelir.</string>
     <string name="settings_icon_title">Uygulama simgesi</string>
-    <string name="settings_icon_red">Skipjack 1</string>
-    <string name="settings_icon_black">Skipjack 2</string>
+    <string name="settings_icon_red">nbtube 1</string>
+    <string name="settings_icon_black">nbtube 2</string>
     <string name="settings_icon_pill">Pill 2</string>
     <string name="settings_icon_dark_pill">Pill 1</string>
     <string name="settings_icon_note">Ana ekrandaki ve başlıktaki simgeyi değiştirir; bazı başlatıcıların yenilemesi biraz sürebilir.</string>
-    <string name="settings_donate_title">Skipjack\'i destekle</string>
+    <string name="settings_donate_title">nbtube\'i destekle</string>
     <string name="settings_donate_line">Uygulama işine yarıyorsa Ko-fi\'da bana bir kahve ısmarla.</string>
     <string name="guest_title">Misafir modu</string>
     <string name="guest_line">Geçmişi, abonelikleri ve kaydedilen anları gizler; bu oturum kaydedilmez.</string>
     <string name="guest_unlock_title">Misafir modu kapatılsın mı?</string>
     <string name="guest_unlock_line">Geçmişinizi ve kayıtlı listelerinizi yeniden görmek için ekran kilidini doğrulayın.</string>
-    <string name="settings_saved_title">Skipjack ile kazanılan</string>
+    <string name="settings_saved_title">nbtube ile kazanılan</string>
     <string name="settings_saved_line">Sponsorlar ve tanıtımlar atlanarak</string>
 </resources>

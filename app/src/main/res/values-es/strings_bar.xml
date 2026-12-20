@@ -55,7 +55,7 @@
     <string name="bar_transcript">Transcripción</string>
 
     <!-- Message when the phone's settings don't allow picture-in-picture for the app. -->
-    <string name="bar_pip_off">Pantalla en pantalla está desactivado para Skipjack en Ajustes.</string>
+    <string name="bar_pip_off">Pantalla en pantalla está desactivado para nbtube en Ajustes.</string>
 
     <!-- Pill above the scrub preview: let go here to not jump. Short. -->
     <string name="bar_cancel">Cancelar</string>
