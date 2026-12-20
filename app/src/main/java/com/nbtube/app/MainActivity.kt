@@ -819,6 +819,7 @@ fun MyTubeApp() {
                     onOpenHistory = { openHistory = true },
                     onOpenDownloads = { openDownloads = true },
                     scrollToTop = scrollToTop[Tab.Library] ?: 0,
+                    onOpenAt = { v, ms -> player.open(v, startAtMs = ms) },
                 )
             }
         }

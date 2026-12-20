@@ -1716,8 +1716,8 @@ private fun HubRows(
             existing = existing,
             onDismiss = { savingMoment = false },
             onSave = { note ->
-                Moments.add(id, at, note)
-                onMoment(at)
+                Moments.add(id, existing?.ms ?: at, note)
+                onMoment(existing?.ms ?: at)
                 savingMoment = false
                 onClose()
             },

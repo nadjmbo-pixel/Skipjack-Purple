@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NBTUBE Video Memory (P1): local moments, personal notes, export and deletion. -->
+    <string name="memory_title">Video Memory</string>
+    <string name="memory_tile_subtitle">Bookmarks and personal notes</string>
+    <string name="memory_subtitle">Moments and notes stay on this phone.</string>
+    <string name="memory_count">%1$d saved</string>
+    <string name="memory_export">Export</string>
+    <string name="memory_export_subject">nbtube moments</string>
+    <string name="memory_clear">Delete all</string>
+    <string name="memory_empty_title">No saved moments yet</string>
+    <string name="memory_empty_body">Use Save a moment while watching a video to keep a timestamp and note here. They work offline and are searchable from Library and Search on this phone.</string>
+    <string name="memory_no_note">No note</string>
+    <string name="memory_edit">Edit note</string>
+    <string name="memory_edit_title">Edit note</string>
+    <string name="memory_delete_video">Delete memories for %1$s</string>
+    <string name="memory_delete_note">Delete moment at %1$s</string>
+</resources>

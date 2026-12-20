@@ -546,9 +546,11 @@ fun LibraryScreen(
     onOpenHistory: () -> Unit = {},
     onOpenDownloads: () -> Unit = {},
     scrollToTop: Int = 0,
+    onOpenAt: (VideoItem, Long) -> Unit = { v, _ -> onOpen(v) },
 ) {
     val signedIn = Account.signedIn && !GuestMode.active
     var showWrapped by remember { mutableStateOf(false) }
+    var showMemory by remember { mutableStateOf(false) }
     val wrappedYear = Wrapped.recapYear()
     val localPlaylists = if (GuestMode.active) emptyList()
         else LocalPlaylists.refs().filter { !signedIn || LocalPlaylists.remoteId(it.id) == null }
@@ -579,6 +581,9 @@ fun LibraryScreen(
         LazyColumn(state = rememberScrollToTop(scrollToTop), contentPadding = contentPadding.withTop(top)) {
             if (!GuestMode.active && wrappedYear != null) {
                 item(key = "wrapped") { WrappedBanner(wrappedYear, { showWrapped = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
+            }
+            if (!GuestMode.active) {
+                item(key = "memory") { MemoryTile({ showMemory = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
             }
             if (!signedIn) {
                 // Downloads work signed out too: on the phone, kept above the sign-in pitch.
@@ -654,6 +659,10 @@ fun LibraryScreen(
         }
     }
     if (showWrapped && wrappedYear != null) WrappedScreen(wrappedYear) { showWrapped = false }
+    if (showMemory) MomentsSheet(
+        onOpenAt = { v, ms -> showMemory = false; onOpenAt(v, ms) },
+        onDismiss = { showMemory = false },
+    )
 }
 
 @Composable

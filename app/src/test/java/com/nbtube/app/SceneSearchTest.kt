@@ -20,6 +20,25 @@ class SceneSearchTest {
         uploaded = "2 days ago",
     )
 
+    private fun sceneVideo(
+        id: String = video.id,
+        title: String = video.title,
+        channel: String = video.channel,
+    ) = SceneVideo(
+        videoId = id,
+        title = title,
+        channel = channel,
+        channelUrl = video.channelUrl,
+        thumbnail = video.thumbnail,
+        durationSec = video.durationSec,
+        views = video.views,
+        uploaded = video.uploaded,
+        language = "en",
+        source = SceneSourceTranscript,
+        segments = 1,
+        updatedAt = 1L,
+    )
+
     @Test
     fun cuesBecomeTimestampedSegmentsWithNormalizedText() {
         val cues = listOf(
@@ -54,7 +73,7 @@ class SceneSearchTest {
         assertTrue(long.startsWith("norm:"))
         assertTrue(long.length <= 48 + "norm:*".length)
         // At most eight distinct tokens.
-        assertEquals(8, sceneFtsQuery("a b c d e f g h i j").split(" AND ").size)
+        assertEquals(8, sceneFtsQuery("a b c d e f g h i j")!!.split(" AND ").size)
     }
 
     @Test
@@ -72,7 +91,7 @@ class SceneSearchTest {
     @Test
     fun resultCarriesActualStoredTextAndTimestampOfItsVideo() {
         val segment = SceneSegment("vid-1", "en", 12_300, 15_000, SceneSourceTranscript, "The method of loci", "the method of loci")
-        val result = sceneResultOf(video, segment, "loci")
+        val result = sceneResultOf(sceneVideo(), segment, "loci")
         assertEquals("vid-1", result.video.videoId)
         assertEquals(12_300L, result.startMs)
         assertEquals(12_300L, result.openAtMs)
@@ -88,14 +107,14 @@ class SceneSearchTest {
     @Test
     fun mismatchedSegmentIsRejected() {
         val segment = SceneSegment("other", "en", 0, 1, SceneSourceTranscript, "x", "x")
-        val failed = runCatching { sceneResultOf(video, segment, "x") }.isFailure
+        val failed = runCatching { sceneResultOf(sceneVideo(), segment, "x") }.isFailure
         assertTrue("cross-video segment must not produce a result", failed)
     }
 
     @Test
     fun collapseKeepsMatchesOrderedAndLimitsPerVideo() {
         fun hit(id: String, ms: Long) = sceneResultOf(
-            video.copy(id = id),
+            sceneVideo(id = id),
             SceneSegment(id, "en", ms, ms + 100, SceneSourceTranscript, "line $ms", "line $ms"),
             "line",
         )
