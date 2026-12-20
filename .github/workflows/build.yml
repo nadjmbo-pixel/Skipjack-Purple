@@ -34,18 +34,20 @@ jobs:
         run: |
           python3 - <<'PY'
           import os
-          keys = ("FAILED", "e: file", "error:", "What went wrong", "Execution failed", "Caused by", "AssertionError", "Unresolved", "expects", "Exception", "Could not", "> Task")
+          keys = ("FAILED", "e: file", "error:", "Error:", "What went wrong", "Execution failed", "Caused by", "AssertionError", "Unresolved", "Expecting", "Could not", "AAPT", "Android resource")
           shown = 0
           for f in ["/tmp/unit-tests.log"]:
               if not os.path.exists(f):
                   continue
-              lines = open(f, errors="replace").read().splitlines()
+              lines = [l for l in open(f, errors="replace").read().splitlines() if l.strip() and not l.lstrip().startswith("> Task")]
               hits = [l for l in lines if any(k in l for k in keys)]
-              if not hits:
-                  hits = lines[-30:]
-              for line in hits[-40:]:
+              for line in hits[-8:]:
                   print("::error::" + line.replace("%", "%25").replace("\r", "")[:900])
                   shown += 1
+              if not hits:
+                  for line in lines[-8:]:
+                      print("::error::" + line.replace("%", "%25").replace("\r", "")[:900])
+                      shown += 1
           if not shown:
               print("::error::No diagnostic log was produced")
           PY
