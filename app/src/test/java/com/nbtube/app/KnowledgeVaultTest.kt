@@ -83,9 +83,12 @@ class KnowledgeVaultTest {
         val downloaded = vaultSearch(data, "repair maker").single() as VaultHit.Video
         assertEquals("ghi", downloaded.entry.video.id)
         assertEquals(VaultSource.Download, downloaded.entry.source)
-        val playlist = vaultSearch(data, "study night").single() as VaultHit.Playlist
+        // The playlist's name is also the source detail on its video entries, so both hit.
+        val hits = vaultSearch(data, "study night")
+        val playlist = hits.filterIsInstance<VaultHit.Playlist>().single()
         assertEquals("local:1", playlist.playlist.id)
         assertEquals(2, playlist.playlist.videos.size)
+        assertTrue(hits.any { it is VaultHit.Video && it.entry.video.id == "def" })
         assertTrue(vaultSearch(data, "nothingmatches").isEmpty())
         assertTrue(vaultSearch(data, "loci", limit = 0).isEmpty())
         assertEquals(1, vaultSearch(data, "a", limit = 1).size)
