@@ -30,20 +30,19 @@ Premium dark / monochrome interface with one distinctive accent colour. The supp
 
 | Token | Hex | Use |
 |---|---|---|
-| Void | `#090713` | Main app background |
-| Obsidian | `#130E24` | Elevated surfaces, cards, navigation |
-| NBTUBE Violet | `#6B38E8` | Primary actions, selected state, key focus |
-| Electric Lilac | `#BBA0FF` | Secondary emphasis, subtle highlights |
-| Signal Pink | `#F064BA` | Rare alert / live accent only |
-| Pulse Cyan | `#50C7E0` | Rare informational / live indicator only |
-| Primary text | `#F5F2FC` | Main text |
-| Muted text | `#A9A3B8` | Supporting text |
+| Near Black | `#101010` | Main app background |
+| Charcoal | `#202020` | Elevated surfaces and navigation |
+| Graphite | `#303030` | Cards and secondary surfaces |
+| Mid Grey | `#777777` | Secondary labels and dividers |
+| Light Grey | `#BDBDBD` | Muted text and icons |
+| Off White | `#F2F2F2` | Primary text |
+| Single accent | **Not fixed yet** | Use sparingly for primary actions only; do not assume violet/purple. Match the latest approved identity reference. |
 
-Use the Figma variables where possible. Keep contrast accessible, tap targets comfortable, typography readable, and layouts responsive. Avoid excessive glow, gradients, borders, and decorative effects. Surfaces should be distinguished mainly by tone, spacing, and hierarchy.
+Replace the previous purple Figma variables with monochrome tokens when the design file is next updated. Keep contrast accessible, tap targets comfortable, typography readable, and layouts responsive. Avoid glow, colourful gradients, coloured surfaces, and decorative effects. Surfaces should be distinguished mainly by grayscale tone, spacing, and hierarchy.
 
 ### Figma screens already designed
 
-The Figma file contains an editable brand system and four concept screens:
+The Figma file was initially created with a purple concept and is now OUTDATED relative to the owner's updated dark-monochrome direction. Update its brand system and all four concept screens before treating it as the visual source of truth. The target direction is black/charcoal/grey, with at most one restrained accent colour if explicitly retained by the owner. The file contains an editable brand system and four concept screens:
 1. **Home / Discovery Feed** — curated video discovery and a clear search entry point.
 2. **Discover / Scene Search** — search by a remembered scene, phrase, subject, or moment.
 3. **Player / Video Memory** — playback with chapter/summary/notes concepts.
@@ -263,7 +262,7 @@ CI should:
 
 ### Phase 1 — Reliability and brand foundation
 - Fix verified launch/build defects first.
-- Apply NBTUBE theme tokens and typography through the existing design system.
+- Apply the approved dark-monochrome NBTUBE theme tokens and typography through the existing design system; remove leftover purple/violet styling.
 - Create reusable buttons, chips, cards, navigation, loading/empty/error states.
 - Preserve player and library behavior.
 - Implement Home and Discover screens to match Figma.
@@ -289,7 +288,7 @@ Before marking any task complete:
 - [ ] Relevant unit/instrumentation tests pass; failures are reported honestly.
 - [ ] No new fatal startup crash.
 - [ ] Existing playback, queue, downloads, accounts, and navigation regressions checked for touched areas.
-- [ ] UI matches Figma intent and NBTUBE tokens on phone; adaptive layouts checked where relevant.
+- [ ] UI matches Figma intent and approved dark-monochrome NBTUBE tokens on phone; adaptive layouts checked where relevant.
 - [ ] Accessibility: content descriptions, focus order, contrast, scalable text, touch targets.
 - [ ] Loading, empty, error, offline, and permission-denied states exist.
 - [ ] No secrets or unexpected tracking dependencies added.
