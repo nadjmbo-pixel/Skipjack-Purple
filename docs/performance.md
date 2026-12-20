@@ -1,0 +1,79 @@
+# NBTUBE performance measurement plan and status
+
+No physical device, emulator, ADB, or baseline APK is available in this environment. **No frame
+rate, startup time, memory, APK size, or battery improvement is claimed here.** The steps below
+make before/after measurements repeatable on the owner's reference device (Redmi Note 10S) and
+any other test phone.
+
+## Build/scenario record
+
+For every run record: git commit SHA, build variant (`debug` for functional checks, minified
+`release` for performance judgments), device model, Android version, refresh rate, screen
+resolution/density, network (Wi-Fi/cellular, throttled?), battery/thermal state, and whether the
+app was force-stopped first.
+
+## Commands (device/emulator with ADB)
+
+```bash
+# Cold start, three runs after force-stop; record the reported TotalTime/WaitTime.
+adb shell am force-stop com.nbtube.app
+adb shell am start -W -n com.nbtube.app/com.nbtube.app.MainActivity
+
+# Warm start.
+adb shell am start -W -n com.nbtube.app/com.nbtube.app.MainActivity
+
+# Frame timing during Home scroll / tab switching / opening and collapsing the player / Shorts.
+adb shell dumpsys gfxinfo com.nbtube.app reset
+# ...exercise one scenario for 10–15 seconds...
+adb shell dumpsys gfxinfo com.nbtube.app
+
+# Memory after launch and after a 10-minute browsing session.
+adb shell dumpsys meminfo com.nbtube.app
+
+# APK and installed footprint.
+ls -lh app/build/outputs/apk/debug/app-debug.apk
+adb shell pm path com.nbtube.app
+```
+
+For Perfetto/Macrobenchmark traces, capture the same scenarios and keep the raw trace files with
+the run table. Record refresh rate (`adb shell dumpsys display | grep -i refresh`) so the frame
+budget is known (16.7 ms at 60 Hz).
+
+## Scenario checklist
+
+1. Cold launch to first usable Home content (signed out and signed in).
+2. Warm launch to Home.
+3. Home vertical scroll for 10 seconds with real thumbnails.
+4. Rapid dock tab switching across Home/Subscriptions/Shorts/Search/Library and back.
+5. Open a video from Home (player transition), collapse back to the same scroll position.
+6. Shorts vertical paging for 10 seconds.
+7. Search: type a query, open Scene Search, return.
+8. Library: open Knowledge Vault/trails/memory, search, export share sheet dismissed.
+9. 10-minute mixed session memory/PSS and any increase over time.
+10. Offline/airplane-mode launch and playback of a downloaded video.
+
+## Implemented low-risk measures (pending device verification)
+
+- Application startup: SceneIndex only binds its context and reads counts on `Dispatchers.Main`
+  coroutine boundary; ShortsBank initialization runs on a named background thread; stream URL
+  cache prewarm and extractor calls are off the main thread; no new startup network/AI calls.
+- Scene Search writes are serialized off the UI path with a background dispatcher and in-memory
+  dedupe of identical caption signatures; FTS queries are local SQLite only.
+- Adaptive Stream makes pure synchronous decisions from already-available Android system properties
+  and filters the Auto ladder before manifest creation; it adds no polling, wakelocks, or network
+  calls.
+- Knowledge Vault reads only existing in-memory/SharedPreferences stores and runs pure search over
+  them; no new database or startup work.
+- Images keep the existing Coil memory (25%) and disk (2%) cache caps. `Thumbnail` relies on
+  layout-size resolution; tablets/TV request hq720, phones keep hqdefault.
+- Animations use `graphicsLayer` transforms in the dock/player and press feedback uses no ripple or
+  layout animation. No infinite decorative animation was added.
+
+## Known unmeasured items / next steps
+
+- Run the checklist on a physical device and publish a table with raw outputs.
+- Compare release vs debug; inspect startup profile/baseline profile feasibility.
+- Audit `gfxinfo` jank during Home scroll and player transitions; inspect Compose recomposition
+  counts for Home/feed and player progress before changing state structures.
+- Measure APK/installed size before/after any dependency or resource change; do not remove working
+  capabilities without a measured reason.
