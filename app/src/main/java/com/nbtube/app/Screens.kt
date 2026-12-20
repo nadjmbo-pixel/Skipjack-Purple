@@ -241,7 +241,7 @@ fun HomeScreen(
                         body = stringResource(R.string.home_empty_body),
                         action = {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                PillButton(stringResource(R.string.ui_try_again)) { home.refresh() }
+                                PillButton(stringResource(R.string.ui_try_again), { home.refresh() })
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     stringResource(R.string.ui_search_instead),
