@@ -822,7 +822,8 @@ internal class YouTubeMediaSourceFactory(context: Context) : MediaSource.Factory
         if (QualityPreference.height == null && picked.audio != null) {
             val adaptive = adaptiveVideo(info, mediaItem)
             if (adaptive != null) {
-                AppLog.i("MyTube", "media source ${mediaItem.mediaId}: adaptive video ${StreamSelection.autoLadder(info).joinToString("/") { "${it.height}" }}p + audio itag ${picked.audio.itag}$trackNote")
+                val auto = AdaptiveStream.choice()
+                AppLog.i("MyTube", "media source ${mediaItem.mediaId}: adaptive video ${StreamSelection.autoLadder(info).joinToString("/") { "${it.height}" }}p (Auto ${auto.height}p, ${auto.reason}) + audio itag ${picked.audio.itag}$trackNote")
                 return MergingMediaSource(true, true, adaptive, source(picked.audio, info.duration, mediaItem))
             }
         }
@@ -863,18 +864,19 @@ internal class YouTubeMediaSourceFactory(context: Context) : MediaSource.Factory
             .setTargetOffsetMs(segmentSec * LiveOffsetSegments * 1000L + 1_000L)
             .build()
         val height = QualityPreference.height
-        val quality = height?.let { "${it}p" } ?: "Auto"
+        val autoCap = if (height == null) AdaptiveStream.ceiling() else null
+        val quality = height?.let { "${it}p" } ?: "Auto up to ${autoCap}p (${AdaptiveStream.choice().reason})"
         if (info.hlsUrl.isNotBlank()) {
             AppLog.i("MyTube", "media source ${mediaItem.mediaId}: live, YouTube's HLS playlist (${segmentSec}s segments, ${config.targetOffsetMs / 1000}s behind the edge, $quality)")
             return HlsMediaSource.Factory(dataSourceFactory)
-                .setPlaylistParserFactory(LiveHlsParsers(height))
+                .setPlaylistParserFactory(LiveHlsParsers(height, autoCap))
                 .createMediaSource(
                     mediaItem.buildUpon().setUri(info.hlsUrl).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8).setLiveConfiguration(config).build(),
                 )
         }
         AppLog.i("MyTube", "media source ${mediaItem.mediaId}: live, YouTube's DASH manifest (no HLS; ${segmentSec}s segments, $quality)")
         return DashMediaSource.Factory(dataSourceFactory)
-            .setManifestParser(LiveQualityParser(height))
+            .setManifestParser(LiveQualityParser(height, autoCap))
             .createMediaSource(
                 mediaItem.buildUpon().setUri(info.dashMpdUrl).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_MPD).setLiveConfiguration(config).build(),
             )
@@ -935,7 +937,7 @@ private const val LiveOffsetSegments = 3
  * Audio is kept whole. Media3 reads the manifest again every few seconds, so this runs each time.
  */
 @OptIn(UnstableApi::class)
-private class LiveQualityParser(private val height: Int?) : ParsingLoadable.Parser<DashManifest> {
+private class LiveQualityParser(private val height: Int?, private val autoCap: Int? = null) : ParsingLoadable.Parser<DashManifest> {
     private val inner = DashManifestParser()
 
     override fun parse(uri: Uri, inputStream: java.io.InputStream): DashManifest {
@@ -949,7 +951,9 @@ private class LiveQualityParser(private val height: Int?) : ParsingLoadable.Pars
                 fun side(i: Int) = reps[i].format.let { f -> if (f.width > 0 && f.height > 0) minOf(f.width, f.height) else f.height }
                 val allowed = reps.indices.filter { DecoderLimits.allows(side(it), reps[it].format.frameRate.takeIf { r -> r > 0 }?.let { r -> kotlin.math.round(r).toInt() } ?: 30) }
                     .ifEmpty { listOf(reps.indices.minBy { side(it) }) }
-                val kept = if (height == null) allowed else {
+                val kept = if (height == null) {
+                    if (autoCap == null) allowed else allowed.filter { side(it) <= autoCap }.ifEmpty { allowed }
+                } else {
                     val best = allowed.map(::side).filter { it <= height }.maxOrNull() ?: allowed.minOf(::side)
                     allowed.filter { side(it) == best }
                 }
@@ -1052,7 +1056,7 @@ private class LiveGuard(private val player: ExoPlayer) : Player.Listener {
  * read as they come.
  */
 @OptIn(UnstableApi::class)
-private class LiveHlsParsers(private val height: Int?) : androidx.media3.exoplayer.hls.playlist.HlsPlaylistParserFactory {
+private class LiveHlsParsers(private val height: Int?, private val autoCap: Int? = null) : androidx.media3.exoplayer.hls.playlist.HlsPlaylistParserFactory {
     private val inner = androidx.media3.exoplayer.hls.playlist.DefaultHlsPlaylistParserFactory()
 
     override fun createPlaylistParser(): ParsingLoadable.Parser<androidx.media3.exoplayer.hls.playlist.HlsPlaylist> = filtered(inner.createPlaylistParser())
@@ -1073,7 +1077,9 @@ private class LiveHlsParsers(private val height: Int?) : androidx.media3.exoplay
         fun side(i: Int) = variants[i].format.let { f -> if (f.width > 0 && f.height > 0) minOf(f.width, f.height) else f.height }
         val allowed = variants.indices.filter { side(it) <= 0 || DecoderLimits.allows(side(it), variants[it].format.frameRate.takeIf { r -> r > 0 }?.let { r -> kotlin.math.round(r).toInt() } ?: 30) }
             .ifEmpty { variants.indices.toList() }
-        val kept = if (height == null) allowed else {
+        val kept = if (height == null) {
+            if (autoCap == null) allowed else allowed.filter { side(it) <= 0 || side(it) <= autoCap }.ifEmpty { allowed }
+        } else {
             val sides = allowed.map(::side).filter { it > 0 }
             val best = sides.filter { it <= height }.maxOrNull() ?: sides.minOrNull()
             allowed.filter { side(it) == best }.ifEmpty { allowed }

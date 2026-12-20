@@ -1463,6 +1463,14 @@ private fun PlaybackPage(player: PlayerState) {
             if (player.current != null) player.setQuality(picked) else QualityPreference.set(picked)
         }
     }
+    Spacer(Modifier.height(8.dp))
+    Text(
+        stringResource(R.string.adaptive_stream_hint),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(horizontal = 20.dp),
+    )
     // Fullscreen's side swipes (#62). A TV's player has no touch gestures.
     if (!tv) {
         Spacer(Modifier.height(14.dp))

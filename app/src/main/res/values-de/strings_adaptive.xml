@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NBTUBE Adaptive Stream (P2): Auto quality caps and manual lock. -->
+    <string name="adaptive_stream_hint">Auto adapts to connection quality, Data Saver, Battery Saver and screen size. Choosing a height locks it for every video.</string>
+</resources>

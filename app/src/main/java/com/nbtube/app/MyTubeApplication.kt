@@ -28,6 +28,7 @@ class MyTubeApplication : Application(), ImageLoaderFactory {
         ThemeSettings.init(this)
         AppIcon.init(this)
         QualityPreference.init(this)
+        AdaptiveStream.init(this)
         AudioTrackPreference.init(this)
         PlaybackSpeed.init(this)
         AudioOnly.init(this)
@@ -86,7 +87,10 @@ class MyTubeApplication : Application(), ImageLoaderFactory {
                 override fun onAvailable(network: android.net.Network) {
                     // Any network that wasn't there before, the first one too (the app may have started offline).
                     val changed = last != network || down
-                    if (last != null && changed) StreamCache.invalidateAll()
+                    if (last != null && changed) {
+                        StreamCache.invalidateAll()
+                        AdaptiveStream.noteNetworkChange()
+                    }
                     if (last != network || down) AppLog.i("MyTube", "network: ${if (last == null) "connected" else if (last == network) "back" else "switched"}")
                     // Connections on the old network are dead; a load stuck on one starts over now.
                     if (changed) Net.networkChanged(up = true, first = last == null)
@@ -98,6 +102,7 @@ class MyTubeApplication : Application(), ImageLoaderFactory {
                     if (network == last) {
                         AppLog.i("MyTube", "network: lost")
                         down = true
+                        AdaptiveStream.noteNetworkChange()
                         Net.networkChanged(up = false)
                     }
                 }

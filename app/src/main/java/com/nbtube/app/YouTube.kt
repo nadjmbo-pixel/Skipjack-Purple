@@ -637,8 +637,9 @@ object StreamSelection {
         }
         val candidates = videoCandidates(info)
         val chosen = QualityPreference.height
-        // A chosen quality plays exactly if offered, else the nearest below it. Auto caps at 1080p.
-        val ceiling = chosen ?: MAX_HEIGHT
+        // A chosen quality plays exactly if offered, else the nearest below it. Auto caps at the
+        // Adaptive Stream recommendation (1080p when unconstrained).
+        val ceiling = chosen ?: AdaptiveStream.ceiling().coerceAtMost(MAX_HEIGHT)
         val video = (candidates.filter { side(it) <= ceiling }.ifEmpty { candidates })
             .sortedWith(
                 compareBy<VideoStream> { if (side(it) <= ceiling) ceiling - side(it) else side(it) }
@@ -677,7 +678,8 @@ object StreamSelection {
      * can sustain immediately and climbs, like YouTube.
      */
     fun autoLadder(info: StreamInfo): List<VideoStream> {
-        val usable = videoCandidates(info).filter { side(it) <= MAX_HEIGHT && it.itagItem != null }
+        val ceiling = (QualityPreference.height ?: AdaptiveStream.ceiling()).coerceAtMost(MAX_HEIGHT)
+        val usable = videoCandidates(info).filter { side(it) <= ceiling && it.itagItem != null }
         val family = usable.filter { it.codec?.startsWith("avc") == true }.ifEmpty { usable.filter { it.format == MediaFormat.WEBM } }
         return family.groupBy { side(it) }
             .map { (_, sameHeight) -> sameHeight.maxBy { it.fps * 100_000L + it.bitrate } }
