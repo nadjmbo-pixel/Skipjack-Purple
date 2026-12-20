@@ -418,6 +418,48 @@ object Account {
 }
 
 /**
+ * One InnerTube call. [regional] marks discovery feeds (Home, Search, Shorts) that take the
+ * user's Country Experience `gl`; all other calls keep the previous `gl` (US).
+ */
+internal data class InnerTubeRequest(val endpoint: String, val body: JSONObject, val regional: Boolean)
+
+/** Home's first page or a continuation (the feed's own next token or a category chip's token). */
+internal fun homeRequest(next: String? = null) = InnerTubeRequest(
+    endpoint = "browse",
+    body = if (next != null) JSONObject().put("continuation", next) else JSONObject().put("browseId", "FEwhat_to_watch"),
+    regional = true,
+)
+
+/** YouTube web search, first page or continuation. */
+internal fun searchRequest(query: String, filters: SearchFilters, continuation: String? = null) = InnerTubeRequest(
+    endpoint = "search",
+    body = if (continuation != null) JSONObject().put("continuation", continuation)
+    else JSONObject().put("query", query).apply { filters.params()?.let { put("params", it) } },
+    regional = true,
+)
+
+/** Shorts' reel sequence, first page (from a seed short) or its continuation token. */
+internal fun shortsSequenceRequest(sequenceParams: String) = InnerTubeRequest(
+    endpoint = "reel/reel_watch_sequence",
+    body = JSONObject().put("sequenceParams", sequenceParams),
+    regional = true,
+)
+
+/** The signed-in Shorts seed comes from Home, so it uses the same regional context. */
+internal fun shortsSeedHomeRequest() = InnerTubeRequest(
+    endpoint = "browse",
+    body = JSONObject().put("browseId", "FEwhat_to_watch"),
+    regional = true,
+)
+
+/** The anonymous Shorts seed comes from a public "shorts" search. */
+internal fun shortsSeedSearchRequest() = InnerTubeRequest(
+    endpoint = "search",
+    body = JSONObject().put("query", "shorts"),
+    regional = true,
+)
+
+/**
  * YouTube's internal web API ("InnerTube"), signed in. Reads: home, subscriptions,
  * channels, history, playlists. Writes: like/dislike, subscribe, Watch later, watch history
  * and watch time.
@@ -426,12 +468,24 @@ object InnerTube {
     private const val BASE = "https://www.youtube.com/youtubei/v1/"
     private val JSON_TYPE = "application/json".toMediaType()
 
-    /** Signed in when there's a session, otherwise anonymous (public pages like channels). */
-    internal fun postAny(endpoint: String, body: JSONObject): JSONObject =
-        if (Account.signedIn) post(endpoint, body) else post(endpoint, body, anonymous = true)
+    /** The client language sent with every InnerTube request (parsers expect English). */
+    internal const val CLIENT_HL = "en"
 
-    internal fun post(endpoint: String, body: JSONObject, anonymous: Boolean = false): JSONObject {
-        val auth = if (anonymous) null else Account.authorization() ?: throw NotSignedInException()
+    /** The client country used when no Country Experience choice applies (the old default). */
+    internal const val DEFAULT_GL = CountryPreference.DEFAULT_GL
+
+    /**
+     * Adds the client context to [body]. `hl` is always [hl] (English), independent of both
+     * the app language and the picked country. `gl` is the picked country (or Automatic's US)
+     * only for regional discovery requests ([regional]); other endpoints keep the old US value.
+     */
+    internal fun applyRequestContext(
+        body: JSONObject,
+        regional: Boolean,
+        gl: String = CountryPreference.resolvedGl,
+        hl: String = CLIENT_HL,
+    ): JSONObject {
+        val clientGl = if (regional) CountryPreference.normalizeCode(gl) ?: DEFAULT_GL else DEFAULT_GL
         body.put(
             "context",
             JSONObject().put(
@@ -439,11 +493,22 @@ object InnerTube {
                 JSONObject()
                     .put("clientName", "WEB")
                     .put("clientVersion", Account.clientVersion())
-                    .put("hl", "en")
-                    .put("gl", "US")
+                    .put("hl", hl)
+                    .put("gl", clientGl)
                     .apply { Account.visitorData()?.let { put("visitorData", it) } },
             ),
         )
+        return body
+    }
+
+    /** Signed in when there's a session, otherwise anonymous (public pages like channels). */
+    internal fun postAny(endpoint: String, body: JSONObject, regional: Boolean = false): JSONObject =
+        if (Account.signedIn) post(endpoint, body, regional = regional)
+        else post(endpoint, body, anonymous = true, regional = regional)
+
+    internal fun post(endpoint: String, body: JSONObject, anonymous: Boolean = false, regional: Boolean = false): JSONObject {
+        val auth = if (anonymous) null else Account.authorization() ?: throw NotSignedInException()
+        applyRequestContext(body, regional)
         val request = Request.Builder()
             .url("$BASE$endpoint?prettyPrint=false")
             .post(body.toString().toRequestBody(JSON_TYPE))
@@ -475,11 +540,12 @@ object InnerTube {
     /**
      * Home. [next] is either the feed's own next page or a category chip's token: a chip loads
      * as a continuation of FEwhat_to_watch (its answer replaces the feed's body, and its own
-     * "load more" pages on from there). The first page also carries the chips.
+     * "load more" pages on from there). The first page also carries the chips. Regional
+     * discovery: uses the Country Experience `gl`.
      */
     suspend fun home(next: String? = null): FeedPage = withContext(Dispatchers.IO) {
-        val body = if (next != null) JSONObject().put("continuation", next) else JSONObject().put("browseId", "FEwhat_to_watch")
-        val root = post("browse", body)
+        val req = homeRequest(next)
+        val root = post(req.endpoint, req.body, regional = req.regional)
         val page = parseFeed(root)
         if (next == null) page.copy(chips = parseHomeChips(root)) else page
     }
@@ -650,9 +716,8 @@ object InnerTube {
      * [continuation]. Anonymous when signed out (probed 2026-11-23: every filter answers without an account).
      */
     suspend fun search(query: String, filters: SearchFilters, continuation: String? = null): SearchPage = withContext(Dispatchers.IO) {
-        val body = if (continuation != null) JSONObject().put("continuation", continuation)
-        else JSONObject().put("query", query).apply { filters.params()?.let { put("params", it) } }
-        parseSearch(postAny("search", body))
+        val req = searchRequest(query, filters, continuation)
+        parseSearch(postAny(req.endpoint, req.body, regional = req.regional))
     }
 
     /**
@@ -845,19 +910,25 @@ object InnerTube {
      * search — the sequence then works anonymously (checked 2026-10-28). The seed plays first.
      */
     suspend fun shorts(token: String? = null): FeedPage = withContext(Dispatchers.IO) {
-        if (token != null) return@withContext parseShorts(postAny("reel/reel_watch_sequence", JSONObject().put("sequenceParams", token)))
+        if (token != null) {
+            val req = shortsSequenceRequest(token)
+            return@withContext parseShorts(postAny(req.endpoint, req.body, regional = req.regional))
+        }
         val seed = shortsSeed() ?: throw IOException("YouTube didn't offer any Shorts right now.")
-        val page = parseShorts(postAny("reel/reel_watch_sequence", JSONObject().put("sequenceParams", reelSequenceParams(seed))))
+        val req = shortsSequenceRequest(reelSequenceParams(seed))
+        val page = parseShorts(postAny(req.endpoint, req.body, regional = req.regional))
         page.copy(videos = listOf(shortItem(seed, null)) + page.videos.filter { it.id != seed })
     }
 
     private fun shortsSeed(): String? {
         if (Account.signedIn) {
-            runCatching { reelIds(post("browse", JSONObject().put("browseId", "FEwhat_to_watch"))).firstOrNull() }
+            val req = shortsSeedHomeRequest()
+            runCatching { reelIds(post(req.endpoint, req.body, regional = req.regional)).firstOrNull() }
                 .getOrNull()?.let { return it }
         }
         // A different public short each time, so the generic feed doesn't always start the same way.
-        return reelIds(postAny("search", JSONObject().put("query", "shorts"))).take(10).randomOrNull()
+        val req = shortsSeedSearchRequest()
+        return reelIds(postAny(req.endpoint, req.body, regional = req.regional)).take(10).randomOrNull()
     }
 
     /** Every short a response links to (Home's Shorts shelf, search results), in order. */
