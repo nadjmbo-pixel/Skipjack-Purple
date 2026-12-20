@@ -1,55 +1,93 @@
-# NBTUBE — Video & Learning
+<!-- NBTUBE project landing page -->
+<p align="center">
+  <img src="assets/nbtube-banner.svg" alt="NBTUBE — Watch freely. Learn deeply." width="100%">
+</p>
 
-**Your video space. Your learning space.** An ad-free YouTube experience for Android, with private local tools for searching, saving and organizing what you watch. An ad-free YouTube player for Android, rebuilt with its own identity: dark monochrome surfaces, one sky-blue accent, and the **nbtube** name and icon.
+<h1 align="center">NBTUBE — Video & Learning</h1>
 
-nbtube is based on [Skipjack](https://github.com/arnauluengo/Skipjack) by [@arnauluengo](https://github.com/arnauluengo), licensed under GPL-3.0. The upstream playback, library, download, sign-in and privacy functionality is retained alongside the additions below.
+<p align="center">
+  <strong>Watch freely. Learn deeply.</strong><br>
+  An ad-free Android video experience with private tools that turn what you watch into knowledge.
+</p>
 
-## Download
+<p align="center">
+  <a href="https://github.com/nadjmbo-pixel/nbtube/releases/tag/nightly"><img alt="Download APK" src="https://img.shields.io/badge/Download-Android%20APK-5BC8FF?style=for-the-badge&logo=android&logoColor=101010"></a>
+  <a href="https://github.com/nadjmbo-pixel/nbtube/actions/workflows/publish-apk.yml"><img alt="Build APK" src="https://img.shields.io/github/actions/workflow/status/nadjmbo-pixel/nbtube/publish-apk.yml?branch=main&label=APK%20build&style=for-the-badge"></a>
+  <a href="LICENSE"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/License-GPL--3.0-9AA4B2?style=for-the-badge"></a>
+</p>
 
-**[Download the latest NBTUBE APK](https://github.com/nadjmbo-pixel/Skipjack-Purple/releases/tag/nightly)** directly from GitHub Releases. If the first build is still running, open [GitHub Actions](https://github.com/nadjmbo-pixel/Skipjack-Purple/actions) and wait for **Publish NBTUBE APK** to finish successfully, then refresh the Releases page.
+**NBTUBE** is an open-source Android video player built around two ideas: enjoy videos without ad interruptions, then keep the useful things you learn. It combines a focused, dark interface with local-first study tools—timestamped notes, caption search, learning paths and a personal knowledge library.
 
-> The downloadable APK is an automatically built test/debug build, not a production-signed release. Android may ask you to allow installation from your file manager. A production release signed with the owner's private keystore is not published yet.
+> NBTUBE is an independent community project based on Skipjack. It is not affiliated with, endorsed by, or an official product of YouTube or Google.
 
-## NBTUBE features
+## Download NBTUBE
 
-### Original player features retained
-- Ad-free YouTube playback, background audio, downloads and local library.
-- SponsorBlock, Shorts, live streams, captions and translations.
-- Sign-in and the upstream privacy/settings functionality.
+<p align="center">
+  <a href="https://github.com/nadjmbo-pixel/nbtube/releases/tag/nightly"><strong>⬇ Get the latest Android APK</strong></a>
+</p>
 
-### NBTUBE identity and interface
-- App name **nbtube**, package **`com.nbtube.app`**, independently installable alongside Skipjack.
-- **Midnight** dark-monochrome theme: Near Black `#101010`, Charcoal `#202020`, Graphite `#303030`, Light Grey `#BDBDBD`, Off White `#F2F2F2`, with a restrained sky-blue accent `#5BC8FF`.
-- Custom monochrome launcher, notification and widget icon styling.
-- **NBTUBE Dock** with an animated active marker, touch targets of at least 48dp, preserved destination/scroll position, and adaptive behavior around fullscreen playback and the keyboard.
-- Refined player transition with reduced-motion support.
+1. Open the [latest NBTUBE release](https://github.com/nadjmbo-pixel/nbtube/releases/tag/nightly).
+2. Download the APK asset.
+3. Open it on your Android device and approve installation if Android asks.
 
-### Study and knowledge tools
-- **Scene Search:** local SQLite FTS4 search through captions/translations already available on-device; results jump to the matching video timestamp. No visual-search claims and no external AI service.
-- **Video Memory:** save timestamped moments with personal notes; edit, delete and export them locally.
-- **Focus Trails:** create manual learning paths, organize videos into ordered steps, track progress, add notes and export.
-- **Personal Knowledge Vault:** privately search and browse saved moments, learning trails, playlists and local video entries; export selected knowledge as Markdown. No cloud sync or automatic upload.
-- **Adaptive Stream:** local quality ceiling based on Data Saver, battery, network conditions and screen size; quality reductions are immediate and upgrades wait 30 seconds to avoid oscillation. Manual quality selection remains respected.
-- **Continue Watching:** local watch progress on Home, including while signed out.
-- Search/Discover and Library include direct entry points to Scene Search and the Study shelf.
+**Build status:** this automated download is a test/debug build, not a production-signed release. If no APK is attached yet, check the [APK build workflow](https://github.com/nadjmbo-pixel/nbtube/actions/workflows/publish-apk.yml) and return when it completes successfully. A production release signed with the owner's private keystore is not published yet.
 
-## Privacy and limitations
-- Scene Search, Video Memory, Focus Trails and Knowledge Vault are local-first features; exports happen only when requested by the user.
-- Guest Mode hides the private study/vault tools.
-- Pulse Rooms is architecture documentation only; no live rooms or backend are implemented.
-- Cloud sync is not implemented.
-- Real-device FPS, memory and startup measurements are not yet available. See [performance plan](docs/performance.md) and [release readiness](docs/release-readiness.md).
+## Why NBTUBE?
 
-## Build locally
+| Feature | What it does |
+| --- | --- |
+| Ad-free video playback | Watch supported YouTube videos without in-player ad interruptions. |
+| Background audio | Keep listening when the app is in the background. |
+| SponsorBlock | Skip supported sponsored segments. |
+| Shorts, live streams & captions | Keep the familiar video discovery and playback essentials. |
+| Scene Search | Search captions and translations already available on-device, then jump to the matching timestamp. |
+| Video Memory | Save an exact moment with a personal note; edit, revisit or export it. |
+| Focus Trails | Build your own ordered learning paths and track progress. |
+| Personal Knowledge Vault | Browse and search saved moments, trails, playlists and local video entries. |
+| Adaptive Stream | Apply a local quality ceiling based on data saver, battery, network and screen size. |
 
-Requires JDK 21 and the Android SDK:
+## A calmer interface
 
-```sh
+NBTUBE uses an original **Midnight** visual identity: near-black surfaces, graphite layers, restrained typography and a single sky-blue accent. The custom NBTUBE Dock keeps navigation clear, with an animated active marker and touch targets designed for comfortable use.
+
+## Privacy by design
+
+- Study notes, learning trails and the knowledge vault are stored locally.
+- Exports happen only when you request them.
+- No NBTUBE cloud sync is implemented.
+- Scene Search works with captions/translations already available on the device; it does not claim visual or AI-powered video understanding.
+- Guest Mode hides private study and vault tools.
+
+## Project status & honest limitations
+
+- Android application; package ID: `com.nbtube.app`.
+- Kotlin-based project.
+- Pulse Rooms is documentation/architecture only; live rooms and a backend are not implemented.
+- Real-device FPS, memory and startup benchmarks have not yet been published.
+- The downloadable nightly APK is a debug/test build. Production signing is not configured.
+
+See the [performance plan](docs/performance.md), [release readiness notes](docs/release-readiness.md) and [changelog](CHANGELOG.md).
+
+## Build from source
+
+Requirements: JDK 21 and Android SDK.
+
+```bash
+git clone https://github.com/nadjmbo-pixel/nbtube.git
+cd nbtube
 ./gradlew assembleDebug
 ```
 
 APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Upstream and license
+## Contributing
 
-This is a modified version of Skipjack. Keep the GPL-3.0 license and upstream notices when using or redistributing builds. See [LICENSE](LICENSE), [CHANGELOG.md](CHANGELOG.md), and the [project documentation](docs/).
+Bug reports, reproducible crash logs, translations, accessibility improvements and performance testing are welcome. Please read the project instructions before opening a pull request. Do not include private account data, session cookies or personal tokens in reports.
+
+## Credits & license
+
+NBTUBE is a modified version of [Skipjack](https://github.com/arnauluengo/Skipjack) by [@arnauluengo](https://github.com/arnauluengo). The project retains the upstream GPL-3.0 license and notices. See [LICENSE](LICENSE) and the [project documentation](docs/).
+
+---
+
+<p align="center"><sub>NBTUBE · Video & Learning · Open source Android project</sub></p>
