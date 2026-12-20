@@ -416,8 +416,8 @@ class LibraryData internal constructor(
     )
 
     /** The mode the user picked; guests and signed-out users always get public Explore. */
-    var discoveryMode by mutableStateOf(DiscoveryMode.entries.firstOrNull { it.storageKey == prefs.getString(KEY_HOME_MODE, null) } ?: DiscoveryMode.Explore)
-        private set
+    private var selectedDiscoveryMode by mutableStateOf(DiscoveryMode.entries.firstOrNull { it.storageKey == prefs.getString(KEY_HOME_MODE, null) } ?: DiscoveryMode.Explore)
+    val discoveryMode: DiscoveryMode get() = selectedDiscoveryMode
     val effectiveDiscoveryMode: DiscoveryMode get() = if (canPersonalize()) discoveryMode else DiscoveryMode.Explore
 
     private fun homeContext(): String = CountryPreference.contextKey + ";" + effectiveDiscoveryMode.storageKey
@@ -542,7 +542,7 @@ class LibraryData internal constructor(
     fun setDiscoveryMode(mode: DiscoveryMode) {
         if (mode == DiscoveryMode.ForYou && !canPersonalize()) return
         if (mode == discoveryMode) return
-        discoveryMode = mode
+        selectedDiscoveryMode = mode
         homeUsesPublicContinuation = false
         prefs.edit().putString(KEY_HOME_MODE, mode.storageKey).apply()
         home.reset()
