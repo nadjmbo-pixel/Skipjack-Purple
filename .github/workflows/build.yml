@@ -27,19 +27,20 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --console=plain 2>&1 | tee /tmp/unit-tests.log
 
+      - name: Assemble debug APK
+        run: ./gradlew assembleDebug --console=plain 2>&1 | tee /tmp/assemble-debug.log
+
       - name: Upload failure diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: unit-test-diagnostics
+          name: build-diagnostics
           path: |
             /tmp/unit-tests.log
+            /tmp/assemble-debug.log
             app/build/test-results/testDebugUnitTest/
             app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
-
-      - name: Assemble debug APK
-        run: ./gradlew assembleDebug --console=plain
 
       - uses: actions/upload-artifact@v4
         with:
