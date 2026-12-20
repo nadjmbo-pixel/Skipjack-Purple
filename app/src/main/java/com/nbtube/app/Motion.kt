@@ -43,10 +43,12 @@ object Motion {
     const val PageEnterMs = 220
     const val PageRiseMs = 280
     const val PageExitMs = 90
-    /** Tap-initiated open: slow start so the eye sees where the video grows from. */
-    const val MorphMs = 480
+    /** NBTUBE Dock selection tile: a short, single-element glide between destinations. */
+    const val DockTravelMs = 220
+    /** Tap-initiated open: eased so the eye sees the mini-player grow into the stage. */
+    const val MorphMs = 420
     /** Tap/back-initiated collapse. Gesture releases use PlayerMorph's spring instead. */
-    const val CollapseMs = 380
+    const val CollapseMs = 320
     /** Overlay controls hide after this long without a touch while playing. */
     const val ControlsHideMs = 2_000L
 }

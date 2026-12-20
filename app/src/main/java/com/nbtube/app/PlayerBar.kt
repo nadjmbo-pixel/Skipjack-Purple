@@ -175,6 +175,10 @@ internal fun Density.playerBarScrubLift(bar: PlayerBarState, gate: Float): Float
 internal fun Density.playerBarElevation(bar: PlayerBarState, gate: Float): Float =
     lerpF(RestElevation.toPx(), ScrubElevation.toPx(), bar.amounts(gate).s.coerceIn(0f, 1f))
 
+/** NBTUBE dock and player bar corner radii (see NavBar.kt / PlayerMorph). */
+private val DockCorner = 24.dp
+private val PlayerBarCorner = 28.dp
+
 /** Swiping up while scrubbing: Cancel (over the preview frame) fades in once the finger is CancelFrom above
  *  the track, arms only when the finger reaches it, and disarms once it's back CancelSlack below it. */
 private val CancelFrom = 24.dp
@@ -413,14 +417,23 @@ internal fun Density.playerBarSize(bar: PlayerBarState, player: PlayerState, res
 internal fun Density.playerBarBelow(bar: PlayerBarState, gate: Float): Float = bar.cardBelow().toPx() * bar.amounts(gate).t.coerceAtLeast(0f)
 
 /**
- * The bar's outline at [size]: a capsule at rest; the card, panels and the track get softer
- * square corners.
+ * The bar's outline at [size]: the dock's rounded slab (radius [DockCorner]) at rest,
+ * easing into the player bar's [PlayerBarCorner] radius along [progress]. Opening the card,
+ * a panel or the ticker blends the corners toward [OpenCorner] / [TickerCorner].
  */
-internal fun Density.playerBarShape(bar: PlayerBarState, size: Size, gate: Float): Shape {
+internal fun Density.playerBarShape(bar: PlayerBarState, size: Size, gate: Float, progress: Float = 1f): Shape {
     val a = bar.amounts(gate)
-    val r0 = if (a.t + a.p + a.s + a.k <= 0f) size.height / 2f else PlayerBarHeight.toPx() / 2f
     val open = OpenCorner.toPx()
     val k = a.t + a.p + a.s
+    if (k <= 0f && a.k <= 0f) {
+        val r = dockRestRadius(
+            DockCorner.toPx().coerceAtMost(size.height / 2f),
+            PlayerBarCorner.toPx().coerceAtMost(size.height / 2f),
+            progress,
+        )
+        return BarOutline(r, r, r)
+    }
+    val r0 = PlayerBarCorner.toPx().coerceAtMost(size.height / 2f)
     var topX = r0 + (open - r0) * k + (TickerCorner.toPx() - r0) * a.k
     var topY = topX
     var bottom = r0 + (open - r0) * k

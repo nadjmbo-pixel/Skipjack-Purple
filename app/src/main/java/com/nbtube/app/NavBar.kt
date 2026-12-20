@@ -1,8 +1,6 @@
 package com.nbtube.app
 
 import android.view.HapticFeedbackConstants
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -10,10 +8,6 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -64,14 +58,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
@@ -84,10 +73,16 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -97,15 +92,20 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-// Castii's floating stack: a nav pill capped at 328 dp, the mini-player 8 dp above it.
-// 62 dp (the author, 2026-10-05): between Castii's 56 and Ledgii's 78. Tabs keep 50 dp targets.
-internal val NavHeight = 62.dp
-internal val NavWidth = 328.dp
-// 0.5.50: five tabs (Shorts); the active pill keeps about the width it had among four, so
-// "Subscriptions" still fits. With Shorts turned off ([ShortsSetting]) it's four tabs again.
-private fun selectedTabWeight(tabs: Int) = if (tabs > 4) 3.5f else 2.2f
-/** Room kept on each side of the selected tab's icon + label before it switches to the short label. */
-private val TabLabelMargin = 8.dp
+// NBTUBE Dock: a quiet charcoal slab capped at 360 dp (the mini-player floats 8 dp above it).
+// 64 dp leaves 52 dp-tall destinations with comfortable 48 dp+ touch targets in every direction.
+internal val NavHeight = 64.dp
+internal val NavWidth = 360.dp
+/** The dock's own outline: a rounded slab, not a capsule. It morphs toward the player bar's radius. */
+private val DockGap = 4.dp
+private val DockTileInsetX = 2.dp
+private val DockTileInsetY = 2.dp
+private val DockTileCorner = 16.dp
+private val DockRailMarkWidth = 3.dp
+private val DockRailMarkHeight = 18.dp
+private val DockRestElevation = 4.dp
+private val DockLabelSize = 10.5.sp
+private val DockLabelLeading = 13.sp
 // The open player's bar is compact (the author, 2026-10-19: play pill ~60% of its first 161 dp,
 // the ±10 buttons tight beside it): it narrows from the tab bar's width as the player opens.
 // 0.5.32 (the author, 2026-10-25: mockup A "Lift" in docs/design/player-bar-reach.html): a size up
@@ -119,7 +119,6 @@ internal val SeekSlotWidth = 51.dp
 internal val BarPadding = 6.dp
 /** The open player's own inset (the tabs keep [BarPadding]). */
 internal val PlayerBarPadding = 5.dp
-private val BarGap = 4.dp
 internal val PlayerBarGap = 5.dp
 internal val CompactBarWidth = PlayerBarPadding * 2 + SideSlotWidth * 2 + SeekSlotWidth * 2 + PlaySlotWidth + PlayerBarGap * 4
 // 0.5.37 (the author): 10% taller (row 67) and, under it, the progress hairline's 8 dp (mockup A "Inside" in
@@ -136,14 +135,17 @@ internal val PlayerBarRaise = PlayerBarLift + PlayerBarHeight - NavHeight
 private val PlayerIconSize = 26.dp
 
 // Where each part of the bar's morph happens along PlayerMorph.progress (tuning dials).
-private const val TabExitStagger = 0.04f
-private const val TabExitSpan = 0.25f
+// The whole tab row settles out as one group (rather than five separate exits), the single
+// sky-blue selection tile glides into the Play slot, then the controls arrive in three
+// staggered groups: play, ±10, then the side keys.
+private const val TabsExitStart = 0.02f
+private const val TabsExitEnd = 0.28f
 private const val PillTravelStart = 0.06f
-private const val PillTravelEnd = 0.7f
-private const val PlayEnterStart = 0.28f
-private const val SeekEnterStart = 0.34f
-private const val KeyEnterStart = 0.4f
-private const val ControlEnterSpan = 0.45f
+private const val PillTravelEnd = 0.66f
+private const val PlayEnterStart = 0.22f
+private const val SeekEnterStart = 0.28f
+private const val KeyEnterStart = 0.36f
+private const val ControlEnterSpan = 0.4f
 private const val NarrowStart = 0.1f
 private const val NarrowEnd = 0.75f
 private const val GrowStart = 0.2f
@@ -156,28 +158,37 @@ private const val LiftOvershoot = 1.1f
 private const val BarBurstWindowMs = 700L
 
 /**
- * Castii's floating nav pill, which is also the open player's own bar (the author, 2026-10-19:
- * mockup A in docs/design/player-bar.html, without its next button and time label).
+ * The active destination's label: full when it fits the equal-width slot, otherwise the
+ * localized short form (e.g. "Subs"). Keeps every dock label legible across font scales.
+ */
+internal fun dockLabel(full: String, short: String?, fullWidthPx: Float, maxWidthPx: Float): String =
+    if (short.isNullOrBlank() || maxWidthPx <= 0f || fullWidthPx <= maxWidthPx) full else short
+
+/** Rest outline radius shared with PlayerBar's morph: dock slab (p=0) to player bar (p=1). */
+internal fun dockRestRadius(dockPx: Float, playerPx: Float, morph: Float): Float =
+    lerpF(dockPx, playerPx, morph.coerceIn(0f, 1f))
+
+/**
+ * The NBTUBE Dock, which is also the open player's own bar.
  *
- * Tabs: tonal surfaceVariant with a wide, very soft shadow; the active tab grows (weight
- * 2.2) and reveals its label on a primary-tinted pill lit by a small tube at its top — the
- * tubelight bar — and that pill slides to the tab picked instead of fading in place. No ripple,
- * no outline.
+ * At rest: a quiet charcoal slab (surfaceContainerHigh, soft 4 dp shadow, 24 dp corners) holding
+ * five equal-width destinations. Each destination shows its icon and a legible label; one
+ * sky-blue tonal tile with a slim rail mark glides to the selected destination instead of
+ * each tab animating on its own. No ripple, no outline, no tube-light gradient.
  *
- * Player: as the player opens, the same capsule narrows into a compact −10 · play · +10. Everything
- * follows [PlayerMorph.progress] (read only in layer/draw lambdas), so a swipe down scrubs
- * it back into tabs under the finger: the tabs drop out left to right, the selected tab's
- * pill glides (with a little stretch) into the middle slot and becomes Play, and the
- * buttons spring up from below, play first. The play pill then fills with how much of the
- * video has played: a pale primary track, a full-primary fill, the glyph two-toned across
- * the edge. [controlsActive] hands the touches from the tabs to the player buttons.
+ * Player: as the player opens, the whole dock settles out as one group, its shape morphs
+ * toward the player bar, the selected tile travels into the Play slot (turning into the play
+ * fill), and the controls arrive in three staggered groups: play, ±10, then the side keys.
+ * Everything follows [PlayerMorph.progress] (read only in layout/draw/layer lambdas), so a
+ * swipe down scrubs it back into the dock under the finger. [controlsActive] hands the
+ * touches from the destinations to the player buttons.
  *
- * 0.5.34: the bar holds every playback control (PlayerBar.kt): a ⋮ key, the tools card, the
- * quality list and the scrub track. Its size and outline follow [bar]'s values per frame on
- * top of the morph, so the capsule is one shape that grows into each of them.
+ * The bar holds every playback control (PlayerBar.kt): audio only, ±10, play, the ⋮ key, the
+ * tools card, the quality list and the scrub track. Its size and outline follow [bar]'s
+ * values per frame on top of the morph.
  *
- * 0.5.50: on the Shorts tab the tabs drop out and the bar's tone fades along [shorts] (0..1)
- * while the glass bar (Shorts.kt) splits out of the same spot; [tabsEnabled] is off meanwhile.
+ * On Shorts the destinations drop out and the dock base fades along [shorts] (0..1) while the
+ * glass bar (Shorts.kt) splits out of the same spot; [tabsEnabled] is off meanwhile.
  */
 @Composable
 internal fun NavPill(
@@ -250,19 +261,20 @@ internal fun NavPill(
     val shown = remember(ShortsSetting.enabled, GuestMode.active) {
         Tab.entries.filter { (it != Tab.Shorts || ShortsSetting.enabled) && (it != Tab.Subscriptions || !GuestMode.active) }
     }
-    val pillAt = remember(ShortsSetting.enabled) { Animatable(shown.indexOf(selected).coerceAtLeast(0).toFloat()) }
+    val markerAt = remember(ShortsSetting.enabled) { Animatable(shown.indexOf(selected).coerceAtLeast(0).toFloat()) }
     LaunchedEffect(selected, shown) {
         val to = shown.indexOf(selected).coerceAtLeast(0).toFloat()
-        if (reduced) pillAt.snapTo(to) else pillAt.animateTo(to, spring(dampingRatio = 1f, stiffness = 600f))
+        if (reduced) markerAt.snapTo(to)
+        else markerAt.animateTo(to, tween(Motion.DockTravelMs, easing = Motion.Emphasized))
     }
 
     Box(modifier.widthIn(max = NavWidth).height(NavHeight).fillMaxWidth().onPlaced { anchors.outer = it }) {
         Box(
             modifier = Modifier
                 // Narrows to the compact player bar around its centre and grows upward to the
-                // player bar's height (layout only, per frame); the slot itself keeps the tab
-                // bar's size, so nothing around it moves. Open, it grows on into the tools card, the
-                // quality list or the scrub track (PlayerBar.kt), still bottom-centred.
+                // player bar's height (layout only); the slot itself keeps the dock's size, so
+                // nothing around it moves. Open, it grows on into the tools card, quality list or
+                // scrub track (PlayerBar.kt), still bottom-centred.
                 .layout { measurable, constraints ->
                     val full = constraints.maxWidth
                     val compact = CompactBarWidth.toPx().coerceAtMost(maxBarWidth)
@@ -280,26 +292,30 @@ internal fun NavPill(
                     val below = playerBarBelow(bar, barGate(p)).roundToInt()
                     layout(full, constraints.maxHeight) { placeable.place((full - w) / 2, constraints.maxHeight - h + below) }
                 }
-                // Lifts off the tab bar's spot toward the thumb (a layer move, so touches follow
+                // Lifts off the dock's spot toward the thumb (a layer move, so touches follow
                 // it); the outline is redrawn every frame, so the shadow and clip follow the shape.
-                // A real, if soft, shadow in every state (the author: the bar was white on white): full
-                // black here, as Android already scales elevation shadows right down.
                 .graphicsLayer {
                     val p = progress()
                     // Scrubbing lifts it further, clear of the thumb, on a deeper shadow (PlayerBar.kt).
                     translationY = -PlayerBarLift.toPx() * backOut(ramp(p, LiftStart, LiftEnd), LiftOvershoot) -
                         playerBarScrubLift(bar, barGate(p))
-                    shape = playerBarShape(bar, size, barGate(p))
+                    shape = playerBarShape(bar, size, barGate(p), progress = p)
                     clip = true
                     // The caller's fade goes here, on the layer that holds the outline and shadow: alpha on
-                    // an outer layer draws offscreen cropped to the tab bar's slot, which cut off the part of
+                    // an outer layer draws offscreen cropped to the dock's slot, which cut off the part of
                     // the player's bar above it while it stepped back up after the comments (6641.mp4).
                     alpha = fade()
-                    shadowElevation = playerBarElevation(bar, barGate(p)) * (1f - shortsBarFade(shorts()))
+                    // A quiet dock shadow at rest; the player bar's own shadow arrives with the lift.
+                    shadowElevation = lerpF(DockRestElevation.toPx(), playerBarElevation(bar, barGate(p)), ramp(p, LiftStart, LiftEnd)) *
+                        (1f - shortsBarFade(shorts()))
                     ambientShadowColor = Color.Black
                     spotShadowColor = Color.Black
                 }
-                .drawBehind { drawRect(c.surfaceVariant, alpha = 1f - shortsBarFade(shorts())) }
+                .drawBehind {
+                    val p = progress()
+                    val base = lerp(c.surfaceContainerHigh, c.surfaceVariant, ramp(p, 0.18f, 0.72f))
+                    drawRect(base, alpha = 1f - shortsBarFade(shorts()))
+                }
                 .playerBarGestures(bar, player, enabled = controlsActive, view = view, gate = gate, onPick = onPick),
         ) {
           CompositionLocalProvider(LocalContentColor provides c.onSurfaceVariant) {
@@ -314,8 +330,8 @@ internal fun NavPill(
                         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
                     }
                     .onPlaced { anchors.bar = it }
-                    // Tabs at rest: the tubelight pill and its tube, sliding between tabs. Player
-                    // open: the same slot becomes Play (see [BarAnchors.pillRect]).
+                    // Dock at rest: one sky-blue tonal tile and its rail mark gliding between
+                    // destinations. Player open: the same slot becomes Play (see [BarAnchors.pillRect]).
                     .drawBehind {
                         val p = progress()
                         if (p > 0f) {
@@ -324,47 +340,41 @@ internal fun NavPill(
                             // under it rather than showing around its thinner edges.
                             val playShown = 1f - ramp(bar.scrub.value, 0f, 0.3f)
                             if (playShown <= 0f) return@drawBehind
-                            // A plain filled button: the progress hairline under the row shows how far in (0.5.37).
+                            // A plain filled button: the progress hairline under the row shows how far in.
                             drawRoundRect(c.primary, rect.topLeft, rect.size, CornerRadius(rect.height / 2f), alpha = playShown)
                             return@drawBehind
                         }
-                        val lit = 1f - ramp(shorts(), 0f, 0.25f) // the Shorts glass takes the bar over
+                        if (shown.isEmpty()) return@drawBehind
+                        val lit = 1f - shortsBarFade(shorts()) // the Shorts glass takes the dock over
                         if (lit <= 0f) return@drawBehind
-                        val at = pillAt.value.coerceIn(0f, (shown.size - 1).toFloat())
+                        val at = markerAt.value.coerceIn(0f, (shown.size - 1).toFloat())
                         val i = at.toInt().coerceIn(0, shown.size - 1)
                         val j = (i + 1).coerceAtMost(shown.size - 1)
                         val from = anchors.rect(anchors.tabs[shown[i].ordinal]) ?: return@drawBehind
                         val to = anchors.rect(anchors.tabs[shown[j].ordinal]) ?: from
-                        val pill = lerpRect(from, to, at - i)
-                        drawRoundRect(c.primary.copy(alpha = 0.12f * lit), pill.topLeft, pill.size, CornerRadius(pill.height / 2f))
-                        // The tube at the top of the pill and the light it throws into it, kept
-                        // inside the pill so nothing is cropped at the bar's own outline.
-                        val tubeW = 26.dp.toPx()
-                        val tubeH = 3.dp.toPx()
-                        val cx = pill.center.x
-                        val top = pill.top + 4.dp.toPx()
-                        val r = 30.dp.toPx()
-                        val shape = Path().apply {
-                            addRoundRect(RoundRect(pill.left, pill.top, pill.right, pill.bottom, CornerRadius(pill.height / 2f)))
-                        }
-                        clipPath(shape) {
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(c.primary.copy(alpha = 0.34f * lit), c.primary.copy(alpha = 0f)),
-                                    center = Offset(cx, top + tubeH / 2f),
-                                    radius = r,
-                                ),
-                                topLeft = Offset(cx - r, top + tubeH / 2f - r),
-                                size = Size(r * 2, r * 2),
-                            )
-                        }
+                        val slot = lerpRect(from, to, at - i)
+                        val tile = Rect(
+                            slot.left + DockTileInsetX.toPx(),
+                            slot.top + DockTileInsetY.toPx(),
+                            slot.right - DockTileInsetX.toPx(),
+                            slot.bottom - DockTileInsetY.toPx(),
+                        )
+                        if (tile.width <= 0f || tile.height <= 0f) return@drawBehind
+                        val corner = DockTileCorner.toPx().coerceAtMost(tile.height / 2f)
+                        drawRoundRect(c.primary.copy(alpha = 0.11f * lit), tile.topLeft, tile.size, CornerRadius(corner))
+                        // A slim sky-blue rail mark on the tile's leading edge; it travels with the tile.
+                        val markW = DockRailMarkWidth.toPx()
+                        val markH = minOf(DockRailMarkHeight.toPx(), tile.height * 0.45f)
+                        val markX = if (layoutDirection == LayoutDirection.Rtl) tile.right - 3.dp.toPx() - markW else tile.left + 3.dp.toPx()
                         drawRoundRect(
                             c.primary.copy(alpha = lit),
-                            Offset(cx - tubeW / 2f, top), Size(tubeW, tubeH), CornerRadius(tubeH / 2f),
+                            Offset(markX, tile.center.y - markH / 2f),
+                            Size(markW, markH),
+                            CornerRadius(markW / 2f),
                         )
                     },
             ) {
-                // ── Tabs ── (kept at the full width, centred, while the bar narrows under them)
+                // ── Destinations ── (kept at the full width, centred, while the bar narrows under them)
                 Row(
                     Modifier
                         .fillMaxSize()
@@ -373,69 +383,87 @@ internal fun NavPill(
                             val tabs = measurable.measure(Constraints.fixed(full, constraints.maxHeight))
                             layout(constraints.maxWidth, constraints.maxHeight) { tabs.place((constraints.maxWidth - full) / 2, 0) }
                         }
+                        // The whole dock settles out as one group when the player opens.
+                        .graphicsLayer {
+                            val exit = ramp(progress(), TabsExitStart, TabsExitEnd)
+                            alpha = 1f - exit
+                            translationY = 8.dp.toPx() * exit
+                        }
                         .padding(BarPadding)
                         .onSizeChanged { tabsWidth = it.width },
-                    horizontalArrangement = Arrangement.spacedBy(BarGap),
+                    horizontalArrangement = Arrangement.spacedBy(DockGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // The selected tab's label in full when it fits its pill (at its settled width), else its
-                    // short form (GitHub #39 / #70: "Subscriptions" filled or clipped its pill, worse with big fonts).
-                    val labelStyle = LocalTextStyle.current.merge(TextStyle(fontWeight = FontWeight.Bold, fontSize = 14.sp))
-                    val selectedPillPx = run {
-                        val w = selectedTabWeight(shown.size)
-                        (tabsWidth - with(density) { BarGap.toPx() } * (shown.size - 1)) * w / (w + shown.size - 1)
-                    }
-                    fun labelFor(t: Tab): String {
-                        val full = t.label
-                        val short = t.shortLabelRes ?: return full
-                        if (tabsWidth <= 0) return full
-                        val text = labelMeasurer.measure(full, labelStyle, maxLines = 1, softWrap = false).size.width
-                        val room = selectedPillPx - with(density) { (22.dp + 8.dp + TabLabelMargin * 2).toPx() }
-                        return if (text <= room) full else str(short)
-                    }
+                    // Every destination keeps an icon and a label; the full label is used when it
+                    // fits the equal-width slot, else its localized short form (e.g. "Subs").
+                    val labelStyle = LocalTextStyle.current.merge(
+                        TextStyle(fontWeight = FontWeight.Bold, fontSize = DockLabelSize, lineHeight = DockLabelLeading),
+                    )
+                    val slotPx = if (shown.isEmpty()) 0f else
+                        (tabsWidth - with(density) { DockGap.toPx() } * (shown.size - 1)) / shown.size
+                    val labelRoom = slotPx - with(density) { 4.dp.toPx() }
                     shown.forEachIndexed { i, t ->
                         val active = t == selected
-                        val spec = if (reduced) snap<Float>() else tween(260, easing = Motion.Emphasized)
-                        val labelColor by animateColorAsState(
-                            if (active) c.primary else c.onSurfaceVariant,
-                            if (reduced) snap() else tween(220, easing = Motion.Emphasized), label = "tabContent",
-                        )
-                        val weight by animateFloatAsState(if (active) selectedTabWeight(shown.size) else 1f, spec, label = "tabWeight")
-                        val interaction = remember(t) { MutableInteractionSource() }
-                        Box(
-                            Modifier
-                                .weight(weight.coerceAtLeast(0.75f))
-                                .height(50.dp)
-                                .onPlaced { anchors.tabs[t.ordinal] = it }
-                                .graphicsLayer {
-                                    val k = ramp(progress(), i * TabExitStagger, TabExitSpan + i * TabExitStagger)
-                                    // Into Shorts: Home fades where ‹ appears, the rest drop out left to right.
-                                    val sp = shorts()
-                                    val d = shortsTabDrop(sp, i)
-                                    alpha = (1f - k) * (if (i == 0) 1f - shortsHomeFade(sp) else 1f - d)
-                                    translationY = 14.dp.toPx() * k + 16.dp.toPx() * d
-                                    scaleX = (1f - 0.4f * k) * (1f - 0.15f * d)
-                                    scaleY = scaleX
-                                }
-                                // While the player owns the bar there's no click handler at all,
-                                // so touches reach the player buttons above.
-                                .then(
-                                    if (controlsActive || !tabsEnabled) Modifier else Modifier.clickable(interactionSource = interaction, indication = null) {
-                                        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                                        onSelect(t)
-                                    },
-                                ),
-                        ) {
-                            CompositionLocalProvider(LocalContentColor provides labelColor) {
-                                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(if (active) t.selectedIcon else t.icon, contentDescription = t.label, modifier = Modifier.size(22.dp))
-                                    AnimatedVisibility(
-                                        visible = active,
-                                        enter = if (reduced) fadeIn(snap()) else fadeIn(tween(160, easing = Motion.Emphasized)) + expandHorizontally(tween(200, easing = Motion.Emphasized)),
-                                        exit = if (reduced) fadeOut(snap()) else fadeOut(tween(90)) + shrinkHorizontally(tween(160, easing = Motion.Emphasized)),
-                                    ) {
-                                        Text(labelFor(t), modifier = Modifier.padding(start = 8.dp), fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, softWrap = false)
+                        val ink = if (active) c.primary else c.onSurfaceVariant
+                        // Measure the full label at the heavier active weight so the decision is stable.
+                        val fullPx = if (tabsWidth <= 0) 0f else
+                            labelMeasurer.measure(t.label, labelStyle, maxLines = 1, softWrap = false).size.width
+                        val label = dockLabel(t.label, t.shortLabelRes?.let { str(it) }, fullPx, labelRoom)
+                        CompositionLocalProvider(LocalContentColor provides ink) {
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .onPlaced { anchors.tabs[t.ordinal] = it }
+                                    // Into Shorts: Home fades where ‹ appears, the rest drop out in order.
+                                    .graphicsLayer {
+                                        val sp = shorts()
+                                        val d = shortsTabDrop(sp, i)
+                                        alpha = if (i == 0) 1f - shortsHomeFade(sp) else 1f - d
+                                        translationY = 16.dp.toPx() * d
+                                        scaleX = 1f - 0.15f * d
+                                        scaleY = scaleX
                                     }
+                                    // While the player owns the bar there's no click handler at all,
+                                    // so touches reach the player buttons above. Press feedback is
+                                    // scale + spring, with a focus tone for D-pad/keyboard users.
+                                    .then(
+                                        if (controlsActive || !tabsEnabled) Modifier
+                                        else Modifier
+                                            .pressable(pressedScale = 0.9f, focusedScale = 1.04f, focusCorner = DockTileCorner) {
+                                                view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                                onSelect(t)
+                                            }
+                                            .semantics {
+                                                role = Role.Tab
+                                                selected = active
+                                                contentDescription = t.label
+                                            },
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(
+                                    Modifier.fillMaxSize(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Icon(
+                                        if (active) t.selectedIcon else t.icon,
+                                        contentDescription = null,
+                                        tint = ink,
+                                        modifier = Modifier.size(21.dp),
+                                    )
+                                    Spacer(Modifier.height(1.dp))
+                                    Text(
+                                        label,
+                                        style = labelStyle.copy(fontWeight = if (active) FontWeight.Bold else FontWeight.Medium),
+                                        color = if (active) c.onSurface else c.onSurfaceVariant,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 1.dp),
+                                    )
                                 }
                             }
                         }
