@@ -427,7 +427,12 @@ private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont 
  * translation starts with the lines about to be said.
  */
 @Stable
-class CaptionsState(private val scope: CoroutineScope, private val positionMs: () -> Long) {
+class CaptionsState(
+    private val scope: CoroutineScope,
+    private val positionMs: () -> Long,
+    /** Called with the original (untranslated) lines once loaded: SceneIndex stores them locally. */
+    private val onOriginalCues: (videoId: String, track: CaptionTrack, cues: List<CaptionCue>) -> Unit = { _, _, _ -> },
+) {
     /** The video these tracks are for (fresh links are asked for by id). */
     private var videoId: String? = null
     /** Fresh links were already asked for this video (CaptionRescue): never twice. */
@@ -557,6 +562,8 @@ class CaptionsState(private val scope: CoroutineScope, private val positionMs: (
                     CaptionFiles.load(fresh)
                 }
                 loaded = true
+                // Index the lines as spoken once per video; translations stay out of the local index.
+                videoId?.let { id -> runCatching { onOriginalCues(id, now.track, source) } }
                 val target = now.translateTo
                 if (target == null) {
                     cues = source

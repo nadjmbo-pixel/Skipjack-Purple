@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NBTUBE Scene Search (P0): local caption/transcript search on this phone. -->
+    <string name="scene_search_title">Scene Search</string>
+    <string name="scene_search_action">Search captions on this phone</string>
+    <string name="scene_search_hint">Search spoken words and captions</string>
+    <string name="scene_search_privacy">Searches captions saved on this phone. Works offline.</string>
+    <string name="scene_search_section">From transcripts</string>
+    <string name="scene_search_see_all">See all</string>
+    <string name="scene_search_result_source">Transcript</string>
+    <string name="scene_search_empty_title">No matching moments</string>
+    <string name="scene_search_empty_body">Nothing in your saved captions matches “%1$s”.</string>
+    <string name="scene_search_empty_index_body">No captions are saved yet. Turn on captions while watching a video to add its lines here.</string>
+    <string name="scene_search_indexing">Saving captions… %1$d</string>
+    <string name="scene_search_indexed">%1$d videos · %2$d lines saved on this phone</string>
+    <string name="scene_search_indexed_title">Saved captions</string>
+    <string name="scene_search_lines">%1$d lines</string>
+    <string name="scene_search_delete">Remove %1$s from saved captions</string>
+    <string name="scene_search_clear">Clear saved captions</string>
+    <string name="scene_search_error_title">Couldn\'t search saved captions</string>
+    <string name="scene_search_guest">Scene Search is off in Guest Mode.</string>
+</resources>

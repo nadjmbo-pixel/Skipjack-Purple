@@ -239,7 +239,11 @@ class PlayerState(private val scope: CoroutineScope) {
     }
 
     /** The open video's captions (Captions.kt). */
-    val captions = CaptionsState(scope) { controller?.currentPosition ?: positionMs }
+    val captions = CaptionsState(scope, { controller?.currentPosition ?: positionMs }) { videoId, track, cues ->
+        // Scene Search indexes what the player legitimately loaded, tagged with the open video's card.
+        val item = details?.item?.takeIf { it.id == videoId } ?: current?.takeIf { it.id == videoId }
+        if (item != null) SceneIndex.indexCaptions(item, track, cues)
+    }
 
     // ── Signed-in account state for the open video (full sync) ──
     /** Like/subscribe state from the account; null while loading or signed out. */

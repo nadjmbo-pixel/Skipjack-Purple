@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.NorthWest
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CircularProgressIndicator
@@ -133,6 +134,12 @@ class SearchState(private val scope: CoroutineScope, private val channels: () ->
         private set
     private var job: Job? = null
     private var typingJob: Job? = null
+    /** Local transcript matches for [submitted] (Scene Search, P0), shown apart from YouTube titles. */
+    var sceneHits by mutableStateOf<List<SceneSearchResult>>(emptyList())
+        private set
+    var sceneLoading by mutableStateOf(false)
+        private set
+    private var sceneJob: Job? = null
 
     /** A subscribed channel whose name starts with what's typed: shown at once (no request). */
     fun localChannel(): ChannelRef? {
@@ -172,7 +179,34 @@ class SearchState(private val scope: CoroutineScope, private val channels: () ->
         typingJob?.cancel()
         SearchHistory.add(q)
         submitted = q
+        sceneHits = emptyList()
         load()
+        searchScenes()
+    }
+
+    /** Runs the local SQLite/FTS Scene Search for [submitted]; never touches the network. */
+    fun searchScenes() {
+        val q = submitted.trim()
+        sceneJob?.cancel()
+        if (q.isEmpty()) {
+            sceneHits = emptyList()
+            sceneLoading = false
+            return
+        }
+        sceneLoading = true
+        sceneJob = scope.launch {
+            val found = try {
+                SceneIndex.search(q, 24)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
+            if (submitted == q) {
+                sceneHits = found
+                sceneLoading = false
+            }
+        }
     }
 
     fun pickType(type: SearchType) { if (filters.type != type) { filters = filters.copy(type = type); load() } }
@@ -244,12 +278,15 @@ fun SearchScreen(
     var focused by remember { mutableStateOf(false) }
     var showFilters by remember { mutableStateOf(false) }
     var showLocal by remember { mutableStateOf(false) }
+    var showScene by remember { mutableStateOf(false) }
     val tv = LocalWindowLayout.current.tv
     val firstResult = remember { FocusRequester() }
     LaunchedEffect(state.generation) { if (tv && state.generation > 0 && state.hits.isNotEmpty()) firstResult.focusWhenReady() }
     // The keyboard closed by Back or its own button drops the field's focus, so the results come back.
     val imeVisible = WindowInsets.isImeVisible
     LaunchedEffect(imeVisible) { if (!imeVisible && focused) focus.clearFocus() }
+    // A finished local index write (new captions saved or deleted) refreshes the current query's scene matches.
+    LaunchedEffect(SceneIndex.generation, state.submitted) { if (state.submitted.isNotBlank()) state.searchScenes() }
     val history = SearchHistory.matching(state.query)
     val typing = focused || state.submitted.isEmpty()
     val showSuggestions = typing && (history.isNotEmpty() || state.query.isNotBlank())
@@ -258,6 +295,11 @@ fun SearchScreen(
         header = {
             Column {
                 ScreenHeader(title = stringResource(R.string.ui_search_title)) {
+                    if (!GuestMode.active) Box(
+                        Modifier.size(44.dp).pressable { showScene = true }, contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.Subtitles, stringResource(R.string.scene_search_action), tint = c.onSurface, modifier = Modifier.size(21.dp))
+                    }
                     if (!GuestMode.active) Box(
                         Modifier.size(44.dp).pressable { showLocal = true }, contentAlignment = Alignment.Center,
                     ) {
@@ -292,11 +334,16 @@ fun SearchScreen(
                 state.submitted.isEmpty() -> Box(Modifier.padding(top = top)) {
                     EmptyState(Icons.Rounded.TravelExplore, stringResource(R.string.ui_search_intro_title), stringResource(R.string.ui_search_intro_body))
                 }
-                else -> Results(state, contentPadding.withTop(top), scrollToTop, onOpen, onOpenPlaylist, firstResult, onFilters = { showFilters = true })
+                else -> Results(state, contentPadding.withTop(top), scrollToTop, onOpen, onOpenAt, onOpenPlaylist, firstResult, onFilters = { showFilters = true }, onSceneSearch = { showScene = true })
             }
         }
     }
     if (showFilters) SearchFiltersSheet(state.filters, onApply = { state.applyFilters(it); showFilters = false }, onDismiss = { showFilters = false })
+    if (showScene) SceneSearchSheet(
+        initialQuery = state.submitted.ifBlank { state.query }.trim(),
+        onOpenAt = { v, ms -> showScene = false; dismissKeyboard(); onOpenAt(v, ms) },
+        onDismiss = { showScene = false },
+    )
     if (showLocal) LocalSearchSheet(
         channels,
         onOpen = { showLocal = false; onOpen(it) },
@@ -494,9 +541,11 @@ private fun Results(
     contentPadding: PaddingValues,
     scrollToTop: Int,
     onOpen: (VideoItem) -> Unit,
+    onOpenAt: (VideoItem, Long) -> Unit,
     onOpenPlaylist: (PlaylistRef) -> Unit,
     firstResult: FocusRequester,
     onFilters: () -> Unit,
+    onSceneSearch: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
     val columns = gridColumns()
@@ -507,10 +556,41 @@ private fun Results(
     LaunchedEffect(nearEnd, state.hits.size) { if (nearEnd && state.hits.isNotEmpty()) state.loadMore() }
     // Not remembered: cheap, and it must follow Dismissed (a card hidden with "Not interested").
     val rows = rowsOf(state.hits, columns)
+    val sceneHits = state.sceneHits
     val openChannel = LocalChannelOpener.current
     LazyColumn(state = list, contentPadding = contentPadding) {
         item(key = "types") { TypeChips(state, onFilters) }
         if (state.filters.refinements > 0) item(key = "active") { ActiveFilters(state) }
+        // Local transcript matches are labelled and timestamped, clearly apart from title/channel results.
+        if (sceneHits.isNotEmpty()) {
+            item(key = "scene-header") {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SectionTitle(stringResource(R.string.scene_search_section), Modifier.weight(1f))
+                    Row(
+                        Modifier.pressable(pressedScale = 0.96f, onClick = onSceneSearch).padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.scene_search_see_all),
+                            color = c.primary,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.sp,
+                        )
+                        Icon(Icons.Rounded.ChevronRight, null, tint = c.primary, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+            sceneHits.take(3).forEachIndexed { i, result ->
+                item(key = "scene-$i") {
+                    SceneMatchRow(result, Modifier.padding(horizontal = 12.dp)) {
+                        onOpenAt(result.video.toVideoItem(), result.openAtMs)
+                    }
+                }
+            }
+        }
         if (rows.isEmpty() && !state.loading) item(key = "none") {
             EmptyState(
                 icon = Icons.Rounded.SearchOff,
