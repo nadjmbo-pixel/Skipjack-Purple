@@ -33,6 +33,18 @@ jobs:
         if: failure()
         run: |
           python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for f in glob.glob("app/build/test-results/testDebugUnitTest/*.xml"):
+              try:
+                  root = ET.parse(f).getroot()
+              except Exception:
+                  continue
+              for case in root.iter("testcase"):
+                  for fail in case.findall("failure"):
+                      msg = (fail.attrib.get("message") or fail.text or "")[:800].replace("%", "%25").replace("\n", " ")
+                      print("::error::" + case.attrib.get("name", "?") + ": " + msg)
+          PY
+          python3 - <<'PY'
           import os
           keys = ("FAILED", "e: file", "error:", "Error:", "What went wrong", "Execution failed", "Caused by", "AssertionError", "Unresolved", "Expecting", "Could not", "AAPT", "Android resource")
           shown = 0
