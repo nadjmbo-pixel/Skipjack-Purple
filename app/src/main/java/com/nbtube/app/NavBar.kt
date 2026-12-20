@@ -14,6 +14,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -407,7 +408,7 @@ internal fun NavPill(
                         val ink = if (active) c.primary else c.onSurfaceVariant
                         // Measure the full label at the heavier active weight so the decision is stable.
                         val fullPx = if (tabsWidth <= 0) 0f else
-                            labelMeasurer.measure(t.label, labelStyle, maxLines = 1, softWrap = false).size.width
+                            labelMeasurer.measure(t.label, labelStyle, maxLines = 1, softWrap = false).size.width.toFloat()
                         val label = dockLabel(t.label, t.shortLabelRes?.let { str(it) }, fullPx, labelRoom)
                         CompositionLocalProvider(LocalContentColor provides ink) {
                             Box(
@@ -436,7 +437,7 @@ internal fun NavPill(
                                             }
                                             .semantics {
                                                 role = Role.Tab
-                                                selected = active
+                                                this.selected = active
                                                 contentDescription = t.label
                                             },
                                     ),
