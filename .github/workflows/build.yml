@@ -25,7 +25,18 @@ jobs:
         run: ./scripts/check-strings.sh
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --console=plain
+        run: ./gradlew testDebugUnitTest --console=plain 2>&1 | tee /tmp/unit-tests.log
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-diagnostics
+          path: |
+            /tmp/unit-tests.log
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
 
       - name: Assemble debug APK
         run: ./gradlew assembleDebug --console=plain
