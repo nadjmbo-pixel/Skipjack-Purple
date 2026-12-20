@@ -552,6 +552,8 @@ fun LibraryScreen(
     var showWrapped by remember { mutableStateOf(false) }
     var showMemory by remember { mutableStateOf(false) }
     var showTrails by remember { mutableStateOf(false) }
+    var trailStartId by remember { mutableStateOf<String?>(null) }
+    var showVault by remember { mutableStateOf(false) }
     val wrappedYear = Wrapped.recapYear()
     val localPlaylists = if (GuestMode.active) emptyList()
         else LocalPlaylists.refs().filter { !signedIn || LocalPlaylists.remoteId(it.id) == null }
@@ -584,7 +586,8 @@ fun LibraryScreen(
                 item(key = "wrapped") { WrappedBanner(wrappedYear, { showWrapped = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
             }
             if (!GuestMode.active) {
-                item(key = "trails") { TrailsTile({ showTrails = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
+                item(key = "vault") { VaultTile({ showVault = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
+                item(key = "trails") { TrailsTile({ trailStartId = null; showTrails = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
                 item(key = "memory") { MemoryTile({ showMemory = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
             }
             if (!signedIn) {
@@ -667,7 +670,15 @@ fun LibraryScreen(
     )
     if (showTrails) TrailsSheet(
         onOpen = { v -> showTrails = false; onOpen(v) },
-        onDismiss = { showTrails = false },
+        onDismiss = { showTrails = false; trailStartId = null },
+        startTrailId = trailStartId,
+    )
+    if (showVault) VaultSheet(
+        onOpen = { v -> showVault = false; onOpen(v) },
+        onOpenAt = { v, ms -> showVault = false; onOpenAt(v, ms) },
+        onOpenPlaylist = { pl -> showVault = false; onOpenPlaylist(pl) },
+        onOpenTrail = { id -> showVault = false; trailStartId = id; showTrails = true },
+        onDismiss = { showVault = false },
     )
 }
 

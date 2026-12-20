@@ -105,7 +105,7 @@ fun TrailsTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun trailLevelLabel(level: TrailLevel): String = stringResource(
+internal fun trailLevelLabel(level: TrailLevel): String = stringResource(
     when (level) {
         TrailLevel.Beginner -> R.string.trail_beginner
         TrailLevel.Intermediate -> R.string.trail_intermediate
@@ -125,11 +125,14 @@ private data class StepEdit(val trailId: String, val videoId: String, val why: B
 fun TrailsSheet(
     onOpen: (VideoItem) -> Unit,
     onDismiss: () -> Unit,
+    startTrailId: String? = null,
 ) {
     val c = MaterialTheme.colorScheme
     val context = LocalContext.current
     val trails = FocusTrails.trails
-    var selectedId by remember { mutableStateOf<String?>(null) }
+    var selectedId by remember(startTrailId) {
+        mutableStateOf(startTrailId?.takeIf { id -> trails.any { it.id == id } })
+    }
     var creating by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<StepEdit?>(null) }
     val selected = trails.firstOrNull { it.id == selectedId }

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NBTUBE Knowledge Vault (P2): local-only search, export and deletion across notes, trails, playlists and history. -->
+    <string name="vault_title">Knowledge Vault</string>
+    <string name="vault_tile_subtitle">Notes, moments and trails on this phone</string>
+    <string name="vault_subtitle">Private on this phone · nothing is uploaded</string>
+    <string name="vault_search_hint">Search notes, trails, videos</string>
+    <string name="vault_count">%1$d moments · %2$d trails</string>
+    <string name="vault_export">Export vault</string>
+    <string name="vault_export_subject">NBTUBE Knowledge Vault</string>
+    <string name="vault_clear">Delete moments &amp; trails</string>
+    <string name="vault_clear_title">Delete local knowledge?</string>
+    <string name="vault_clear_body">This permanently removes %1$d saved moments and %2$d Focus Trails from this phone. Watch history, downloads and playlists stay.</string>
+    <string name="vault_clear_confirm">Delete</string>
+    <string name="vault_empty_title">Your vault is empty</string>
+    <string name="vault_empty_body">Save a moment while watching or build a Focus Trail, then search your notes and trails here.</string>
+    <string name="vault_no_results">No matches in your vault</string>
+    <string name="vault_section_moments">Saved moments</string>
+    <string name="vault_section_trails">Focus Trails</string>
+    <string name="vault_section_playlists">Local playlists</string>
+    <string name="vault_playlist_subtitle">%1$d videos</string>
+    <string name="vault_trail_snippet">%1$d of %2$d done</string>
+    <string name="vault_delete_moment">Delete moment</string>
+    <string name="vault_delete_trail">Delete trail</string>
+    <string name="vault_remove_step">Remove step from trail</string>
+    <string name="vault_source_history">From history</string>
+    <string name="vault_source_download">Downloaded</string>
+    <string name="vault_source_playlist">Playlist · %1$s</string>
+</resources>
