@@ -3,7 +3,7 @@
 > **This is the single authoritative product, design, feature, and performance brief.**
 > Read this file before every planning or implementation session.
 > Replaces the obsolete `OPENCODE_REFERENCE.md`. Do not use the deleted document as guidance.
-> Repository: https://github.com/nadjmbo-pixel/Skipjack-Purple
+> Repository: https://github.com/nadjmbo-pixel/nbtube
 > Main branch: `main`
 > App ID: `com.nbtube.app`
 > Product name: `nbtube` (display casing may be NBTUBE in headings/branding only if consistent)
