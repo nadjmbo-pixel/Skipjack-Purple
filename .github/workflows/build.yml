@@ -29,11 +29,20 @@ jobs:
           cache-dependency-path: upstream/gradle/wrapper/gradle-wrapper.properties
       - name: Apply Skipjack Purple customization
         run: python3 scripts/apply-purple.py
-      - name: Build debug APK
+      - name: Run unit tests and build debug APK
         working-directory: upstream
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace
+      - name: Verify APK package and alignment
+        working-directory: upstream
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
+          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -n 1)"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.mytube.skipjackpurple'"
+          "$ZIPALIGN" -c -v 4 "$APK"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
