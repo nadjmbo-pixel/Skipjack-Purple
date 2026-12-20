@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Discovery modes, Shorts guest prompts/errors and Settings group labels. -->
+<resources>
+    <string name="home_mode_explore">Khám phá</string>
+    <string name="home_mode_for_you">Dành cho bạn</string>
+    <string name="home_mode_explore_country">Khám phá %1$s</string>
+    <string name="home_mode_explore_note">Khám phá khu vực công khai cho %1$s. Dùng quốc gia đã chọn trong Cài đặt › Khám phá và quốc gia; không đổi tài khoản Google của bạn.</string>
+    <string name="home_mode_for_you_note">Được YouTube cá nhân hóa theo hoạt động tài khoản. Quốc gia vẫn có thể ảnh hưởng một số kết quả.</string>
+    <string name="home_fallback_notice">Không tải được đề xuất tài khoản, nên đây là Khám phá công khai cho %1$s.</string>
+    <string name="home_empty_title">Chưa có đề xuất</string>
+    <string name="home_empty_body">Thử lại hoặc tìm nội dung để xem. Khám phá công khai có thể bị giới hạn ở quốc gia này.</string>
+    <string name="shorts_sign_in_title">Đăng nhập để tiếp tục</string>
+    <string name="shorts_sign_in_to_comment">Đăng nhập để bình luận Shorts.</string>
+    <string name="shorts_more_failed">Không thể tải thêm Shorts. Hãy thử lại.</string>
+    <string name="shorts_fresh_failed">Không thể làm mới Shorts. Hãy thử lại.</string>
+    <string name="settings_group_account_privacy">Tài khoản và quyền riêng tư</string>
+    <string name="settings_group_playback">Phát lại</string>
+    <string name="settings_group_discovery_country">Khám phá và quốc gia</string>
+    <string name="settings_group_shorts">Shorts</string>
+    <string name="settings_group_appearance_language">Giao diện và ngôn ngữ</string>
+    <string name="settings_group_downloads_storage">Tải xuống và bộ nhớ</string>
+    <string name="settings_group_notifications">Thông báo</string>
+    <string name="settings_group_accessibility">Trợ năng</string>
+    <string name="settings_group_diagnostics_about">Chẩn đoán và giới thiệu</string>
+    <string name="settings_section_country">Quốc gia khám phá</string>
+    <string name="settings_discovery_controls">Điều khiển bảng tin và tập trung</string>
+    <string name="settings_all_groups">Tất cả cài đặt</string>
+</resources>

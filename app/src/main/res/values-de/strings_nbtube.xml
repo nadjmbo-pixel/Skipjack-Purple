@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Discovery modes, Shorts guest prompts/errors and Settings group labels. -->
+<resources>
+    <string name="home_mode_explore">Entdecken</string>
+    <string name="home_mode_for_you">Für dich</string>
+    <string name="home_mode_explore_country">%1$s entdecken</string>
+    <string name="home_mode_explore_note">Öffentliche regionale Entdeckung für %1$s. Nutzt das in Einstellungen › Entdecken &amp; Land gewählte Land und ändert dein Google-Konto nicht.</string>
+    <string name="home_mode_for_you_note">Von YouTube anhand deiner Kontoaktivität personalisiert. Das Land kann manche Ergebnisse dennoch beeinflussen.</string>
+    <string name="home_fallback_notice">Empfehlungen für dein Konto konnten nicht geladen werden, daher wird %1$s öffentlich angezeigt.</string>
+    <string name="home_empty_title">Noch keine Empfehlungen</string>
+    <string name="home_empty_body">Versuche es erneut oder suche nach etwas zum Ansehen. Öffentliche Empfehlungen können in diesem Land eingeschränkt sein.</string>
+    <string name="shorts_sign_in_title">Zum Fortfahren anmelden</string>
+    <string name="shorts_sign_in_to_comment">Melde dich an, um Shorts zu kommentieren.</string>
+    <string name="shorts_more_failed">Weitere Shorts konnten nicht geladen werden. Versuche es erneut.</string>
+    <string name="shorts_fresh_failed">Shorts konnten nicht aktualisiert werden. Versuche es erneut.</string>
+    <string name="settings_group_account_privacy">Konto &amp; Datenschutz</string>
+    <string name="settings_group_playback">Wiedergabe</string>
+    <string name="settings_group_discovery_country">Entdecken &amp; Land</string>
+    <string name="settings_group_shorts">Shorts</string>
+    <string name="settings_group_appearance_language">Darstellung &amp; Sprache</string>
+    <string name="settings_group_downloads_storage">Downloads &amp; Speicher</string>
+    <string name="settings_group_notifications">Benachrichtigungen</string>
+    <string name="settings_group_accessibility">Barrierefreiheit</string>
+    <string name="settings_group_diagnostics_about">Diagnose &amp; Info</string>
+    <string name="settings_section_country">Land für Entdecken</string>
+    <string name="settings_discovery_controls">Feed- &amp; Fokussteuerung</string>
+    <string name="settings_all_groups">Alle Einstellungen</string>
+</resources>

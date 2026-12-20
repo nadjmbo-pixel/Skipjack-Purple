@@ -650,6 +650,7 @@ fun MyTubeApp() {
     SideEffect {
         StatusBarOverVideo.shorts = tab == Tab.Shorts && openChannel == null
         shorts.onMessage = { player.actionMessage = it }
+        shorts.onSignIn = { signingIn = true }
         shorts.mainBusy = { player.isBuffering }
     }
 

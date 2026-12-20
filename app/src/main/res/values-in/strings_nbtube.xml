@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Discovery modes, Shorts guest prompts/errors and Settings group labels. -->
+<resources>
+    <string name="home_mode_explore">Jelajahi</string>
+    <string name="home_mode_for_you">Untuk Anda</string>
+    <string name="home_mode_explore_country">Jelajahi %1$s</string>
+    <string name="home_mode_explore_note">Penemuan regional publik untuk %1$s. Memakai negara di Setelan › Penemuan &amp; negara; tidak mengubah akun Google Anda.</string>
+    <string name="home_mode_for_you_note">Dipersonalisasi oleh YouTube dari aktivitas akun Anda. Negara tetap dapat memengaruhi sebagian hasil.</string>
+    <string name="home_fallback_notice">Rekomendasi akun gagal dimuat, jadi ini Jelajahi publik untuk %1$s.</string>
+    <string name="home_empty_title">Belum ada rekomendasi di sini</string>
+    <string name="home_empty_body">Coba lagi atau cari tontonan. Penemuan publik mungkin terbatas di negara ini.</string>
+    <string name="shorts_sign_in_title">Masuk untuk melanjutkan</string>
+    <string name="shorts_sign_in_to_comment">Masuk untuk mengomentari Shorts.</string>
+    <string name="shorts_more_failed">Tidak dapat memuat Shorts lainnya. Coba lagi.</string>
+    <string name="shorts_fresh_failed">Tidak dapat menyegarkan Shorts. Coba lagi.</string>
+    <string name="settings_group_account_privacy">Akun &amp; privasi</string>
+    <string name="settings_group_playback">Pemutaran</string>
+    <string name="settings_group_discovery_country">Penemuan &amp; negara</string>
+    <string name="settings_group_shorts">Shorts</string>
+    <string name="settings_group_appearance_language">Tampilan &amp; bahasa</string>
+    <string name="settings_group_downloads_storage">Unduhan &amp; penyimpanan</string>
+    <string name="settings_group_notifications">Notifikasi</string>
+    <string name="settings_group_accessibility">Aksesibilitas</string>
+    <string name="settings_group_diagnostics_about">Diagnostik &amp; tentang</string>
+    <string name="settings_section_country">Negara untuk penemuan</string>
+    <string name="settings_discovery_controls">Kontrol feed &amp; fokus</string>
+    <string name="settings_all_groups">Semua setelan</string>
+</resources>

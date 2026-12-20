@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Discovery modes, Shorts guest prompts/errors and Settings group labels. -->
+<resources>
+    <string name="home_mode_explore">Keşfet</string>
+    <string name="home_mode_for_you">Sizin için</string>
+    <string name="home_mode_explore_country">%1$s bölgesini keşfet</string>
+    <string name="home_mode_explore_note">%1$s için herkese açık bölgesel keşif. Ayarlar › Keşfet ve ülke bölümünden seçilen ülkeyi kullanır; Google hesabınızı değiştirmez.</string>
+    <string name="home_mode_for_you_note">Hesap etkinliğinize göre YouTube tarafından kişiselleştirilir. Ülke bazı sonuçları hâlâ etkileyebilir.</string>
+    <string name="home_fallback_notice">Hesap önerileri yüklenemedi; bu nedenle %1$s için herkese açık Keşfet gösteriliyor.</string>
+    <string name="home_empty_title">Henüz öneri yok</string>
+    <string name="home_empty_body">Tekrar deneyin veya izlemek için bir şey arayın. Bu ülkede herkese açık keşif sınırlı olabilir.</string>
+    <string name="shorts_sign_in_title">Devam etmek için giriş yapın</string>
+    <string name="shorts_sign_in_to_comment">Shorts videolarına yorum yapmak için giriş yapın.</string>
+    <string name="shorts_more_failed">Daha fazla Shorts yüklenemedi. Tekrar deneyin.</string>
+    <string name="shorts_fresh_failed">Shorts yenilenemedi. Tekrar deneyin.</string>
+    <string name="settings_group_account_privacy">Hesap ve gizlilik</string>
+    <string name="settings_group_playback">Oynatma</string>
+    <string name="settings_group_discovery_country">Keşfet ve ülke</string>
+    <string name="settings_group_shorts">Shorts</string>
+    <string name="settings_group_appearance_language">Görünüm ve dil</string>
+    <string name="settings_group_downloads_storage">İndirilenler ve depolama</string>
+    <string name="settings_group_notifications">Bildirimler</string>
+    <string name="settings_group_accessibility">Erişilebilirlik</string>
+    <string name="settings_group_diagnostics_about">Tanılama ve hakkında</string>
+    <string name="settings_section_country">Keşif için ülke</string>
+    <string name="settings_discovery_controls">Akış ve odak denetimleri</string>
+    <string name="settings_all_groups">Tüm ayarlar</string>
+</resources>

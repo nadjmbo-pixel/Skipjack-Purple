@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Discovery modes, Shorts guest prompts/errors and Settings group labels. -->
+<resources>
+    <string name="home_mode_explore">探索</string>
+    <string name="home_mode_for_you">あなた向け</string>
+    <string name="home_mode_explore_country">%1$s を探索</string>
+    <string name="home_mode_explore_note">%1$s の公開地域コンテンツを探索します。設定 › 探索と国で選んだ国を使い、Google アカウントは変更しません。</string>
+    <string name="home_mode_for_you_note">アカウントのアクティビティに基づき YouTube がパーソナライズします。国が一部の結果に影響することがあります。</string>
+    <string name="home_fallback_notice">アカウントのおすすめを読み込めなかったため、%1$s の公開探索を表示しています。</string>
+    <string name="home_empty_title">まだおすすめがありません</string>
+    <string name="home_empty_body">もう一度試すか、視聴するものを検索してください。この国では公開の探索が制限される場合があります。</string>
+    <string name="shorts_sign_in_title">続行するにはログイン</string>
+    <string name="shorts_sign_in_to_comment">Shorts にコメントするにはログインしてください。</string>
+    <string name="shorts_more_failed">Shorts をさらに読み込めませんでした。もう一度お試しください。</string>
+    <string name="shorts_fresh_failed">Shorts を更新できませんでした。もう一度お試しください。</string>
+    <string name="settings_group_account_privacy">アカウントとプライバシー</string>
+    <string name="settings_group_playback">再生</string>
+    <string name="settings_group_discovery_country">探索と国</string>
+    <string name="settings_group_shorts">Shorts</string>
+    <string name="settings_group_appearance_language">外観と言語</string>
+    <string name="settings_group_downloads_storage">ダウンロードとストレージ</string>
+    <string name="settings_group_notifications">通知</string>
+    <string name="settings_group_accessibility">アクセシビリティ</string>
+    <string name="settings_group_diagnostics_about">診断とアプリ情報</string>
+    <string name="settings_section_country">探索に使う国</string>
+    <string name="settings_discovery_controls">フィードと集中の設定</string>
+    <string name="settings_all_groups">すべての設定</string>
+</resources>

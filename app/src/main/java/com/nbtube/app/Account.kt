@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -45,6 +46,8 @@ data class FeedPage(
     val chips: List<FeedChip> = emptyList(),
     /** Shorts the page carried (Subscriptions only, for "Shorts from subscriptions", #96); feeds otherwise leave them out. */
     val shorts: List<VideoItem> = emptyList(),
+    /** Home: the signed-in request failed, so this page came from public anonymous Explore instead. */
+    val fallback: Boolean = false,
 )
 
 /**
@@ -459,12 +462,36 @@ internal fun shortsSeedSearchRequest() = InnerTubeRequest(
     regional = true,
 )
 
+/** One request recorded by [InnerTubeTestSession], with whether account credentials were attached. */
+internal data class InnerTubeTestCall(
+    val endpoint: String,
+    val body: JSONObject,
+    val authenticated: Boolean,
+    val cookie: String?,
+    val authorization: String?,
+)
+
+/** Unit-test seam for InnerTube: no Android session or network is touched while [InnerTube.testSession] is set. */
+internal class InnerTubeTestSession(
+    var signedIn: Boolean,
+    var authorization: String? = "SAPISIDHASH test",
+    var cookie: String = "SAPISID=test",
+    val respond: (InnerTubeTestCall) -> JSONObject,
+)
+
 /**
  * YouTube's internal web API ("InnerTube"), signed in. Reads: home, subscriptions,
  * channels, history, playlists. Writes: like/dislike, subscribe, Watch later, watch history
  * and watch time.
  */
 object InnerTube {
+    /** Tests set this to exercise signed-in/anonymous request paths and fallback without a real session. */
+    internal var testSession: InnerTubeTestSession? = null
+    internal fun resetTestSession() { testSession = null }
+
+    /** Signed in for server calls. Guest Mode is deliberately anonymous, even with a saved account. */
+    private fun signedInNow(): Boolean = testSession?.signedIn ?: (Account.signedIn && !GuestMode.active)
+
     private const val BASE = "https://www.youtube.com/youtubei/v1/"
     private val JSON_TYPE = "application/json".toMediaType()
 
@@ -503,10 +530,26 @@ object InnerTube {
 
     /** Signed in when there's a session, otherwise anonymous (public pages like channels). */
     internal fun postAny(endpoint: String, body: JSONObject, regional: Boolean = false): JSONObject =
-        if (Account.signedIn) post(endpoint, body, regional = regional)
+        if (signedInNow()) post(endpoint, body, regional = regional)
         else post(endpoint, body, anonymous = true, regional = regional)
 
     internal fun post(endpoint: String, body: JSONObject, anonymous: Boolean = false, regional: Boolean = false): JSONObject {
+        val test = testSession
+        if (test != null) {
+            val auth = if (anonymous) null else {
+                if (!test.signedIn) throw NotSignedInException()
+                test.authorization ?: throw NotSignedInException()
+            }
+            applyRequestContext(body, regional)
+            val call = InnerTubeTestCall(
+                endpoint = endpoint,
+                body = JSONObject(body.toString()),
+                authenticated = auth != null,
+                cookie = if (auth != null) test.cookie else null,
+                authorization = auth,
+            )
+            return test.respond(call)
+        }
         val auth = if (anonymous) null else Account.authorization() ?: throw NotSignedInException()
         applyRequestContext(body, regional)
         val request = Request.Builder()
@@ -538,14 +581,44 @@ object InnerTube {
     }
 
     /**
-     * Home. [next] is either the feed's own next page or a category chip's token: a chip loads
-     * as a continuation of FEwhat_to_watch (its answer replaces the feed's body, and its own
-     * "load more" pages on from there). The first page also carries the chips. Regional
-     * discovery: uses the Country Experience `gl`.
+     * Signed-in "For you" Home. [next] is either the feed's own next page or a category chip's
+     * token: a chip loads as a continuation of FEwhat_to_watch (its answer replaces the feed's
+     * body, and its own "load more" pages on from there). The first page also carries the chips.
+     * Regional discovery: uses the Country Experience `gl`.
+     *
+     * On the first page an expired/invalid session or an empty answer falls back to [explore],
+     * the truly anonymous public regional Home. Continuation failures are left visible so a stale
+     * token is never silently sent under another context.
      */
     suspend fun home(next: String? = null): FeedPage = withContext(Dispatchers.IO) {
+        if (next == null) {
+            val signed = try {
+                val req = homeRequest(null)
+                val root = post(req.endpoint, req.body, regional = req.regional)
+                val page = parseFeed(root)
+                page.copy(chips = parseHomeChips(root))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.w("MyTube", "home: signed-in discovery failed, falling back to public Explore", e)
+                null
+            }
+            if (signed != null && signed.videos.isNotEmpty()) return@withContext signed
+            return@withContext explore(null).copy(fallback = true)
+        }
         val req = homeRequest(next)
         val root = post(req.endpoint, req.body, regional = req.regional)
+        parseFeed(root)
+    }
+
+    /**
+     * Public regional discovery: Home's FEwhat_to_watch browse strictly anonymously, so it works
+     * for guests and as the fallback when a signed-in session fails. Uses the picked `gl` and
+     * never sends account cookies.
+     */
+    suspend fun explore(next: String? = null): FeedPage = withContext(Dispatchers.IO) {
+        val req = homeRequest(next)
+        val root = post(req.endpoint, req.body, anonymous = true, regional = req.regional)
         val page = parseFeed(root)
         if (next == null) page.copy(chips = parseHomeChips(root)) else page
     }
@@ -902,33 +975,70 @@ object InnerTube {
 
     // ── Shorts ─────────────────────────────────────────────────────────────────
 
+    private data class ShortSeed(val id: String, val fromAccount: Boolean)
+
     /**
      * One page of the Shorts feed; [token] null for the first. YouTube's Shorts feed is no browse
      * page but the "reel sequence" that follows one short (reel/reel_watch_sequence, as on
      * youtube.com/shorts). The first page starts from a seed: signed in, the first short on your
      * Home (so the sequence is yours); else, or with none there, one from a public "shorts"
      * search — the sequence then works anonymously (checked 2026-10-28). The seed plays first.
+     *
+     * Guests never send account cookies. A signed-in seed/sequence failure (expired session, 403,
+     * or an empty answer) retries the same sequence anonymously, and a failed signed-in Home seed
+     * falls back to the public search seed, so discovery and playback still work.
      */
     suspend fun shorts(token: String? = null): FeedPage = withContext(Dispatchers.IO) {
         if (token != null) {
             val req = shortsSequenceRequest(token)
-            return@withContext parseShorts(postAny(req.endpoint, req.body, regional = req.regional))
+            val root = sequenceWithAnonymousFallback(req, preferSignedIn = signedInNow())
+            return@withContext parseShorts(root)
         }
         val seed = shortsSeed() ?: throw IOException("YouTube didn't offer any Shorts right now.")
-        val req = shortsSequenceRequest(reelSequenceParams(seed))
-        val page = parseShorts(postAny(req.endpoint, req.body, regional = req.regional))
-        page.copy(videos = listOf(shortItem(seed, null)) + page.videos.filter { it.id != seed })
+        val req = shortsSequenceRequest(reelSequenceParams(seed.id))
+        val root = sequenceWithAnonymousFallback(req, preferSignedIn = seed.fromAccount && signedInNow())
+        val page = parseShorts(root)
+        if (page.videos.isEmpty()) throw IOException("YouTube didn't offer any Shorts right now.")
+        page.copy(videos = listOf(shortItem(seed.id, null)) + page.videos.filter { it.id != seed.id })
     }
 
-    private fun shortsSeed(): String? {
-        if (Account.signedIn) {
+    private fun sequenceWithAnonymousFallback(req: InnerTubeRequest, preferSignedIn: Boolean): JSONObject {
+        if (preferSignedIn) {
+            val signed = try {
+                post(req.endpoint, req.body, regional = req.regional)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.w("MyTube", "shorts: signed-in sequence failed, retrying anonymously", e)
+                null
+            }
+            if (signed != null) {
+                val page = parseShorts(signed)
+                if (page.videos.isNotEmpty() || page.next != null) return signed
+                AppLog.w("MyTube", "shorts: signed-in sequence was empty, retrying anonymously")
+            }
+        }
+        return post(req.endpoint, req.body, anonymous = true, regional = req.regional)
+    }
+
+    private fun shortsSeed(): ShortSeed? {
+        if (signedInNow()) {
             val req = shortsSeedHomeRequest()
-            runCatching { reelIds(post(req.endpoint, req.body, regional = req.regional)).firstOrNull() }
-                .getOrNull()?.let { return it }
+            val homeSeed = try {
+                reelIds(post(req.endpoint, req.body, regional = req.regional)).firstOrNull()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.w("MyTube", "shorts: signed-in seed failed, using public seed", e)
+                null
+            }
+            if (homeSeed != null) return ShortSeed(homeSeed, fromAccount = true)
         }
         // A different public short each time, so the generic feed doesn't always start the same way.
+        // Strictly anonymous: a signed-in fallback must not depend on the session that just failed.
         val req = shortsSeedSearchRequest()
-        return reelIds(postAny(req.endpoint, req.body, regional = req.regional)).take(10).randomOrNull()
+        val root = post(req.endpoint, req.body, anonymous = true, regional = req.regional)
+        return reelIds(root).take(10).randomOrNull()?.let { ShortSeed(it, fromAccount = false) }
     }
 
     /** Every short a response links to (Home's Shorts shelf, search results), in order. */

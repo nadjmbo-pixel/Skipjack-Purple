@@ -71,10 +71,17 @@ class CountryExperienceTest {
     private fun fixture(name: String) = JSONObject(javaClass.classLoader!!.getResource("$name.json")!!.readText())
 
     @Before
-    fun setUp() = CountryPreference.resetForTest()
+    fun setUp() {
+        CountryPreference.resetForTest()
+        InnerTube.resetTestSession()
+    }
 
     @After
-    fun tearDown() = CountryPreference.resetForTest()
+    fun tearDown() {
+        CountryPreference.resetForTest()
+        InnerTube.resetTestSession()
+        ShortsBank.clear("test cleanup")
+    }
 
     // ── Preference ───────────────────────────────────────────────────────────
 
@@ -381,7 +388,10 @@ class CountryExperienceTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val lib = LibraryData(
             scope, prefs,
-            LibraryData.Sources(home = { homeCalls++; FeedPage(emptyList(), null) }),
+            LibraryData.Sources(
+                home = { homeCalls++; FeedPage(emptyList(), null) },
+                explore = { homeCalls++; FeedPage(emptyList(), null) },
+            ),
             homeAllowed = { false },
         )
         assertEquals(listOf("cached"), lib.home.videos.map { it.id })
@@ -393,6 +403,7 @@ class CountryExperienceTest {
         assertEquals(0, homeCalls)
         assertTrue(lib.home.videos.isEmpty())
         assertNull(prefs.getString("home", null))
+        assertNull(prefs.getString("home_context", null))
         assertEquals(channelsJson, prefs.getString("channels", null))
         assertEquals(listOf("UC1"), lib.channels.map { it.id })
         assertEquals("keep", prefs.getString("marker", null))
@@ -405,7 +416,10 @@ class CountryExperienceTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val lib = LibraryData(
             scope, prefs,
-            LibraryData.Sources(home = { calls++; FeedPage(emptyList(), null) }),
+            LibraryData.Sources(
+                home = { calls++; FeedPage(emptyList(), null) },
+                explore = { calls++; FeedPage(emptyList(), null) },
+            ),
             homeAllowed = { true },
         )
         yield()
@@ -419,16 +433,57 @@ class CountryExperienceTest {
     }
 
     @Test
-    fun guestModeDisablesHomeDiscoveryButKeepsCountryPreferenceLocal() {
+    fun publicDiscoveryWorksForEveryoneWhilePersonalizationStaysAccountGated() {
         assertTrue(homeDiscoveryAllowed(signedIn = true, guestMode = false))
-        assertFalse(homeDiscoveryAllowed(signedIn = true, guestMode = true))
-        assertFalse(homeDiscoveryAllowed(signedIn = false, guestMode = false))
+        assertTrue(homeDiscoveryAllowed(signedIn = true, guestMode = true))
+        assertTrue(homeDiscoveryAllowed(signedIn = false, guestMode = false))
+        assertTrue(personalizationAllowed(signedIn = true, guestMode = false))
+        assertFalse(personalizationAllowed(signedIn = true, guestMode = true))
+        assertFalse(personalizationAllowed(signedIn = false, guestMode = false))
 
         val store = FakeCountryStorage()
         CountryPreference.load(store)
         CountryPreference.set("SA")
         assertEquals("hl=en;gl=SA", CountryPreference.contextKey)
         assertEquals("SA", store.value)
+    }
+
+    @Test
+    fun settingsCountryPersistsWithoutChangingTheAppLanguagePreference() {
+        val store = FakeCountryStorage()
+        CountryPreference.load(store)
+        val languageBefore = AppLanguage.picked
+        CountryPreference.set("SA")
+
+        assertEquals("SA", store.value)
+        assertEquals("en", InnerTube.CLIENT_HL)
+        assertEquals(languageBefore, AppLanguage.picked)
+        assertEquals("hl=en;gl=SA", CountryPreference.contextKey)
+
+        CountryPreference.resetForTest()
+        CountryPreference.load(store)
+        assertEquals("SA", CountryPreference.code)
+        assertEquals("hl=en;gl=SA", CountryPreference.contextKey)
+    }
+
+    @Test
+    fun settingsGroupsCoverEveryPageAndPutCountryUnderDiscovery() {
+        assertEquals(9, SettingsGroup.entries.size)
+        assertEquals(
+            SettingsPage.entries.toSet(),
+            SettingsGroup.entries.flatMap { it.pages }.toSet(),
+        )
+        assertEquals(SettingsGroup.DiscoveryCountry, settingsGroupOf(SettingsPage.YourFeed))
+        assertEquals(SettingsGroup.DiscoveryCountry, settingsGroupOf(SettingsPage.Focus))
+        assertEquals(SettingsGroup.Accessibility, settingsGroupOf(SettingsPage.Captions))
+        assertEquals(
+            listOf(
+                SettingsGroup.AccountPrivacy, SettingsGroup.Playback, SettingsGroup.DiscoveryCountry,
+                SettingsGroup.Shorts, SettingsGroup.AppearanceLanguage, SettingsGroup.DownloadsStorage,
+                SettingsGroup.Notifications, SettingsGroup.Accessibility, SettingsGroup.DiagnosticsAbout,
+            ),
+            SettingsGroup.entries,
+        )
     }
 
     // ── Search ───────────────────────────────────────────────────────────────

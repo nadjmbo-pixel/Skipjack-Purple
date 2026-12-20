@@ -51,11 +51,13 @@ import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -266,6 +268,20 @@ object ShortsSetting {
  */
 class ShortsList(val items: List<VideoItem>, val start: Int, val next: String? = null, val more: (suspend (String) -> FeedPage)? = null)
 
+/** Account actions in Shorts; guests get a focused sign-in prompt only when one is invoked. */
+internal enum class ShortsAccountAction { Like, Subscribe, Comment }
+
+/** The prompt string for a signed-out guest invoking [action], or null when the action can run. */
+@androidx.annotation.StringRes
+internal fun shortsSignInPromptFor(action: ShortsAccountAction, signedIn: Boolean): Int? {
+    if (signedIn) return null
+    return when (action) {
+        ShortsAccountAction.Like -> R.string.shorts_sign_in_to_like
+        ShortsAccountAction.Subscribe -> R.string.shorts_sign_in_to_subscribe
+        ShortsAccountAction.Comment -> R.string.shorts_sign_in_to_comment
+    }
+}
+
 @Stable
 class ShortsState(context: Context, private val scope: CoroutineScope) {
     private val app = context.applicationContext
@@ -313,6 +329,21 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     private val watched = HashSet<String>()
     /** Short notes ("Sign in to like Shorts."), shown by the app shell. */
     var onMessage: (String) -> Unit = {}
+    /** Opened only when a guest invokes an account action; never a wall over playback. */
+    var signInPrompt by mutableStateOf<String?>(null)
+        private set
+    /** Runs after the guest confirms the focused sign-in prompt. */
+    var onSignIn: () -> Unit = {}
+
+    fun dismissSignInPrompt() { signInPrompt = null }
+    fun confirmSignInPrompt() { signInPrompt = null; onSignIn() }
+    fun requestCommentSignIn() { requireSignIn(ShortsAccountAction.Comment) }
+
+    private fun requireSignIn(action: ShortsAccountAction): Boolean {
+        val prompt = shortsSignInPromptFor(action, Account.signedIn && !GuestMode.active) ?: return true
+        signInPrompt = str(prompt)
+        return false
+    }
 
     val comments = CommentsState(scope)
     var commentsOpen by mutableStateOf(false)
@@ -715,8 +746,10 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
                     if (more == null && CountryPreference.contextKey != ctx) return@onFailure
                     AppLog.w(TAG, "shorts: next page failed", it)
                     moreFailedAt = SystemClock.elapsedRealtime()
+                    onMessage(str(R.string.shorts_more_failed))
                     // A kept token can go stale (the bank's, from days ago): start a new sequence.
                     if (more == null && items.isNotEmpty()) { next = null; tokenContext = null; ShortsBank.setNext(null); pendingFresh = true }
+                    else if (more == null) error = YouTube.friendlyError(it)
                 }
             if (more != null || CountryPreference.contextKey == ctx) loading = false
         }
@@ -795,7 +828,13 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
                     tokenContext = if (next != null) ctx else null
                     ShortsBank.setNext(next)
                 }
-                .onFailure { if (it is CancellationException) throw it; AppLog.w(TAG, "shorts: fresh sequence failed", it) }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    if (CountryPreference.contextKey != ctx) return@onFailure
+                    AppLog.w(TAG, "shorts: fresh sequence failed", it)
+                    onMessage(str(R.string.shorts_fresh_failed))
+                    if (items.isEmpty()) error = YouTube.friendlyError(it)
+                }
             if (CountryPreference.contextKey == ctx) loading = false
         }
     }
@@ -1036,7 +1075,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     // ── Account ──
 
     private fun accountFor(id: String) {
-        if (!Account.signedIn || !accountAsked.add(id)) return
+        if (!Account.signedIn || GuestMode.active || !accountAsked.add(id)) return
         scope.launch {
             runCatching { InnerTube.videoState(id) }
                 // A like (or subscribe) made before this answer came wins over it.
@@ -1051,7 +1090,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
 
     /** Watched Shorts join the account's history, as on YouTube (the start ping; no watch time). */
     private fun joinHistory(id: String) {
-        if (!Account.signedIn || !watched.add(id)) return
+        if (!Account.signedIn || GuestMode.active || !watched.add(id)) return
         scope.launch(Dispatchers.IO) {
             runCatching { InnerTube.startWatch(id) }.onFailure { AppLog.w(TAG, "shorts: history for $id", it) }
         }
@@ -1059,7 +1098,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
 
     fun toggleLike() {
         val id = current?.id ?: return
-        if (!Account.signedIn) { onMessage(str(R.string.shorts_sign_in_to_like)); return }
+        if (!requireSignIn(ShortsAccountAction.Like)) return
         // Not known yet (the answer is on its way): like it now, without waiting.
         val before = accountStates[id] ?: VideoAccountState(LikeStatus.None, subscribed = null, channelId = null)
         val next = if (before.like == LikeStatus.Like) LikeStatus.None else LikeStatus.Like
@@ -1080,28 +1119,36 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
      */
     fun likeFromTap(): Boolean {
         val id = current?.id ?: return false
-        if (!Account.signedIn) { onMessage(str(R.string.shorts_sign_in_to_like)); return false }
+        if (!requireSignIn(ShortsAccountAction.Like)) return false
         if (accountStates[id]?.like != LikeStatus.Like) toggleLike()
         return true
     }
 
     fun toggleSubscribe() {
         val id = current?.id ?: return
-        if (!Account.signedIn) { onMessage(str(R.string.shorts_sign_in_to_subscribe)); return }
-        val before = accountStates[id] ?: return
-        val channelId = before.channelId
+        if (!requireSignIn(ShortsAccountAction.Subscribe)) return
+        val before = accountStates[id]
+        val channelId = before?.channelId
             ?: details[id]?.item?.channelUrl?.substringAfter("/channel/", "")?.takeIf { it.startsWith("UC") }
             ?: return
-        val subscribe = before.subscribed != true
-        // Every loaded short from that channel shows it.
+        val subscribe = before?.subscribed != true
+        // Every loaded short from that channel shows it. Works even before the account-state
+        // answer arrived (or if it failed): the subscribe action itself must not need cached state.
         val touched = accountStates.filterValues { it.channelId == channelId }.keys + id
-        touched.forEach { k -> accountStates[k]?.let { accountStates[k] = it.copy(subscribed = subscribe, channelId = channelId) } }
+        val previous = touched.associateWith { accountStates[it] }
+        val base = before ?: VideoAccountState(LikeStatus.None, subscribed = null, channelId = channelId)
+        accountStates[id] = base.copy(subscribed = subscribe, channelId = channelId)
+        touched.forEach { k ->
+            if (k != id) accountStates[k]?.let { accountStates[k] = it.copy(subscribed = subscribe, channelId = channelId) }
+        }
         scope.launch {
             runCatching { InnerTube.setSubscribed(channelId, subscribe) }
                 .onSuccess { if (!subscribe) Bells.forget(channelId) }
                 .onFailure {
                     if (it is CancellationException) throw it
-                    touched.forEach { k -> accountStates[k]?.let { s -> accountStates[k] = s.copy(subscribed = !subscribe) } }
+                    previous.forEach { (k, state) ->
+                        if (state == null) accountStates.remove(k) else accountStates[k] = state
+                    }
                     onMessage(str(R.string.shorts_subscription_failed))
                 }
         }
@@ -1431,12 +1478,32 @@ fun ShortsScreen(
                 // Wide: beside the short (where its details are), so it keeps playing in full view.
                 val height = maxHeight
                 val margin = shortsMargin(LocalWindowLayout.current, maxWidth, height)
-                if (margin == null) CommentsPanel(shorts.comments, partialTop = height * 0.42f, onClose = { shorts.commentsOpen = false })
+                if (margin == null) CommentsPanel(shorts.comments, partialTop = height * 0.42f, onClose = { shorts.commentsOpen = false }, onSignIn = shorts::requestCommentSignIn, signedIn = Account.signedIn && !GuestMode.active)
                 else Box(Modifier.padding(start = margin.first).width(margin.second).padding(horizontal = 12.dp)) {
-                    CommentsPanel(shorts.comments, partialTop = height * 0.1f, onClose = { shorts.commentsOpen = false })
+                    CommentsPanel(shorts.comments, partialTop = height * 0.1f, onClose = { shorts.commentsOpen = false }, onSignIn = shorts::requestCommentSignIn, signedIn = Account.signedIn && !GuestMode.active)
                 }
             }
             }
+        }
+        shorts.signInPrompt?.let { message ->
+            AlertDialog(
+                onDismissRequest = shorts::dismissSignInPrompt,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                title = { Text(stringResource(R.string.shorts_sign_in_title), fontWeight = FontWeight.ExtraBold) },
+                text = { Text(message, fontSize = 14.sp, lineHeight = 20.sp) },
+                confirmButton = {
+                    TextButton(onClick = shorts::confirmSignInPrompt) {
+                        Text(stringResource(R.string.ui_sign_in_with_google), fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = shorts::dismissSignInPrompt) {
+                        Text(stringResource(R.string.ui_cancel))
+                    }
+                },
+            )
         }
     }
 }
@@ -2017,7 +2084,7 @@ fun ShortsBar(
                 // The channel as drawn (no optical nudge: the author, 2026-10-28), its badge + / ✓.
                 Box(Modifier.size(30.dp)) {
                     ChannelAvatar(details?.item?.avatar, details?.item?.channel.orEmpty(), size = 30)
-                    if (Account.signedIn && account != null) {
+                    if (Account.signedIn && !GuestMode.active && account != null) {
                         val subscribed = account.subscribed == true
                         Box(
                             Modifier

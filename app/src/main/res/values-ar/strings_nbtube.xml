@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Discovery modes, Shorts guest prompts/errors and Settings group labels. -->
+<resources>
+    <string name="home_mode_explore">استكشاف</string>
+    <string name="home_mode_for_you">لك</string>
+    <string name="home_mode_explore_country">استكشاف %1$s</string>
+    <string name="home_mode_explore_note">اكتشاف عام إقليمي لـ %1$s. يستخدم البلد المختار في الإعدادات › الاكتشاف والبلد، ولا يغيّر حساب Google.</string>
+    <string name="home_mode_for_you_note">توصيات مخصصة من YouTube حسب نشاط حسابك. قد يؤثر البلد في بعض النتائج.</string>
+    <string name="home_fallback_notice">تعذّر تحميل توصيات الحساب، لذا هذا استكشاف عام لـ %1$s.</string>
+    <string name="home_empty_title">لا توجد توصيات هنا بعد</string>
+    <string name="home_empty_body">حاول مجددًا أو ابحث عن شيء لمشاهدته. قد يكون الاكتشاف العام محدودًا في هذا البلد.</string>
+    <string name="shorts_sign_in_title">سجّل الدخول للمتابعة</string>
+    <string name="shorts_sign_in_to_comment">سجّل الدخول للتعليق على Shorts.</string>
+    <string name="shorts_more_failed">تعذّر تحميل المزيد من Shorts. حاول مجددًا.</string>
+    <string name="shorts_fresh_failed">تعذّر تحديث Shorts. حاول مجددًا.</string>
+    <string name="settings_group_account_privacy">الحساب والخصوصية</string>
+    <string name="settings_group_playback">التشغيل</string>
+    <string name="settings_group_discovery_country">الاكتشاف والبلد</string>
+    <string name="settings_group_shorts">Shorts</string>
+    <string name="settings_group_appearance_language">المظهر واللغة</string>
+    <string name="settings_group_downloads_storage">التنزيلات والتخزين</string>
+    <string name="settings_group_notifications">الإشعارات</string>
+    <string name="settings_group_accessibility">إمكانية الوصول</string>
+    <string name="settings_group_diagnostics_about">التشخيص ولمحة عن التطبيق</string>
+    <string name="settings_section_country">بلد الاكتشاف</string>
+    <string name="settings_discovery_controls">عناصر التحكم في التغذية والتركيز</string>
+    <string name="settings_all_groups">كل الإعدادات</string>
+</resources>

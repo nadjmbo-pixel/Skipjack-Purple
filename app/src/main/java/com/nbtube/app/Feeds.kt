@@ -1,5 +1,6 @@
 package com.nbtube.app
 
+import androidx.annotation.StringRes
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
@@ -96,6 +97,9 @@ class FeedState(
         private set
     /** The first page's Shorts (Subscriptions' shelf, #96); empty for other feeds. */
     var shorts by mutableStateOf<List<VideoItem>>(emptyList())
+        private set
+    /** Home: signed-in discovery failed and this page came from public anonymous Explore. */
+    var fallback by mutableStateOf(false)
         private set
     /** The chip whose feed is shown; null = the plain feed (the chip without a token, "All"). */
     var chip by mutableStateOf<FeedChip?>(null)
@@ -202,6 +206,7 @@ class FeedState(
                         chips = it.chips
                         chipsContext = if (it.chips.isNotEmpty()) ctx else null
                         shorts = it.shorts
+                        fallback = it.fallback
                         if (freshOnRefresh) it.videos.forEach { v -> shown += v.id }
                         onFirstPage(it.videos)
                     }
@@ -244,6 +249,7 @@ class FeedState(
                     if (freshOnRefresh && pick == null) added.forEach { v -> shown += v.id }
                     next = page.next
                     tokenContext = if (page.next != null) ctx else null
+                    if (pick == null) fallback = fallback || page.fallback
                 }
                 .onFailure { error = friendly(it) }
             loading = false
@@ -307,14 +313,14 @@ class FeedState(
             pages++
         }
         if (fresh.isEmpty()) return first
-        return FeedPage(fresh.values.toList(), token, first.chips)
+        return FeedPage(fresh.values.toList(), token, first.chips, fallback = first.fallback)
     }
 
     fun reset() {
         job?.cancel()
         shown.clear()
         videos = emptyList(); next = null; tokenContext = null; loaded = false; loading = false; error = null
-        chips = emptyList(); chip = null; chipsContext = null; landedAt = 0L; shorts = emptyList()
+        chips = emptyList(); chip = null; chipsContext = null; landedAt = 0L; shorts = emptyList(); fallback = false
     }
 
     private companion object {
@@ -361,10 +367,19 @@ internal fun homeCacheFromJson(text: String?): List<VideoItem> {
 }
 
 /**
- * Home is signed-in discovery and is unavailable in Guest Mode (where the app shows the
- * sign-in pitch instead of a feed). Search and Shorts still apply the picked country.
+ * Home's public regional discovery works for everyone: signed in, signed out and Guest Mode.
+ * Account personalization is separate and still requires a real signed-in, non-guest session.
  */
-internal fun homeDiscoveryAllowed(signedIn: Boolean, guestMode: Boolean): Boolean = signedIn && !guestMode
+internal fun homeDiscoveryAllowed(signedIn: Boolean, guestMode: Boolean): Boolean = true
+
+/** Whether Home may use the account-personalized "For you" source rather than public Explore. */
+internal fun personalizationAllowed(signedIn: Boolean, guestMode: Boolean): Boolean = signedIn && !guestMode
+
+/** Home's explicit discovery mode: public regional Explore, or account-personalized For you. */
+enum class DiscoveryMode(val storageKey: String, @StringRes val labelRes: Int) {
+    Explore("explore", R.string.home_mode_explore),
+    ForYou("for_you", R.string.home_mode_for_you),
+}
 
 /**
  * Everything the signed-in tabs show, kept above the tab switcher so it survives tab changes.
@@ -377,8 +392,10 @@ class LibraryData internal constructor(
     private val scope: CoroutineScope,
     private val prefs: SharedPreferences,
     private val sources: Sources = Sources(),
-    /** Home can load only when signed in and not in Guest Mode; a seam for tests. */
+    /** Home can load public discovery; a seam for tests. */
     private val homeAllowed: () -> Boolean = { homeDiscoveryAllowed(Account.signedIn, GuestMode.active) },
+    /** Whether account-personalized Home can be selected; a seam for tests. */
+    private val canPersonalize: () -> Boolean = { personalizationAllowed(Account.signedIn, GuestMode.active) },
 ) {
     constructor(scope: CoroutineScope, context: Context) : this(
         scope,
@@ -394,15 +411,48 @@ class LibraryData internal constructor(
         val channels: suspend () -> List<ChannelRef> = { InnerTube.channels() },
         val playlists: suspend () -> List<PlaylistRef> = { InnerTube.playlists() },
         val playlist: (String) -> suspend (String?) -> FeedPage = { id -> { next -> InnerTube.playlist(id, next) } },
+        /** Truly anonymous public regional Home discovery (also the fallback for failed sign-in). */
+        val explore: suspend (String?) -> FeedPage = { InnerTube.explore(it) },
     )
+
+    /** The mode the user picked; guests and signed-out users always get public Explore. */
+    var discoveryMode by mutableStateOf(DiscoveryMode.entries.firstOrNull { it.storageKey == prefs.getString(KEY_HOME_MODE, null) } ?: DiscoveryMode.Explore)
+        private set
+    val effectiveDiscoveryMode: DiscoveryMode get() = if (canPersonalize()) discoveryMode else DiscoveryMode.Explore
+
+    private fun homeContext(): String = CountryPreference.contextKey + ";" + effectiveDiscoveryMode.storageKey
+
+    /**
+     * Whether the current Home feed's continuation tokens came from the anonymous public fallback
+     * rather than the signed-in source. Continuations must stay anonymous then: never attach the
+     * account session to a public Explore token (and never send a signed-in token anonymously).
+     */
+    private var homeUsesPublicContinuation = false
 
     val home = FeedState(
         scope,
         prefetchTop = 2,
         freshOnRefresh = true,
-        onFirstPage = { prefs.edit().putString(KEY_HOME, homeCacheJson(it)).apply() },
-        contextKey = { CountryPreference.contextKey },
-    ) { sources.home(it) }
+        onFirstPage = {
+            prefs.edit()
+                .putString(KEY_HOME, homeCacheJson(it))
+                .putString(KEY_HOME_CONTEXT, homeContext())
+                .apply()
+        },
+        contextKey = { homeContext() },
+    ) { next ->
+        if (effectiveDiscoveryMode == DiscoveryMode.Explore) {
+            sources.explore(next)
+        } else if (next != null && homeUsesPublicContinuation) {
+            sources.explore(next)
+        } else {
+            val ctx = homeContext()
+            val page = sources.home(next)
+            // Only the first page of this same context decides how its continuations are routed.
+            if (next == null && homeContext() == ctx) homeUsesPublicContinuation = page.fallback
+            page
+        }
+    }
     val subscriptions = FeedState(scope, prefetchTop = 2) { sources.subscriptions(it) }
     val history = FeedState(scope) { sources.history(it) }
     val notifications = FeedState(scope) { sources.notifications(it) }
@@ -412,8 +462,13 @@ class LibraryData internal constructor(
     init {
         // Last session's Home shows from the first frame; refresh() fetches the real page over it.
         val cached = homeCacheFromJson(prefs.getString(KEY_HOME, null))
-        if (cached.isNotEmpty()) {
+        val cachedContext = prefs.getString(KEY_HOME_CONTEXT, null)
+        if (cached.isNotEmpty() && (cachedContext == null || cachedContext == homeContext())) {
             home.seed(cached)
+            if (homeAllowed()) home.refresh()
+        } else if (cached.isNotEmpty()) {
+            // Old country/mode context: never show it under the new one.
+            prefs.edit().remove(KEY_HOME).remove(KEY_HOME_CONTEXT).apply()
             if (homeAllowed()) home.refresh()
         }
     }
@@ -473,16 +528,34 @@ class LibraryData internal constructor(
      * channels and playlists are account data, not regional discovery, and stay untouched.
      */
     fun onCountryChanged() {
+        homeUsesPublicContinuation = false
         home.reset()
-        prefs.edit().remove(KEY_HOME).apply()
+        prefs.edit().remove(KEY_HOME).remove(KEY_HOME_CONTEXT).apply()
+        if (homeAllowed()) home.refresh()
+    }
+
+    /**
+     * Switches Home between public regional Explore and account-personalized For you. Only
+     * Home's cache/tokens belong to the old mode: cancel its in-flight load, drop its cache and
+     * reload in the new context. Account data and public feeds stay as they are.
+     */
+    fun setDiscoveryMode(mode: DiscoveryMode) {
+        if (mode == DiscoveryMode.ForYou && !canPersonalize()) return
+        if (mode == discoveryMode) return
+        discoveryMode = mode
+        homeUsesPublicContinuation = false
+        prefs.edit().putString(KEY_HOME_MODE, mode.storageKey).apply()
+        home.reset()
+        prefs.edit().remove(KEY_HOME).remove(KEY_HOME_CONTEXT).apply()
         if (homeAllowed()) home.refresh()
     }
 
     fun reset() {
+        homeUsesPublicContinuation = false
         home.reset(); subscriptions.reset(); history.reset(); notifications.reset()
         channelsJob?.cancel(); channelsJob = null; subscriptionsShown = false
         channels = emptyList(); playlists = emptyList()
-        prefs.edit().remove(KEY_CHANNELS).remove(KEY_HOME).apply()
+        prefs.edit().remove(KEY_CHANNELS).remove(KEY_HOME).remove(KEY_HOME_CONTEXT).apply()
     }
 
     private fun readChannels(): List<ChannelRef> = runCatching {
@@ -503,6 +576,8 @@ class LibraryData internal constructor(
         const val CHANNELS_PREFS = "library"
         const val KEY_CHANNELS = "channels"
         const val KEY_HOME = "home"
+        const val KEY_HOME_CONTEXT = "home_context"
+        const val KEY_HOME_MODE = "home_mode"
         const val WARM_UP_WAIT_MS = 6_000L
         /** A Subscriptions page read ahead this long before the tab is first opened is read again. */
         const val STALE_AHEAD_MS = 10 * 60_000L
