@@ -38,15 +38,32 @@ replace_once("app/src/main/res/values/strings.xml",
 # This is a private fork. Do not poll the upstream release feed or attempt to install
 # APKs signed by the upstream project: they cannot update this independently signed app.
 replace_once("app/src/main/java/com/mytube/app/MyTubeApplication.kt",
-    "        AppUpdate.init(this)\\n", "")
+    """        AppUpdate.init(this)
+""", "")
 replace_once("app/src/main/java/com/mytube/app/MainActivity.kt",
-    "        AppUpdate.checkIfDue()\\n", "")
+    """        AppUpdate.checkIfDue()
+""", "")
 replace_once("app/src/main/java/com/mytube/app/MainActivity.kt",
-    "        AppUpdate.onWindowResumed(this)\\n", "")
+    """        AppUpdate.onWindowResumed(this)
+""", "")
 replace_once("app/src/main/java/com/mytube/app/MainActivity.kt",
-    "        // Leaving: an update that's ready installs itself (unless something's playing; Updater.installIfDue).\\n        if (!isChangingConfigurations) AppUpdate.installIfDue(this)\\n", "")
+    """        // Leaving: an update that's ready installs itself (unless something's playing; Updater.installIfDue).
+        if (!isChangingConfigurations) AppUpdate.installIfDue(this)
+""", "")
 replace_once("app/src/main/AndroidManifest.xml",
-    "    <!-- Self-update from GitHub releases (AppUpdate, off in this fork); the second lets Android 12+\\n         do it without a prompt once the app installed itself. -->\\n    <uses-permission android:name=\\"android.permission.REQUEST_INSTALL_PACKAGES\\" />\\n    <uses-permission android:name=\\"android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION\\" />\\n", "")
+    """    <!-- Self-update from GitHub releases (AppUpdate, off in this fork); the second lets Android 12+
+         do it without a prompt once the app installed itself. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+""", "")
 replace_once("app/src/main/AndroidManifest.xml",
-    "        <receiver\\n            android:name=\\".UpdateReceiver\\"\\n            android:exported=\\"false\\">\\n            <intent-filter>\\n                <action android:name=\\"android.intent.action.MY_PACKAGE_REPLACED\\" />\\n            </intent-filter>\\n        </receiver>\\n\\n", "")
+    """        <receiver
+            android:name=".UpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+""", "")
 print("Applied Violet branding, independent app ID, tab order, and disabled upstream self-updater.");
