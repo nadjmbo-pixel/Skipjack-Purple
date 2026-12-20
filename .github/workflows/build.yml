@@ -25,7 +25,30 @@ jobs:
         run: ./scripts/check-strings.sh
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --console=plain
+        run: |
+          set -o pipefail
+          ./gradlew testDebugUnitTest --console=plain 2>&1 | tee /tmp/unit-tests.log
+
+      - name: Surface failure diagnostics
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import os
+          keys = ("FAILED", "e: file", "error:", "What went wrong", "Execution failed", "Caused by", "AssertionError", "Unresolved", "expects", "Exception", "Could not", "> Task")
+          shown = 0
+          for f in ["/tmp/unit-tests.log"]:
+              if not os.path.exists(f):
+                  continue
+              lines = open(f, errors="replace").read().splitlines()
+              hits = [l for l in lines if any(k in l for k in keys)]
+              if not hits:
+                  hits = lines[-30:]
+              for line in hits[-40:]:
+                  print("::error::" + line.replace("%", "%25").replace("\r", "")[:900])
+                  shown += 1
+          if not shown:
+              print("::error::No diagnostic log was produced")
+          PY
 
       - name: Assemble debug APK
         run: ./gradlew assembleDebug --console=plain
