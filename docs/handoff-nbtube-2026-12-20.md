@@ -132,3 +132,11 @@
 
 ## الخلاصة
 الميزات المحلية المطلوبة (Scene Search، Video Memory، Focus Trails، Knowledge Vault، Adaptive Stream) منفذة ومختبرة باختبارات وحدة، والبناءان debug وminified release ينجحان في CI. المتبقي الأساسي هو التحقق على جهاز حقيقي وقياس الأداء، ثم Backend حقيقي لـ Pulse Rooms وتوقيع إصدار نهائي.
+
+
+## تحديث توثيق التنزيل والواجهة — بعد commit `12f56c5`
+- تم تحديث `README.md` ليعرض ميزات NBTUBE الحالية: Scene Search وVideo Memory وFocus Trails وPersonal Knowledge Vault وAdaptive Stream وContinue Watching وNBTUBE Dock.
+- أضيفت تعليمات تنزيل نسخة الاختبار من GitHub Actions عبر صفحة [Actions](https://github.com/nadjmbo-pixel/Skipjack-Purple/actions)، ثم تنزيل artifact باسم `nbtube-debug`.
+- لا يوجد Release عام موثق أو رابط APK مباشر ثابت حتى هذا التحديث. يجب عدم وصف artifact الاختبار بأنه إصدار نهائي.
+- توقيع Release ما زال بمفتاح debug؛ الإصدار العام يتطلب keystore خاصاً بالمالك محفوظاً خارج المستودع.
+- لم تُضف مزايا غير منفذة: Pulse Rooms ما زال توثيقاً معمارياً فقط، ولا توجد مزامنة سحابية أو قياسات FPS/ذاكرة فعلية على الهاتف.
