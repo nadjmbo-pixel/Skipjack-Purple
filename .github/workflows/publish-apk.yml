@@ -34,9 +34,9 @@ jobs:
       - name: Prepare branded APK filename
         run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
-          cp app/build/outputs/apk/debug/app-debug.apk NBTUBE.apk
-          test -s NBTUBE.apk
-          ls -lh NBTUBE.apk
+          cp app/build/outputs/apk/debug/app-debug.apk nbtube.apk
+          test -s nbtube.apk
+          ls -lh nbtube.apk
 
       - name: Publish rolling GitHub Release
         uses: softprops/action-gh-release@v2
@@ -46,11 +46,11 @@ jobs:
           body: |
             Automatically built from the latest successful main branch commit.
 
-            **Installation:** Download `NBTUBE.apk` below and install it on Android 8.0+.
+            **Installation:** Download `nbtube.apk` below and install it on Android 8.0+.
             This is a test/debug build, not a production-signed release.
           prerelease: true
           make_latest: false
-          files: NBTUBE.apk
+          files: nbtube.apk
           overwrite_files: true
           fail_on_unmatched_files: true
         env:
