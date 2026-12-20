@@ -30,13 +30,13 @@ class SceneSearchTest {
         )
         val segs = sceneSegmentsFromCues("vid-1", "en", cues)
         assertEquals(2, segs.size)
-        assertEquals(1500, segs[0].startMs)
-        assertEquals(3200, segs[0].endMs)
+        assertEquals(1500L, segs[0].startMs)
+        assertEquals(3200L, segs[0].endMs)
         assertEquals("Café résumé", segs[0].text)
         assertEquals("cafe resume", segs[0].normalized)
         assertEquals(SceneSourceTranscript, segs[0].source)
         // A zero-length cue still gets a valid, positive range.
-        assertEquals(6000, segs[1].startMs)
+        assertEquals(6000L, segs[1].startMs)
         assertTrue(segs[1].endMs > segs[1].startMs)
         assertTrue(segs.all { it.videoId == "vid-1" && it.language == "en" })
     }
@@ -74,15 +74,15 @@ class SceneSearchTest {
         val segment = SceneSegment("vid-1", "en", 12_300, 15_000, SceneSourceTranscript, "The method of loci", "the method of loci")
         val result = sceneResultOf(video, segment, "loci")
         assertEquals("vid-1", result.video.videoId)
-        assertEquals(12_300, result.startMs)
-        assertEquals(12_300, result.openAtMs)
+        assertEquals(12_300L, result.startMs)
+        assertEquals(12_300L, result.openAtMs)
         assertEquals("The method of loci", result.text)
         assertEquals("The method of loci", result.excerpt)
         val (item, atMs) = sceneOpenTarget(result)
         assertEquals("vid-1", item.id)
         assertEquals("Study Lab", item.channel)
         assertEquals("Memory Palace Basics", item.title)
-        assertEquals(12_300, atMs)
+        assertEquals(12_300L, atMs)
     }
 
     @Test
