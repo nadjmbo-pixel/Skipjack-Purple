@@ -11,11 +11,12 @@ download, sign-in and privacy functionality of the original project is preserved
 
 - **Identity:** app name `nbtube`, application ID/package `com.nbtube.app`, independent install
   alongside Skipjack.
-- **Look:** new default *Midnight* theme using the NBTUBE palette (Void `#090713`, Obsidian
-  `#130E24`, NBTUBE Violet `#6B38E8`, Electric Lilac `#BBA0FF`, `#F5F2FC` text): dark mode by
-  default, near-black violet-tinted surfaces and one violet accent. All upstream themes remain
+- **Look:** new default *Midnight* theme using the NBTUBE dark-monochrome palette (Near Black
+  `#101010`, Charcoal `#202020`, Graphite `#303030`, Mid Grey `#777777`, Light Grey `#BDBDBD`,
+  Off White `#F2F2F2`) with one restrained sky-blue accent (`#5BC8FF`) for primary actions: dark
+  mode by default, greyscale surfaces and no violet/purple styling. All upstream themes remain
   available in Settings › Appearance.
-- **Icons:** new violet-on-black play mark, adaptive launcher icon set, notification and widget
+- **Icons:** new monochrome play mark with a sky-blue accent, adaptive launcher icon set, notification and widget
   colours, and status-bar glyph.
 - **Text & links:** user-visible strings, update checks and source links point to nbtube and this
   repository. Upstream contact/donation cards were removed from Settings.

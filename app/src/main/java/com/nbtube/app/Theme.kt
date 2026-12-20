@@ -557,52 +557,52 @@ private fun lagoonScheme(dark: Boolean): ColorScheme = if (!dark) lightColorSche
 val BRAND_THEMES = listOf(ThemeChoice("Midnight", SEED_NBTUBE), ThemeChoice("YouTube", SEED_YOUTUBE), ThemeChoice("Lagoon", SEED_LAGOON, isNew = true)) + THEME_CHOICES
 
 /**
- * nbtube's default identity (the NBTUBE tokens in OPENCODE_REFERENCE.md): near-black violet-tinted
- * surfaces with one violet accent — Electric Lilac for controls, NBTUBE Violet for containers.
- * Written out like YouTube and Lagoon so no other colour leaks in from the generator.
+ * nbtube's default identity, matching the latest NBTUBE dark-monochrome tokens in
+ * OPENCODE_REFERENCE.md: Near Black / Charcoal / Graphite surfaces, grey type and a single quiet
+ * sky-blue accent for primary actions. Written out so no other colour leaks in from the generator.
  */
-const val SEED_NBTUBE = "#090713"
+const val SEED_NBTUBE = "#101010"
 
 private fun nbTubeScheme(dark: Boolean): ColorScheme = if (!dark) lightColorScheme(
-    primary = Color(0xFF6B38E8), onPrimary = Color.White,
-    primaryContainer = Color(0xFFE9DFFF), onPrimaryContainer = Color(0xFF240B66),
-    inversePrimary = Color(0xFFBBA0FF),
-    secondary = Color(0xFF5D5773), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE8E2F5), onSecondaryContainer = Color(0xFF1E1833),
-    tertiary = Color(0xFF6B38E8), onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFEDE6FF), onTertiaryContainer = Color(0xFF2A1660),
-    background = Color(0xFFFAF8FF), onBackground = Color(0xFF14101F),
-    surface = Color(0xFFFAF8FF), onSurface = Color(0xFF14101F),
-    surfaceVariant = Color(0xFFE7E0F5), onSurfaceVariant = Color(0xFF5D5773),
-    surfaceTint = Color(0xFF6B38E8),
-    inverseSurface = Color(0xFF231A3D), inverseOnSurface = Color(0xFFF5F2FC),
+    primary = Color(0xFF0369A1), onPrimary = Color.White,
+    primaryContainer = Color(0xFFD9F2FF), onPrimaryContainer = Color(0xFF052B3D),
+    inversePrimary = Color(0xFF7DD3FC),
+    secondary = Color(0xFF525252), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE4E4E4), onSecondaryContainer = Color(0xFF1A1A1A),
+    tertiary = Color(0xFF0369A1), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFE4E4E4), onTertiaryContainer = Color(0xFF1A1A1A),
+    background = Color(0xFFFAFAFA), onBackground = Color(0xFF101010),
+    surface = Color(0xFFFAFAFA), onSurface = Color(0xFF101010),
+    surfaceVariant = Color(0xFFE4E4E4), onSurfaceVariant = Color(0xFF525252),
+    surfaceTint = Color(0xFF0369A1),
+    inverseSurface = Color(0xFF202020), inverseOnSurface = Color(0xFFF2F2F2),
     error = Color(0xFFB3261E), onError = Color.White,
     errorContainer = Color(0xFFFFDAD6), onErrorContainer = Color(0xFF410E0B),
-    outline = Color(0xFF7A7392), outlineVariant = Color(0xFFD8D0E8),
+    outline = Color(0xFF777777), outlineVariant = Color(0xFFD4D4D4),
     scrim = Color.Black, surfaceBright = Color(0xFFFFFFFF),
-    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF5F2FC),
-    surfaceContainer = Color(0xFFEFEAF9), surfaceContainerHigh = Color(0xFFE8E2F5),
-    surfaceContainerHighest = Color(0xFFDED6EE), surfaceDim = Color(0xFFE8E2F5),
+    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF2F2F2),
+    surfaceContainer = Color(0xFFEAEAEA), surfaceContainerHigh = Color(0xFFE0E0E0),
+    surfaceContainerHighest = Color(0xFFD6D6D6), surfaceDim = Color(0xFFE4E4E4),
 ) else darkColorScheme(
-    primary = Color(0xFFBBA0FF), onPrimary = Color(0xFF1B0E3F),
-    primaryContainer = Color(0xFF4A22C4), onPrimaryContainer = Color(0xFFF5F2FC),
-    inversePrimary = Color(0xFF6B38E8),
-    secondary = Color(0xFFA9A3B8), onSecondary = Color(0xFF14101F),
-    secondaryContainer = Color(0xFF1E1833), onSecondaryContainer = Color(0xFFE8E2F5),
-    tertiary = Color(0xFFD7C5FF), onTertiary = Color(0xFF2A1660),
-    tertiaryContainer = Color(0xFF2A1B55), onTertiaryContainer = Color(0xFFEDE4FF),
-    background = Color(0xFF090713), onBackground = Color(0xFFF5F2FC),
-    surface = Color(0xFF090713), onSurface = Color(0xFFF5F2FC),
-    surfaceVariant = Color(0xFF241C3A), onSurfaceVariant = Color(0xFFA9A3B8),
-    surfaceTint = Color(0xFFBBA0FF),
-    inverseSurface = Color(0xFFF5F2FC), inverseOnSurface = Color(0xFF14101F),
+    primary = Color(0xFF5BC8FF), onPrimary = Color(0xFF062033),
+    primaryContainer = Color(0xFF0B3A52), onPrimaryContainer = Color(0xFFD9F2FF),
+    inversePrimary = Color(0xFF0369A1),
+    secondary = Color(0xFFBDBDBD), onSecondary = Color(0xFF202020),
+    secondaryContainer = Color(0xFF303030), onSecondaryContainer = Color(0xFFF2F2F2),
+    tertiary = Color(0xFF5BC8FF), onTertiary = Color(0xFF062033),
+    tertiaryContainer = Color(0xFF202020), onTertiaryContainer = Color(0xFFF2F2F2),
+    background = Color(0xFF101010), onBackground = Color(0xFFF2F2F2),
+    surface = Color(0xFF101010), onSurface = Color(0xFFF2F2F2),
+    surfaceVariant = Color(0xFF303030), onSurfaceVariant = Color(0xFFBDBDBD),
+    surfaceTint = Color(0xFF5BC8FF),
+    inverseSurface = Color(0xFFF2F2F2), inverseOnSurface = Color(0xFF101010),
     error = Color(0xFFFFB4AB), onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A), onErrorContainer = Color(0xFFFFDAD6),
-    outline = Color(0xFF726A8C), outlineVariant = Color(0xFF322A4A),
-    scrim = Color.Black, surfaceBright = Color(0xFF322650),
-    surfaceContainerLowest = Color(0xFF06040D), surfaceContainerLow = Color(0xFF0F0B1E),
-    surfaceContainer = Color(0xFF171127), surfaceContainerHigh = Color(0xFF201832),
-    surfaceContainerHighest = Color(0xFF2A2040), surfaceDim = Color(0xFF090713),
+    outline = Color(0xFF777777), outlineVariant = Color(0xFF303030),
+    scrim = Color.Black, surfaceBright = Color(0xFF383838),
+    surfaceContainerLowest = Color(0xFF0A0A0A), surfaceContainerLow = Color(0xFF161616),
+    surfaceContainer = Color(0xFF1C1C1C), surfaceContainerHigh = Color(0xFF202020),
+    surfaceContainerHighest = Color(0xFF2A2A2A), surfaceDim = Color(0xFF101010),
 )
 
 /** The scheme for a choice, also used to paint the theme picker's swatches. */
