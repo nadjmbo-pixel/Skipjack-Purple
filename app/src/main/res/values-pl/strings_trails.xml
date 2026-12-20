@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NBTUBE Focus Trails (P1): local, manually curated learning paths. -->
+    <string name="trail_title">Focus Trails</string>
+    <string name="trail_tile_subtitle">Learning paths and progress</string>
+    <string name="trail_subtitle">Manually ordered paths stored on this phone.</string>
+    <string name="trail_manual_note">Manually curated · not expert-reviewed</string>
+    <string name="trail_count">%1$d trails saved</string>
+    <string name="trail_new">New trail</string>
+    <string name="trail_new_title">New Focus Trail</string>
+    <string name="trail_name_hint">Trail name</string>
+    <string name="trail_goal_hint">Goal (optional)</string>
+    <string name="trail_create">Create</string>
+    <string name="trail_empty_title">No Focus Trails yet</string>
+    <string name="trail_empty_body">Build your own beginner → advanced path: add videos from any video menu, explain why each is included, take notes and mark progress.</string>
+    <string name="trail_progress">%1$d of %2$d done</string>
+    <string name="trail_no_steps">No videos yet. Open the menu on any video and choose Add to Focus Trail.</string>
+    <string name="trail_add_action">Add to Focus Trail</string>
+    <string name="trail_added">Added to %1$s</string>
+    <string name="trail_already">Already in that trail</string>
+    <string name="trail_picker_title">Add to Focus Trail</string>
+    <string name="trail_picker_new">Create a new trail with this video</string>
+    <string name="trail_step_why_empty">Add why this video is included</string>
+    <string name="trail_step_why">Why this video is included</string>
+    <string name="trail_step_note">Personal note</string>
+    <string name="trail_edit_why">Edit reason</string>
+    <string name="trail_edit_note">Edit note</string>
+    <string name="trail_level">Level</string>
+    <string name="trail_beginner">Beginner</string>
+    <string name="trail_intermediate">Intermediate</string>
+    <string name="trail_advanced">Advanced</string>
+    <string name="trail_mark_done">Mark done</string>
+    <string name="trail_mark_not_done">Mark not done</string>
+    <string name="trail_move_up">Move up</string>
+    <string name="trail_move_down">Move down</string>
+    <string name="trail_remove_step">Remove %1$s from trail</string>
+    <string name="trail_delete">Delete trail</string>
+    <string name="trail_export">Export trail</string>
+    <string name="trail_back">Back to trails</string>
+    <string name="trail_saved_note">Note saved</string>
+</resources>

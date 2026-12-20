@@ -113,6 +113,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.LibraryAdd
+import androidx.compose.material.icons.rounded.Toc
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
@@ -140,6 +141,8 @@ fun VideoOptionsSheet(
     video: VideoItem, player: PlayerState, onDismiss: () -> Unit,
     /** Opened in a playlist of the account's: "Remove from …" and what it does (#65). */
     remove: Pair<String, () -> Unit>? = null,
+    /** Opens Focus Trails picker for this video (when the screen provides one). */
+    onAddToTrail: ((VideoItem) -> Unit)? = null,
 ) {
     val c = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -165,6 +168,7 @@ fun VideoOptionsSheet(
             OptionRow(Icons.Rounded.WatchLater, stringResource(R.string.ui_save_to_watch_later)) { player.saveToWatchLater(video); onDismiss() }
         }
         if (!GuestMode.active) OptionRow(Icons.Rounded.LibraryAdd, stringResource(R.string.ui_save_to_playlist)) { onDismiss(); player.openPlaylists(video) }
+        if (!GuestMode.active && onAddToTrail != null) OptionRow(Icons.Rounded.Toc, stringResource(R.string.trail_add_action)) { onAddToTrail(video) }
         if (!video.live && !video.upcoming) OptionRow(Icons.Rounded.Download, stringResource(if (Downloads.isReady(video.id)) R.string.dl_action_done else R.string.dl_action)) {
             onDismiss(); player.downloadTarget = video
         }

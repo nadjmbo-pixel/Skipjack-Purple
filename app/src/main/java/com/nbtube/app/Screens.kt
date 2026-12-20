@@ -551,6 +551,7 @@ fun LibraryScreen(
     val signedIn = Account.signedIn && !GuestMode.active
     var showWrapped by remember { mutableStateOf(false) }
     var showMemory by remember { mutableStateOf(false) }
+    var showTrails by remember { mutableStateOf(false) }
     val wrappedYear = Wrapped.recapYear()
     val localPlaylists = if (GuestMode.active) emptyList()
         else LocalPlaylists.refs().filter { !signedIn || LocalPlaylists.remoteId(it.id) == null }
@@ -583,6 +584,7 @@ fun LibraryScreen(
                 item(key = "wrapped") { WrappedBanner(wrappedYear, { showWrapped = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
             }
             if (!GuestMode.active) {
+                item(key = "trails") { TrailsTile({ showTrails = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
                 item(key = "memory") { MemoryTile({ showMemory = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
             }
             if (!signedIn) {
@@ -662,6 +664,10 @@ fun LibraryScreen(
     if (showMemory) MomentsSheet(
         onOpenAt = { v, ms -> showMemory = false; onOpenAt(v, ms) },
         onDismiss = { showMemory = false },
+    )
+    if (showTrails) TrailsSheet(
+        onOpen = { v -> showTrails = false; onOpen(v) },
+        onDismiss = { showTrails = false },
     )
 }
 

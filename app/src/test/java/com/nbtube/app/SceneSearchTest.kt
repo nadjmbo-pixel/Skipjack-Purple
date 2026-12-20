@@ -64,11 +64,11 @@ class SceneSearchTest {
     fun queriesAreSanitizedIntoFtsPrefixTokens() {
         assertNull(sceneFtsQuery("   "))
         assertNull(sceneFtsQuery("?!..."))
-        assertEquals("norm:memory AND norm:palace*", sceneFtsQuery("Memory, PALACE*"))
+        assertEquals("norm:memory* AND norm:palace*", sceneFtsQuery("Memory, PALACE*"))
         // FTS operators and quotes in raw user input never reach the expression.
-        assertEquals("norm:not AND norm:in AND norm:or AND norm:memory", sceneFtsQuery("NOT \"in\" OR (memory)"))
+        assertEquals("norm:not* AND norm:in* AND norm:or* AND norm:memory*", sceneFtsQuery("NOT \"in\" OR (memory)"))
         // Accents fold, duplicates collapse, and very long words are clipped.
-        assertEquals("norm:cafe AND norm:resume", sceneFtsQuery("Café CAFE résumé"))
+        assertEquals("norm:cafe* AND norm:resume*", sceneFtsQuery("Café CAFE résumé"))
         val long = sceneFtsQuery("a".repeat(200))!!
         assertTrue(long.startsWith("norm:"))
         assertTrue(long.length <= 48 + "norm:*".length)

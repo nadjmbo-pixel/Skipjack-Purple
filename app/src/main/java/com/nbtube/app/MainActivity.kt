@@ -431,6 +431,8 @@ fun MyTubeApp() {
     var optionsFor by remember { mutableStateOf<VideoItem?>(null) }
     // Long-pressed in a playlist of the account's: the sheet also offers "Remove from …" (#65).
     var optionsPlaylist by remember { mutableStateOf<PlaylistRef?>(null) }
+    // Long-press › Add to Focus Trail: picker sheet for the chosen video.
+    var trailPickerFor by remember { mutableStateOf<VideoItem?>(null) }
     // On Shorts the app's video waits, paused, out of sight (no mini-player).
     val hasMini = player.current != null && tab != Tab.Shorts
     // Lists scroll fully clear of the floating nav (and mini-player when present). A wide window
@@ -1166,7 +1168,23 @@ fun MyTubeApp() {
                 val label = if (from.id == "WL") str(R.string.ui_remove_from_watch_later) else str(R.string.ui_remove_from_playlist, from.title)
                 label to { removeFromPlaylist(scope, feed, from, video, player) }
             } else null
-            VideoOptionsSheet(video, player, onDismiss = { optionsFor = null; optionsPlaylist = null }, remove = remove)
+            VideoOptionsSheet(
+                video, player,
+                onDismiss = { optionsFor = null; optionsPlaylist = null },
+                remove = remove,
+                onAddToTrail = if (GuestMode.active) null else { v ->
+                    optionsFor = null
+                    optionsPlaylist = null
+                    trailPickerFor = v
+                },
+            )
+        }
+        trailPickerFor?.let { video ->
+            TrailPickerSheet(
+                video,
+                onMessage = { player.actionMessage = it },
+                onDismiss = { trailPickerFor = null },
+            )
         }
         // No taller than the comments panel opens (the author): its top rests just under the video.
         player.playlistTarget?.let { video -> SaveToPlaylistSheet(player, video, maxHeight = maxHeight - panelRestTop(player)) }

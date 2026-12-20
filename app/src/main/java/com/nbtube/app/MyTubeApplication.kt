@@ -58,6 +58,7 @@ class MyTubeApplication : Application(), ImageLoaderFactory {
         Downloads.init(this)
         LocalPlaylists.init(this)
         SceneIndex.init(this)
+        FocusTrails.init(this)
         // A fresh process: widget buttons drawn by one Android killed may still expect a running player; redraw them.
         WidgetUpdater.update(this)
         SavedSession.init(this)
@@ -73,7 +74,7 @@ class MyTubeApplication : Application(), ImageLoaderFactory {
         // composition. An object first touched on a background thread (BotCheck from PlayerFallback's
         // request) made its state after the player's composition snapshot was taken, and reading it
         // there crashed: "Reading a state that was created after the snapshot was taken" (2026-11-21).
-        listOf<Any>(BotCheck, StreamRecovery, ChannelNames, Dismissed, IncomingLinks, StatusBarOverVideo, SharedVideoTexture, LiveSetting, LiveReminders, Downloads, LocalPlaylists, WatchedStore, RecentVideos, Wrapped, Moments, GuestMode, FeedFilters, SubscriptionGroups, OpenDownloads, AccountSwitcher, SleepTimer, Ambient, Dislikes, FocusMode, SceneIndex)
+        listOf<Any>(BotCheck, StreamRecovery, ChannelNames, Dismissed, IncomingLinks, StatusBarOverVideo, SharedVideoTexture, LiveSetting, LiveReminders, Downloads, LocalPlaylists, WatchedStore, RecentVideos, Wrapped, Moments, GuestMode, FeedFilters, SubscriptionGroups, OpenDownloads, AccountSwitcher, SleepTimer, Ambient, Dislikes, FocusMode, SceneIndex, FocusTrails)
             .forEach { it.hashCode() }
         // Stream URLs are bound to the network they were fetched on: forget them on a switch.
         getSystemService(android.net.ConnectivityManager::class.java)?.registerDefaultNetworkCallback(
