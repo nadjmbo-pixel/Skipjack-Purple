@@ -31,7 +31,7 @@
 | الفرع | الحالة |
 |---|---|
 | `main` | المشروع الكامل الجديد **nbtube** — هذا هو الفرع الرئيسي والعمل الجاري. |
-| `legacy-patch-builder` | محفوظ من المستودع القديم: سكربت `scripts/apply-purple.py` + workflow بناء Skipjack Purple + ملفا `OPENCODE_REFERENCE.md` القديمان. لا يُستخدم الآن. |
+| `legacy-patch-builder` | محفوظ من المستودع القديم: سكربت `scripts/apply-purple.py` + workflow بناء Skipjack Purple + ملفا `OPENCODE_MASTER_BRIEF.md` القديمان. لا يُستخدم الآن. |
 | `fix/startup-hardening` | فرع قديم من المستودع القديم، تُرك دون تعديل. |
 
 ### سلسلة الـ commits المهمة على `main`
@@ -40,11 +40,11 @@
 |---|---|---|
 | `880ae9d` | Move 1.9.10 notes into its section | آخر commit من upstream Skipjack قبل إعادة العلامة. |
 | `ff285b0` | Rebrand as nbtube with Midnight dark monochrome theme | نقل كامل كود Skipjack، تغيير الحزمة إلى `com.nbtube.app`، استبدال الاسم والروابط والنصوص، أزرار/أيقونات جديدة، حذف بطاقات التواصل/التبرع من الواجهة. |
-| `a31aea9` | Match Midnight theme to NBTUBE tokens and import project reference | إضافة `OPENCODE_REFERENCE.md` من المستودع القديم وتعديل الثيم (ثم عُدّل لاحقاً إلى الرمادي/الأزرق). |
+| `a31aea9` | Match Midnight theme to NBTUBE tokens and import project reference | إضافة `OPENCODE_MASTER_BRIEF.md` من المستودع القديم وتعديل الثيم (ثم عُدّل لاحقاً إلى الرمادي/الأزرق). |
 | `52f244d` | Switch nbtube theme and icons to dark monochrome with sky-blue accent | الثيم والأيقونات النهائية: رمادي داكن + لمسة أزرق سماوي. |
 | `5973cff` | CI: rely on preinstalled Android SDK like the previous working workflow | إصلاح سير العمل بعد فشل خطوة `android-actions/setup-android@v3`. |
 
-> ملاحظة: الـ commits `87ddf37` و `7d644c7` الخاصة بإضافة/تحديث `OPENCODE_REFERENCE.md` كانت على `main` القديم، ومحتواها موجود في `main` الحالي (الملف `OPENCODE_REFERENCE.md` أحدث نسخة)، لكن تاريخها موجود في فرع `legacy-patch-builder`.
+> ملاحظة: الـ commits `87ddf37` و `7d644c7` الخاصة بإضافة/تحديث `OPENCODE_MASTER_BRIEF.md` كانت على `main` القديم، ومحتواها موجود في `main` الحالي (الملف `OPENCODE_MASTER_BRIEF.md` أحدث نسخة)، لكن تاريخها موجود في فرع `legacy-patch-builder`.
 
 ### حالة العمل المحلي
 
@@ -58,7 +58,7 @@
 
 - تم استنساخ Skipjack الأصلي مع كامل تاريخه (163 commit + tags) ثم دفع هذا التاريخ إلى `nadjmbo-pixel/Skipjack-Purple` قوةً (force push) مع الحفاظ على العمل القديم في `legacy-patch-builder`.
 - بقيت ملفات المشروع الأصلية كما هي تقريباً، بما فيها `LICENSE` (GPL-3.0) و `CHANGELOG.md` و `docs/`.
-- `OPENCODE_REFERENCE.md` موجود في جذر المستودع، وهو مرجع المنتج/الهوية الذي كتبه المالك (أو وكيل آخر). انتبه: يحتوي على اتجاهات مستقبلية وميزات مقترحة (Scene Search، Video Memory، Focus Trails، Pulse Rooms...) **لم تُنفَّذ بعد**؛ لا تعتبر ما فيه ميزات موجودة.
+- `OPENCODE_MASTER_BRIEF.md` موجود في جذر المستودع، وهو مرجع المنتج/الهوية الذي كتبه المالك (أو وكيل آخر). انتبه: المرجع الحالي هو الوثيقة التنفيذية الجديدة، وتحتوي على اتجاهات وميزات مقترحة (Scene Search، Video Memory، Focus Trails، Pulse Rooms...) **لم تُنفَّذ بعد**؛ لا تعتبر ما فيه ميزات موجودة.
 
 ### 3.2 تغيير اسم الحزمة والهوية البرمجية
 
@@ -76,7 +76,7 @@
 
 ### 3.3 تغيير الاسم والنصوص الظاهرة
 
-- `app/src/main/res/values/strings.xml`: `app_name` = **`nbtube`** (بحروف صغيرة حسب اختيار المالك؛ مرجع `OPENCODE_REFERENCE.md` يكتب الاسم NBTUBE بحروف كبيرة).
+- `app/src/main/res/values/strings.xml`: `app_name` = **`nbtube`** (بحروف صغيرة حسب اختيار المالك؛ مرجع `OPENCODE_MASTER_BRIEF.md` يكتب الاسم NBTUBE بحروف كبيرة).
 - استُبدلت عبارة `Skipjack` بـ `nbtube` في **جميع** ملفات النصوص `app/src/main/res/values*/strings*.xml` لكل اللغات (14 لغة) وفي النصوص البرمجية الظاهرة للمستخدم (عناوين الشاشات، شاشة الإعدادات، الإشعارات، تقارير المشكلة...).
 - بقي مفتاح المورد `captions_look_skipjack` كما هو (اسم مفتاح داخلي) بينما قيمته المعروضة أصبحت `nbtube`؛ وكذلك enum `CaptionSettings.Look.nbtube` (كان `Look.Skipjack`) و`nbtubeTime` في regex السجلات.
 - عناوين الشاشات الرئيسية في `Screens.kt` أصبحت `ScreenHeader(title = "nbtube", ...)`.
@@ -87,7 +87,7 @@
 الملف: `app/src/main/java/com/nbtube/app/Theme.kt`
 
 - أُضيف ثابت `const val SEED_NBTUBE = "#101010"` كمعرّف ثيم nbtube.
-- أُضيف `nbTubeScheme(dark: Boolean)` مع ألوان مكتوبة يدوياً ومطابقة لرموز `OPENCODE_REFERENCE.md` (النسخة الداكنة/الرمادية) مع **لمسة الأزرق السماوي** التي اختارها المالك:
+- أُضيف `nbTubeScheme(dark: Boolean)` مع ألوان مكتوبة يدوياً ومطابقة لرموز `OPENCODE_MASTER_BRIEF.md` (النسخة الداكنة/الرمادية) مع **لمسة الأزرق السماوي** التي اختارها المالك:
 
   **الوضع الداكن (الافتراضي):**
   - `background` / `surface`: `#101010` (Near Black)
@@ -175,11 +175,11 @@
    - `Updater.kt` → `RELEASES_URL`
    - `app/src/test/resources/release_latest.json` و`AppUpdateTest.kt` (إن لزم)
    - `README.md` و`CHANGELOG`/هذه الوثيقة عند الحاجة.
-4. **الهوية البصرية ليست إعادة تصميم كاملة للشاشات.** لم تُطبَّق تصاميم Figma المذكورة في `OPENCODE_REFERENCE.md` ولا تغيير تخطيط الشاشات أو الخطوط أو الأشكال؛ التغيير الحالي: اسم + حزمة + ثيم ألوان افتراضي + أيقونات + نصوص.
-5. **ميزات `OPENCODE_REFERENCE.md` المقترحة غير منفذة:** Scene Search، Video Memory، Focus Trails، Pulse Rooms، Personal Knowledge Vault، Adaptive Stream، وأي تغيير في ترتيب التبويبات أو إعادة هيكلة الشاشات.
-6. **الاسم المعروض:** التطبيق يعرض `nbtube` بحروف صغيرة (حسب اختيار المالك في المحادثة)، بينما مرجع `OPENCODE_REFERENCE.md` يسمّي المنتج `NBTUBE` بحروف كبيرة. إذا أراد المالك الاسم الكبير يجب تعديل `app_name` في `strings.xml` وعناوين `ScreenHeader` إن لزم.
+4. **الهوية البصرية ليست إعادة تصميم كاملة للشاشات.** لم تُطبَّق تصاميم Figma المذكورة في `OPENCODE_MASTER_BRIEF.md` ولا تغيير تخطيط الشاشات أو الخطوط أو الأشكال؛ التغيير الحالي: اسم + حزمة + ثيم ألوان افتراضي + أيقونات + نصوص.
+5. **ميزات `OPENCODE_MASTER_BRIEF.md` المقترحة غير منفذة:** Scene Search، Video Memory، Focus Trails، Pulse Rooms، Personal Knowledge Vault، Adaptive Stream، وأي تغيير في ترتيب التبويبات أو إعادة هيكلة الشاشات.
+6. **الاسم المعروض:** التطبيق يعرض `nbtube` بحروف صغيرة (حسب اختيار المالك في المحادثة)، بينما مرجع `OPENCODE_MASTER_BRIEF.md` يسمّي المنتج `NBTUBE` بحروف كبيرة. إذا أراد المالك الاسم الكبير يجب تعديل `app_name` في `strings.xml` وعناوين `ScreenHeader` إن لزم.
 7. `ContactCard` و`DonateCard` و`DonateUrl` كود ميت غير مستخدم؛ يمكن حذفه لاحقاً إذا رغب المالك.
-8. الثيمات الأصلية ذات الألوان البنفسجية/الملونة (Erica، Lilac Air، Iris...) ما زالت موجودة كخيارات في الإعدادات ضمن `BRAND_THEMES` / `THEME_CHOICES`؛ الافتراضي فقط هو Midnight الجديد. مرجع `OPENCODE_REFERENCE.md` يطلب إزالة أي بقايا بنفسجية من الهوية المعتمدة؛ لم أحذف خيارات الثيمات الأصلية حفاظاً على الوظائف، وهذا قرار يحتاج تأكيد المالك.
+8. الثيمات الأصلية ذات الألوان البنفسجية/الملونة (Erica، Lilac Air، Iris...) ما زالت موجودة كخيارات في الإعدادات ضمن `BRAND_THEMES` / `THEME_CHOICES`؛ الافتراضي فقط هو Midnight الجديد. مرجع `OPENCODE_MASTER_BRIEF.md` يطلب إزالة أي بقايا بنفسجية من الهوية المعتمدة؛ لم أحذف خيارات الثيمات الأصلية حفاظاً على الوظائف، وهذا قرار يحتاج تأكيد المالك.
 9. **الفروع القديمة:** `fix/startup-hardening` لم يُدمج ولم يُفحص؛ `legacy-patch-builder` أرشيف فقط.
 
 ---
@@ -218,7 +218,7 @@ bash scripts/check-strings.sh
 
 ```
 /root/projects/Skipjack-Purple
-├── OPENCODE_REFERENCE.md      # مرجع المنتج والهوية والأفكار المستقبلية (المصدر: المستودع القديم)
+├── OPENCODE_MASTER_BRIEF.md      # مرجع المنتج والهوية والأفكار المستقبلية (المرجع التنفيذي الحالي)
 ├── README.md                  # وصف nbtube الجديد
 ├── CLAUDE.md                  # ملاحظات العمل التقنية (محدّثة الاسم/الحزمة)
 ├── LICENSE                    # GPL-3.0 (باقٍ من upstream)
@@ -246,7 +246,7 @@ app/src/test/
 ```
 
 ### ملفات تمت إضافتها
-- `OPENCODE_REFERENCE.md`
+- `OPENCODE_MASTER_BRIEF.md`
 - `app/src/main/res/drawable/ic_mark_nbtube.xml`
 - `app/src/main/res/drawable/ic_stat_nbtube.xml` (بعد إعادة تسمية `ic_stat_mytube.xml`)
 - هذا الملف `CHATGPT_HANDOFF.md`
@@ -260,7 +260,7 @@ app/src/test/
 
 ## 7. إرشادات لمن سيكمل العمل (ChatGPT)
 
-1. **اقرأ `OPENCODE_REFERENCE.md` أولاً** بوصفه المرجع المنتج/التصميمي للمالك، لكن تذكّر أن أقسام الميزات المستقبلية فيه خطط وليست واقعاً مثبتاً.
+1. **اقرأ `OPENCODE_MASTER_BRIEF.md` أولاً**؛ هو المرجع الوحيد المعتمد للمنتج والتصميم والميزات والأداء وخطة التنفيذ. لا تستخدم أي نسخة قديمة منه.
 2. **لا تحذف وظائف Skipjack** (التشغيل، التحميل، SponsorBlock، Shorts، البث المباشر، الترجمة، الحسابات، التحديث الذاتي...) عند أي إعادة تصميم.
 3. **حافظ على GPL-3.0 وإسناد upstream** في `README.md` و`LICENSE` وأي توزيع.
 4. **راجع الثيم أولاً:** أي تعديل لوني يجب أن يحترم رمزية الهوية:
@@ -295,4 +295,6 @@ app/src/test/
 
 ## 9. خلاصة تنفيذية لـ ChatGPT
 
-المستودع اليوم هو تطبيق **nbtube** كامل وقابل للبناء (CI أخضر)، مبني على Skipjack 1.9.10، بحزمة مستقلة `com.nbtube.app`، وثيم افتراضي داكن/رمادي بأزرق سماوي، وأيقونات جديدة، هوية ونصوص وروابط محدثة. المتبقي هو عمل تصميم/ميزات مستقبلية اختيارية لم يُنفَّذ بعد، وأي خطوة تالية يجب أن تبدأ بفحص `OPENCODE_REFERENCE.md` وحالة `main` والـ CI قبل التعديل.
+> المرجع المعتمد لـ OpenCode هو `OPENCODE_MASTER_BRIEF.md`. الملف القديم `OPENCODE_REFERENCE.md` حُذف من `main` واستُبدل بالوثيقة الجديدة. لا تُعد إنشاءه ولا تعتمد عليه.
+
+المستودع اليوم هو تطبيق **nbtube** كامل وقابل للبناء (CI أخضر)، مبني على Skipjack 1.9.10، بحزمة مستقلة `com.nbtube.app`، وثيم افتراضي داكن/رمادي بأزرق سماوي، وأيقونات جديدة، هوية ونصوص وروابط محدثة. المتبقي هو عمل تصميم/ميزات مستقبلية اختيارية لم يُنفَّذ بعد، وأي خطوة تالية يجب أن تبدأ بفحص `OPENCODE_MASTER_BRIEF.md` وحالة `main` والـ CI قبل التعديل.
