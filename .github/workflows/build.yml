@@ -25,44 +25,7 @@ jobs:
         run: ./scripts/check-strings.sh
 
       - name: Unit tests
-        run: |
-          set -o pipefail
-          ./gradlew testDebugUnitTest --console=plain 2>&1 | tee /tmp/unit-tests.log
-
-      - name: Surface failure diagnostics
-        if: failure()
-        run: |
-          python3 - <<'PY'
-          import glob, xml.etree.ElementTree as ET
-          for f in glob.glob("app/build/test-results/testDebugUnitTest/*.xml"):
-              try:
-                  root = ET.parse(f).getroot()
-              except Exception:
-                  continue
-              for case in root.iter("testcase"):
-                  for fail in case.findall("failure"):
-                      msg = (fail.attrib.get("message") or fail.text or "")[:800].replace("%", "%25").replace("\n", " ")
-                      print("::error::" + case.attrib.get("name", "?") + ": " + msg)
-          PY
-          python3 - <<'PY'
-          import os
-          keys = ("FAILED", "e: file", "error:", "Error:", "What went wrong", "Execution failed", "Caused by", "AssertionError", "Unresolved", "Expecting", "Could not", "AAPT", "Android resource")
-          shown = 0
-          for f in ["/tmp/unit-tests.log"]:
-              if not os.path.exists(f):
-                  continue
-              lines = [l for l in open(f, errors="replace").read().splitlines() if l.strip() and not l.lstrip().startswith("> Task")]
-              hits = [l for l in lines if any(k in l for k in keys)]
-              for line in hits[-8:]:
-                  print("::error::" + line.replace("%", "%25").replace("\r", "")[:900])
-                  shown += 1
-              if not hits:
-                  for line in lines[-8:]:
-                      print("::error::" + line.replace("%", "%25").replace("\r", "")[:900])
-                      shown += 1
-          if not shown:
-              print("::error::No diagnostic log was produced")
-          PY
+        run: ./gradlew testDebugUnitTest --console=plain
 
       - name: Assemble debug APK
         run: ./gradlew assembleDebug --console=plain
@@ -74,22 +37,7 @@ jobs:
           if-no-files-found: error
 
       - name: Assemble release APK (minified)
-        id: release
-        run: |
-          set -o pipefail
-          ./gradlew assembleRelease --console=plain 2>&1 | tee /tmp/release.log
-
-      - name: Surface release failure diagnostics
-        if: failure()
-        run: |
-          python3 - <<'PY'
-          import os
-          keys = ("FAILED", "e: file", "error:", "Error:", "What went wrong", "Execution failed", "Caused by", "Missing class", "R8", "AAPT", "Android resource", "Could not")
-          lines = [l for l in open("/tmp/release.log", errors="replace").read().splitlines() if l.strip() and not l.lstrip().startswith("> Task")]
-          hits = [l for l in lines if any(k in l for k in keys)]
-          for line in (hits or lines)[-10:]:
-              print("::error::" + line.replace("%", "%25").replace("\r", "")[:900])
-          PY
+        run: ./gradlew assembleRelease --console=plain
 
       - uses: actions/upload-artifact@v4
         with:
