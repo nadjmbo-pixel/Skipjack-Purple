@@ -226,7 +226,23 @@ fun HomeScreen(
                 }
             }, scrollToTop = scrollToTop, indicatorTop = top, gridExtra = shortsCard)
         } else {
+            val localContinue = if (GuestMode.active) emptyList() else RecentVideos.unfinished().take(12)
             LazyColumn(state = state, contentPadding = contentPadding.withTop(top)) {
+                item(key = "searchEntry") { HomeSearchEntry(onSearch, Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)) }
+                if (localContinue.isNotEmpty()) item(key = "localContinue") {
+                    Column {
+                        SectionTitle(stringResource(R.string.home_continue_watching))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            items(localContinue, key = { "local-cw-" + it.id }) { video ->
+                                ContinueWatchingCard(video) { onOpen(video) }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
                 item {
                     EmptyState(
                         icon = Icons.Rounded.Subscriptions,
