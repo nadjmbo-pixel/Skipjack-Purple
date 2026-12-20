@@ -80,7 +80,7 @@ jobs:
           ./gradlew assembleRelease --console=plain 2>&1 | tee /tmp/release.log
 
       - name: Surface release failure diagnostics
-        if: steps.release.outcome == 'failure'
+        if: failure()
         run: |
           python3 - <<'PY'
           import os
