@@ -25,10 +25,14 @@ jobs:
         run: ./scripts/check-strings.sh
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --console=plain 2>&1 | tee /tmp/unit-tests.log
+        run: |
+          set -o pipefail
+          ./gradlew testDebugUnitTest --console=plain 2>&1 | tee /tmp/unit-tests.log
 
       - name: Assemble debug APK
-        run: ./gradlew assembleDebug --console=plain 2>&1 | tee /tmp/assemble-debug.log
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --console=plain 2>&1 | tee /tmp/assemble-debug.log
 
       - name: Upload failure diagnostics
         if: failure()
