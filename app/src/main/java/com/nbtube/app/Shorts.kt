@@ -289,6 +289,8 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     var feedVersion by mutableIntStateOf(0)
         private set
     private var next: String? = null
+    /** Region/language context of the discovery feed's [next] token. */
+    private var tokenContext: String? = null
     private var pageJob: Job? = null
     private var moreFailedAt = 0L
 
@@ -362,15 +364,30 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     private var pixels = IntArray(0)
     private var spare = IntArray(0)
 
+    private val countryListener: (String?) -> Unit = { onCountryChanged() }
+
     init {
-        // Last time's bank first: these play at once, before any request.
-        val banked = ShortsBank.entries()
-        if (banked.isNotEmpty()) {
-            items = banked.map { it.item }
-            banked.forEach { details[it.item.id] = it.details() }
-            next = ShortsBank.next
-            feedVersion++
+        // Last time's bank first: these play at once, before any request. A bank from another
+        // country context is discarded instead of shown or continued under the new one.
+        val context = CountryPreference.contextKey
+        val bankContext = ShortsBank.nextContext
+        val bankFits = bankContext == null || tokenMatchesContext(bankContext, context)
+        if (bankFits) {
+            val banked = ShortsBank.entries()
+            if (banked.isNotEmpty()) {
+                items = banked.map { it.item }
+                banked.forEach { details[it.item.id] = it.details() }
+                val savedNext = ShortsBank.next
+                if (savedNext != null && (bankContext == null || tokenMatchesContext(bankContext, context))) {
+                    next = savedNext
+                    tokenContext = context
+                }
+                feedVersion++
+            }
+        } else {
+            scope.launch(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { ShortsBank.clear("country context changed") }
         }
+        CountryPreference.addListener(countryListener)
         // Shortly after the app opens (its own pages load first), then every 1.5 s for good.
         scope.launch { delay(3_000); while (isActive) { if (ShortsSetting.enabled) fillBank(); delay(1_500) } }
     }
@@ -384,11 +401,13 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
         if (active) return
         bankJob?.cancel()
         pageJob?.cancel()
+        bankingId = null
         loading = false
         pendingFresh = false
         releasePlayers()
         items = emptyList()
         next = null
+        tokenContext = null
         index = 0
         feedVersion++
         scope.launch(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { ShortsBank.clear() }
@@ -402,7 +421,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     // ── Someone's shorts (a channel's) in place of the feed ──
 
     /** The feed and its spot, put aside while a [ShortsList] plays; back on [closeList] or [leave]. */
-    private class SavedFeed(val items: List<VideoItem>, val next: String?, val index: Int)
+    private class SavedFeed(val items: List<VideoItem>, val next: String?, val index: Int, val tokenContext: String?)
     private var saved: SavedFeed? = null
     private var listMore: (suspend (String) -> FeedPage)? = null
     /** A channel's shorts are playing instead of the feed. */
@@ -415,7 +434,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
      */
     fun openList(list: ShortsList) {
         if (list.items.isEmpty()) return
-        if (saved == null) saved = SavedFeed(items, next, index)
+        if (saved == null) saved = SavedFeed(items, next, index, tokenContext)
         bankJob?.cancel()
         swapFeed(list.items, list.next, list.start.coerceIn(list.items.indices))
         listMore = list.more
@@ -425,8 +444,16 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     fun closeList() {
         val back = saved ?: return
         saved = null
-        swapFeed(back.items, back.next, back.index)
         listMore = null
+        if (back.items.isEmpty()) {
+            // The country changed while a channel's list played: start the discovery feed afresh.
+            swapFeed(emptyList(), null, 0)
+            tokenContext = null
+            if (active) refresh()
+            return
+        }
+        tokenContext = back.tokenContext
+        swapFeed(back.items, back.next, back.index)
     }
 
     private fun swapFeed(list: List<VideoItem>, token: String?, at: Int) {
@@ -485,8 +512,10 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
             loading = false
             items = back.items
             next = back.next
+            tokenContext = back.tokenContext
             index = back.index
             feedVersion++
+            if (items.isEmpty()) refresh()
         }
         // Next time it opens on a short not seen yet (the bank's next one), like YouTube.
         else if (current?.id in viewed && index < items.lastIndex) {
@@ -623,12 +652,15 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
         pageJob?.cancel()
         loading = true
         error = null
+        val ctx = CountryPreference.contextKey
         pageJob = scope.launch {
             runCatching { InnerTube.shorts() }
                 .onSuccess { page ->
+                    if (CountryPreference.contextKey != ctx) return@onSuccess
                     releasePlayers()
                     items = page.videos
                     next = page.next
+                    tokenContext = if (next != null) ctx else null
                     index = 0
                     feedVersion++
                     ShortsBank.setNext(next)
@@ -638,37 +670,83 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
                 }
                 .onFailure {
                     if (it is CancellationException) throw it
+                    if (CountryPreference.contextKey != ctx) return@onFailure
                     AppLog.w(TAG, "shorts: feed failed", it)
                     // InnerTube.shorts says "YouTube didn't offer any Shorts right now." (English) when there's no seed.
                     error = if (it is java.io.IOException && it.message?.startsWith("YouTube didn't") == true) str(R.string.shorts_none_offered) else YouTube.friendlyError(it)
                 }
-            loading = false
+            if (CountryPreference.contextKey == ctx) loading = false
         }
     }
 
     private fun loadMore() {
         val token = next ?: return
         if (loading || SystemClock.elapsedRealtime() - moreFailedAt < 10_000) return
-        loading = true
         // A channel's list pages on through that channel; the feed through its reel sequence.
         val more = listMore
+        val ctx = CountryPreference.contextKey
+        if (more == null && !tokenMatchesContext(tokenContext, ctx)) {
+            // Never reuse a reel sequence token across country/language contexts.
+            next = null; tokenContext = null; ShortsBank.setNext(null)
+            return
+        }
+        loading = true
         pageJob = scope.launch {
+            if (more == null && !tokenMatchesContext(tokenContext, ctx)) {
+                // Country changed before this continuation started: drop the stale token.
+                loading = false; next = null; tokenContext = null; ShortsBank.setNext(null)
+                return@launch
+            }
             runCatching { more?.invoke(token) ?: InnerTube.shorts(token) }
                 .onSuccess { page ->
+                    if (more == null && CountryPreference.contextKey != ctx) return@onSuccess
                     val seen = items.mapTo(HashSet()) { it.id }
                     items = items + page.videos.filter { seen.add(it.id) }
                     next = page.next
-                    if (more == null) ShortsBank.setNext(next)
+                    if (more == null) {
+                        tokenContext = if (next != null) ctx else null
+                        ShortsBank.setNext(next)
+                    }
                 }
                 .onFailure {
                     if (it is CancellationException) throw it
+                    if (more == null && CountryPreference.contextKey != ctx) return@onFailure
                     AppLog.w(TAG, "shorts: next page failed", it)
                     moreFailedAt = SystemClock.elapsedRealtime()
                     // A kept token can go stale (the bank's, from days ago): start a new sequence.
-                    if (more == null && items.isNotEmpty()) { next = null; ShortsBank.setNext(null); pendingFresh = true }
+                    if (more == null && items.isNotEmpty()) { next = null; tokenContext = null; ShortsBank.setNext(null); pendingFresh = true }
                 }
-            loading = false
+            if (more != null || CountryPreference.contextKey == ctx) loading = false
         }
+    }
+
+    /**
+     * Country Experience changed. A reel sequence, the shorts banked from it and its continuation
+     * token all belong to the old region: cancel the in-flight page, drop them and reload when
+     * Shorts is on screen (the bank loop loads a fresh sequence otherwise). A channel's Shorts
+     * list is not regional discovery, so it keeps playing; its saved feed is replaced by a fresh
+     * one when the list closes.
+     */
+    fun onCountryChanged() {
+        scope.launch(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { ShortsBank.clear("country changed") }
+        if (saved != null) {
+            // Channel list playing: discard the old discovery feed put aside, keep the list.
+            saved = SavedFeed(emptyList(), null, 0, null)
+            return
+        }
+        pageJob?.cancel()
+        bankJob?.cancel()
+        bankingId = null
+        loading = false
+        pendingFresh = false
+        releasePlayers()
+        items = emptyList()
+        next = null
+        tokenContext = null
+        index = 0
+        error = null
+        feedVersion++
+        if (active) refresh()
     }
 
     private var pendingFresh = false
@@ -678,16 +756,19 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
         if (loading) return
         pendingFresh = false
         loading = true
+        val ctx = CountryPreference.contextKey
         pageJob = scope.launch {
             runCatching { InnerTube.shorts() }
                 .onSuccess { page ->
+                    if (CountryPreference.contextKey != ctx) return@onSuccess
                     val seen = items.mapTo(HashSet()) { it.id }
                     items = items + page.videos.filter { seen.add(it.id) }
                     next = page.next
+                    tokenContext = if (next != null) ctx else null
                     ShortsBank.setNext(next)
                 }
                 .onFailure { if (it is CancellationException) throw it; AppLog.w(TAG, "shorts: fresh sequence failed", it) }
-            loading = false
+            if (CountryPreference.contextKey == ctx) loading = false
         }
     }
 

@@ -248,6 +248,16 @@ fun MyTubeApp() {
     val appContext = LocalContext.current.applicationContext
     val lib = remember { LibraryData(scope, appContext) }
     val search = remember { SearchState(scope) { lib.channels } }
+    // Country Experience: a new pick cancels/starts over affected discovery feeds and drops only
+    // their regional caches. ShortsState listens to the same change itself.
+    DisposableEffect(lib, search) {
+        val onCountryChange: (String?) -> Unit = { _ ->
+            lib.onCountryChanged()
+            search.onCountryChanged()
+        }
+        CountryPreference.addListener(onCountryChange)
+        onDispose { CountryPreference.removeListener(onCountryChange) }
+    }
     LaunchedEffect(Account.signedIn) { if (Account.signedIn) lib.warmUp() }
     // Another account picked (or signed in / out): its feeds, library and bells take over.
     LaunchedEffect(Account.revision) {
