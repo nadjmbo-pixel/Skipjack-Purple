@@ -68,6 +68,10 @@ NBTUBE uses an original **Midnight** visual identity: near-black surfaces, graph
 
 See the [performance plan](docs/performance.md), [release readiness notes](docs/release-readiness.md) and [changelog](CHANGELOG.md).
 
+## Country Experience — implementation brief
+
+The planned Country Experience feature is tracked in [Issue #3](https://github.com/nadjmbo-pixel/nbtube/issues/3). The detailed implementation reference for coding agents is [docs/COUNTRY_EXPERIENCE_IMPLEMENTATION.md](docs/COUNTRY_EXPERIENCE_IMPLEMENTATION.md). OpenCode and contributors should read that document before implementing the feature. It is a specification; the feature is not considered implemented until code, tests and builds are complete.
+
 ## Build from source
 
 Requirements: JDK 21 and Android SDK.
