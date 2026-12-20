@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.WatchLater
@@ -182,9 +183,26 @@ fun HomeScreen(
                 },
                 header = {
                 // Always present (empty until YouTube sends chips) so their arrival never shifts the list.
+                item(key = "searchEntry") { HomeSearchEntry(onSearch, Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp)) }
                 item(key = "chips") {
                     if (home.chips.isNotEmpty()) HomeChips(home.chips, home.chip, home::selectChip)
                     else if (home.waiting || (home.loading && home.videos.isEmpty())) HomeChipsSkeleton()
+                }
+                // Continue watching comes only from real local progress, and only on the plain feed.
+                val continueWatching = if (GuestMode.active) emptyList() else RecentVideos.unfinished().take(12)
+                if (continueWatching.isNotEmpty() && home.chip?.token == null) item(key = "homeContinue") {
+                    Column {
+                        SectionTitle(stringResource(R.string.home_continue_watching))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            items(continueWatching, key = { "home-cw-" + it.id }) { video ->
+                                ContinueWatchingCard(video) { onOpen(video) }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
                 }
                 // Only on the plain feed ("All"), never under a topic chip.
                 val subShorts = lib.subscriptions.shorts
@@ -238,6 +256,32 @@ fun HomeScreen(
         },
         onDismiss = { showFit = false },
     )
+}
+
+/** Compact Home search entry: one tap opens the Search/Discover tab without a modal keyboard. */
+@Composable
+private fun HomeSearchEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
+    Row(
+        modifier
+            .fillMaxWidth()
+            .pressable(pressedScale = 0.98f, onClick = onClick)
+            .clip(RoundedCornerShape(16.dp))
+            .background(c.surfaceContainerLow)
+            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Search, null, tint = c.primary, modifier = Modifier.size(19.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            stringResource(R.string.home_search_entry),
+            color = c.onSurfaceVariant,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
@@ -586,7 +630,8 @@ fun LibraryScreen(
                 item(key = "wrapped") { WrappedBanner(wrappedYear, { showWrapped = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
             }
             if (!GuestMode.active) {
-                item(key = "vault") { VaultTile({ showVault = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
+                item(key = "studyTitle") { SectionTitle(stringResource(R.string.library_study_title)) }
+                item(key = "vault") { VaultTile({ showVault = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp)) }
                 item(key = "trails") { TrailsTile({ trailStartId = null; showTrails = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
                 item(key = "memory") { MemoryTile({ showMemory = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
             }

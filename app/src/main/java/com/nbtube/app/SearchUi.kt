@@ -331,9 +331,7 @@ fun SearchScreen(
                         action = { PillButton(stringResource(R.string.ui_try_again), { state.retry() }) },
                     )
                 }
-                state.submitted.isEmpty() -> Box(Modifier.padding(top = top)) {
-                    EmptyState(Icons.Rounded.TravelExplore, stringResource(R.string.ui_search_intro_title), stringResource(R.string.ui_search_intro_body))
-                }
+                state.submitted.isEmpty() -> DiscoverEmpty(Modifier.padding(top = top)) { showScene = true }
                 else -> Results(state, contentPadding.withTop(top), scrollToTop, onOpen, onOpenAt, onOpenPlaylist, firstResult, onFilters = { showFilters = true }, onSceneSearch = { showScene = true })
             }
         }
@@ -352,6 +350,61 @@ fun SearchScreen(
         onChannel = { ch -> showLocal = false; dismissKeyboard(); openChannel("https://www.youtube.com/channel/${ch.id}") },
         onDismiss = { showLocal = false },
     )
+}
+
+/** Discover's blank slate: the product promise and a direct entry into local Scene Search. */
+@Composable
+private fun DiscoverEmpty(modifier: Modifier, onSceneSearch: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Column(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 36.dp)) {
+        Text(
+            stringResource(R.string.ui_search_intro_title),
+            fontFamily = RoundedHeavy,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 26.sp,
+            lineHeight = 30.sp,
+            letterSpacing = (-0.8).sp,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.ui_search_intro_body),
+            color = c.onSurfaceVariant,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            lineHeight = 20.sp,
+        )
+        Spacer(Modifier.height(24.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .pressable(pressedScale = 0.98f, onClick = onSceneSearch)
+                .clip(RoundedCornerShape(22.dp))
+                .background(c.surfaceContainerLow)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(c.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Subtitles, null, tint = c.onPrimaryContainer, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.discover_scene_title), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(R.string.discover_scene_body),
+                    color = c.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 16.sp,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.Rounded.ChevronRight, null, tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        }
+    }
 }
 
 /** The 60 dp field; while typing over results, its leading icon is a Back arrow that returns to them. */
