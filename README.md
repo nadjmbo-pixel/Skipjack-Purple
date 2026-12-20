@@ -11,8 +11,9 @@ download, sign-in and privacy functionality of the original project is preserved
 
 - **Identity:** app name `nbtube`, application ID/package `com.nbtube.app`, independent install
   alongside Skipjack.
-- **Look:** new default *Midnight* theme — near-black neutral surfaces, grey containers and a single
-  violet accent — dark mode with pure-black AMOLED surfaces by default. All upstream themes remain
+- **Look:** new default *Midnight* theme using the NBTUBE palette (Void `#090713`, Obsidian
+  `#130E24`, NBTUBE Violet `#6B38E8`, Electric Lilac `#BBA0FF`, `#F5F2FC` text): dark mode by
+  default, near-black violet-tinted surfaces and one violet accent. All upstream themes remain
   available in Settings › Appearance.
 - **Icons:** new violet-on-black play mark, adaptive launcher icon set, notification and widget
   colours, and status-bar glyph.
