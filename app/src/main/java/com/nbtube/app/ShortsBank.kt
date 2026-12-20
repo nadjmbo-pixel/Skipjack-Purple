@@ -231,13 +231,26 @@ object ShortsBank {
                 // Only shorts whose bytes are all still there (the system may clear the cache).
                 if (complete(e)) loaded += e
             }
+            val currentContext = CountryPreference.contextKey
+            // A bank from another country/language is not offered or continued under this one.
+            val staleContext = loadedNext != null && loadedContext != null && !tokenMatchesContext(loadedContext, currentContext)
+            if (staleContext) {
+                if (generation == startedGeneration) {
+                    next = null
+                    nextContext = null
+                    save()
+                    cleanup(emptySet())
+                }
+                AppLog.i("MyTube", "shorts bank: dropped (country context changed)")
+                return@runCatching
+            }
             // Runs on its own thread at startup; entries() is read from the UI thread.
             // A country change/clear while reading wins: the old bank never lands after it.
             synchronized(entries) {
                 if (generation == startedGeneration) {
                     loaded.forEach { entries[it.item.id] = it }
                     next = loadedNext
-                    nextContext = loadedContext
+                    nextContext = if (loadedNext != null) loadedContext ?: currentContext else null
                 }
             }
         }.onFailure { AppLog.w("MyTube", "shorts bank: unreadable index; starting empty", it) }

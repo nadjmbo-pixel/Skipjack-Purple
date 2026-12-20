@@ -46,14 +46,14 @@ class CountryExperienceTest {
             private val puts = HashMap<String, Any?>()
             private val removals = HashSet<String>()
             private var clearing = false
-            override fun putString(key: String?, value: String?): SharedPreferences.Editor = apply { puts[key.orEmpty()] = value }
-            override fun putStringSet(key: String?, values: MutableSet<String>?): SharedPreferences.Editor = apply { puts[key.orEmpty()] = values }
-            override fun putInt(key: String?, value: Int): SharedPreferences.Editor = apply { puts[key.orEmpty()] = value }
-            override fun putLong(key: String?, value: Long): SharedPreferences.Editor = apply { puts[key.orEmpty()] = value }
-            override fun putFloat(key: String?, value: Float): SharedPreferences.Editor = apply { puts[key.orEmpty()] = value }
-            override fun putBoolean(key: String?, value: Boolean): SharedPreferences.Editor = apply { puts[key.orEmpty()] = value }
-            override fun remove(key: String?): SharedPreferences.Editor = apply { removals += key.orEmpty() }
-            override fun clear(): SharedPreferences.Editor = apply { clearing = true }
+            override fun putString(key: String?, value: String?): SharedPreferences.Editor = also { puts[key.orEmpty()] = value }
+            override fun putStringSet(key: String?, values: MutableSet<String>?): SharedPreferences.Editor = also { puts[key.orEmpty()] = values }
+            override fun putInt(key: String?, value: Int): SharedPreferences.Editor = also { puts[key.orEmpty()] = value }
+            override fun putLong(key: String?, value: Long): SharedPreferences.Editor = also { puts[key.orEmpty()] = value }
+            override fun putFloat(key: String?, value: Float): SharedPreferences.Editor = also { puts[key.orEmpty()] = value }
+            override fun putBoolean(key: String?, value: Boolean): SharedPreferences.Editor = also { puts[key.orEmpty()] = value }
+            override fun remove(key: String?): SharedPreferences.Editor = also { removals += key.orEmpty() }
+            override fun clear(): SharedPreferences.Editor = also { clearing = true }
             override fun commit(): Boolean { apply(); return true }
             override fun apply() {
                 if (clearing) data.clear()

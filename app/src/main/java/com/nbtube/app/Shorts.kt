@@ -273,6 +273,8 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
     /** Shorts seen this session (on screen at least once): never banked, never offered again. */
     private val viewed = HashSet<String>()
     private var bankJob: Job? = null
+    /** Serializes bank clears (and a feed start waiting on one) off the main thread. */
+    private var bankClearJob: Job? = null
     private var bankingId: String? = null
     private val bankFailed = HashSet<String>()
     /** The app's own video is waiting on the network (set by the shell); the bank holds off then. */
@@ -385,7 +387,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
                 feedVersion++
             }
         } else {
-            scope.launch(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { ShortsBank.clear("country context changed") }
+            clearBank("country context changed")
         }
         CountryPreference.addListener(countryListener)
         // Shortly after the app opens (its own pages load first), then every 1.5 s for good.
@@ -410,7 +412,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
         tokenContext = null
         index = 0
         feedVersion++
-        scope.launch(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { ShortsBank.clear() }
+        clearBank("Shorts turned off")
     }
 
     private fun ShortsBank.Entry.details() = VideoDetails(
@@ -449,7 +451,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
             // The country changed while a channel's list played: start the discovery feed afresh.
             swapFeed(emptyList(), null, 0)
             tokenContext = null
-            if (active) refresh()
+            if (active) loadWhenBankClearDone(requireActive = true)
             return
         }
         tokenContext = back.tokenContext
@@ -481,7 +483,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
         active = true
         // Players still being let go from last time carry on going in the background (none is in use).
         markShown()
-        if (items.isEmpty() && !loading) refresh()
+        if (items.isEmpty() && !loading) loadWhenBankClearDone(requireActive = true)
         loop = scope.launch { while (isActive) { tick(); delay(TickMs) } }
     }
 
@@ -515,7 +517,7 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
             tokenContext = back.tokenContext
             index = back.index
             feedVersion++
-            if (items.isEmpty()) refresh()
+            if (items.isEmpty()) loadWhenBankClearDone(requireActive = false)
         }
         // Next time it opens on a short not seen yet (the bank's next one), like YouTube.
         else if (current?.id in viewed && index < items.lastIndex) {
@@ -728,7 +730,8 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
      * one when the list closes.
      */
     fun onCountryChanged() {
-        scope.launch(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { ShortsBank.clear("country changed") }
+        val ctx = CountryPreference.contextKey
+        clearBank("country changed")
         if (saved != null) {
             // Channel list playing: discard the old discovery feed put aside, keep the list.
             saved = SavedFeed(emptyList(), null, 0, null)
@@ -746,7 +749,32 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
         index = 0
         error = null
         feedVersion++
-        if (active) refresh()
+        if (active) loadWhenBankClearDone(requireActive = true, ctx = ctx)
+    }
+
+    /** Clears the bank off the main thread, after any clear already queued. */
+    private fun clearBank(reason: String) {
+        val previous = bankClearJob
+        bankClearJob = scope.launch {
+            previous?.join()
+            withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { ShortsBank.clear(reason) }
+        }
+    }
+
+    /** Starts the feed once a pending bank clear has finished, so a new token isn't wiped by an old clear. */
+    private fun loadWhenBankClearDone(requireActive: Boolean = true, ctx: String = CountryPreference.contextKey) {
+        fun go() {
+            if (CountryPreference.contextKey != ctx) return
+            if (requireActive && !active) return
+            if (saved == null && items.isEmpty() && !loading) refresh()
+        }
+        val pending = bankClearJob
+        if (pending?.isActive == true) {
+            bankClearJob = scope.launch {
+                pending.join()
+                go()
+            }
+        } else go()
     }
 
     private var pendingFresh = false
@@ -889,8 +917,9 @@ class ShortsState(context: Context, private val scope: CoroutineScope) {
      * loaded; elsewhere: the app's video isn't waiting on it). Runs every 1.5 s, app open or not.
      */
     private fun fillBank() {
-        // The bank is the feed's; it waits while a channel's shorts play.
+        // The bank is the feed's; it waits while a channel's shorts play or its clear runs.
         if (saved != null) return
+        if (bankClearJob?.isActive == true) return
         val list = items
         if (list.isEmpty()) { if (!active && !loading && error == null) refresh(); return }
         if (pendingFresh) appendFresh()
