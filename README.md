@@ -1,6 +1,6 @@
-# nbtube
+# NBTUBE — Video & Learning
 
-**YouTube with the lights off.** An ad-free YouTube player for Android, rebuilt with its own identity: dark monochrome surfaces, one sky-blue accent, and the **nbtube** name and icon.
+**Your video space. Your learning space.** An ad-free YouTube experience for Android, with private local tools for searching, saving and organizing what you watch. An ad-free YouTube player for Android, rebuilt with its own identity: dark monochrome surfaces, one sky-blue accent, and the **nbtube** name and icon.
 
 nbtube is based on [Skipjack](https://github.com/arnauluengo/Skipjack) by [@arnauluengo](https://github.com/arnauluengo), licensed under GPL-3.0. The upstream playback, library, download, sign-in and privacy functionality is retained alongside the additions below.
 
