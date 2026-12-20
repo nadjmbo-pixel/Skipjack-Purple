@@ -66,20 +66,30 @@ object AppLog {
     private val writer = Executors.newSingleThreadExecutor { r -> Thread(r, "skipjack-log").apply { isDaemon = true } }
     private val stampFormat = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
 
-    /** Loads what the last runs noted, then appends from here on. Right after [CrashLog.install]. */
+    /**
+     * Loads what the last runs noted, then appends from here on. Right after [CrashLog.install].
+     * The previous log is read on the writer thread, so startup never blocks on disk I/O; lines
+     * logged in the meantime are queued behind this job on the same single writer.
+     */
     fun init(context: Context) {
         val f = File(File(context.filesDir, "diagnostics").apply { mkdirs() }, "log.txt")
-        val earlier = runCatching { if (f.exists()) f.readLines() else emptyList() }.getOrDefault(emptyList())
         synchronized(lock) {
-            val now = lines.toList()
-            lines.clear()
-            earlier.takeLast(KeptLines).forEach(lines::addLast)
-            lines.addLast("${stamp()} - ── nbtube ${BuildConfig.VERSION_NAME} started ──")
-            now.forEach(lines::addLast)
-            while (lines.size > KeptLines) lines.removeFirst()
             file = f
+            lines.addLast("${stamp()} - ── nbtube ${BuildConfig.VERSION_NAME} started ──")
         }
-        rewrite()
+        writer.execute {
+            runCatching {
+                val earlier = runCatching { if (f.exists()) f.readLines() else emptyList() }.getOrDefault(emptyList())
+                synchronized(lock) {
+                    val now = lines.toList()
+                    lines.clear()
+                    earlier.takeLast(KeptLines).forEach(lines::addLast)
+                    now.forEach(lines::addLast)
+                    while (lines.size > KeptLines) lines.removeFirst()
+                }
+                rewriteNow()
+            }
+        }
     }
 
     fun i(tag: String, message: String) {

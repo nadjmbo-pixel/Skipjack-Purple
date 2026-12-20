@@ -77,3 +77,26 @@ budget is known (16.7 ms at 60 Hz).
   counts for Home/feed and player progress before changing state structures.
 - Measure APK/installed size before/after any dependency or resource change; do not remove working
   capabilities without a measured reason.
+
+## Static startup/I/O audit (2026-12-20, no device numbers)
+
+Inspected `MyTubeApplication.onCreate`, `AppLog.init`, `Updater.init`, `CaptionTranslator.refresh`,
+`SceneIndex`, Coil image loading, `Thumbnail` and the feed/card composition path. Found and fixed
+three concrete main-thread/startup issues without changing feature behavior:
+
+1. **Diagnostics log loading** (`Diagnostics.kt`): `AppLog.init` used to read the whole previous
+   log synchronously on the application main thread. It now installs the log file and start marker
+   immediately, then loads/prepends the previous lines on the existing single writer thread. New
+   log lines are queued behind that job, so ordering is preserved and startup does not block on disk.
+2. **Update APK cleanup** (`Updater.kt`): the cache-directory listing/deletion in `init` moved to
+   `Dispatchers.IO`; only reading the small saved-release preference stays in `init`.
+3. **Caption model listing** (`Captions.kt`): `CaptionTranslator.refresh()` now runs the ML Kit
+   model query on `Dispatchers.IO` instead of dispatching it from a main-thread view of the call.
+
+Already in place from earlier work: Shorts bank init on a named background thread; SceneIndex stats
+and all search/index writes on `Dispatchers.IO`; stream prefetch/extraction off main; Adaptive
+Stream is synchronous and makes no I/O; Knowledge Vault only reads in-memory stores; no new ad or
+tracking SDKs, so no background telemetry work was added.
+
+These are static/source audits only. Confirm the launch and scroll deltas against the device
+checklist above before claiming any measured speed-up.

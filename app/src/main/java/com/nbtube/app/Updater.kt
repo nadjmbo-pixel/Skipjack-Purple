@@ -160,8 +160,13 @@ object AppUpdate {
         // Shown straight away from the last check; the daily check corrects it.
         available = savedRelease()?.takeIf { isNewer(it.version) }
         // An installed update leaves its APK behind; keep only the one still to install.
-        val keep = available?.let { apkFile(it).name }
-        dir().listFiles()?.forEach { if (it.name != keep) it.delete() }
+        // Disk listing and deletion run off the main thread so startup stays light.
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                val keepName = available?.let { "nbtube-${it.version}.apk" }
+                dir().listFiles()?.forEach { if (it.name != keepName) it.delete() }
+            }
+        }
     }
 
     /** Called whenever a window comes to the front; looks GitHub up at most once a day, and on a new version's first start. */

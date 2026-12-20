@@ -346,7 +346,7 @@ object CaptionTranslator {
 
     fun refresh() {
         scope.launch {
-            runCatching { RemoteModelManager.getInstance().getDownloadedModels(TranslateRemoteModel::class.java).await() }
+            runCatching { withContext(Dispatchers.IO) { RemoteModelManager.getInstance().getDownloadedModels(TranslateRemoteModel::class.java).await() } }
                 .onSuccess { models -> downloaded = models.map { it.language }.toSet() + TranslateLanguage.ENGLISH }
                 .onFailure { AppLog.w(TAG, "captions: couldn't list translation models", it) }
         }
