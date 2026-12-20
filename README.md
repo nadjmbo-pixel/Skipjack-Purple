@@ -66,7 +66,7 @@ Your notes, trails and knowledge library are stored locally on your device.
 
 <blockquote>
   <strong>Quick download</strong><br>
-  <a href="https://github.com/nadjmbo-pixel/nbtube/releases/download/nightly/app-debug.apk">Download the latest NBTUBE APK</a>
+  <a href="https://github.com/nadjmbo-pixel/nbtube/releases/download/nightly/NBTUBE.apk">Download the latest NBTUBE APK</a>
 </blockquote>
 
 ## Build from source
@@ -79,7 +79,7 @@ cd nbtube
 ./gradlew assembleDebug
 ```
 
-The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+The debug APK is generated at `app/build/outputs/apk/debug/NBTUBE.apk`.
 
 ## Project
 
