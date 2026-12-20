@@ -113,6 +113,7 @@ import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.LiveTv
@@ -178,6 +179,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -975,6 +980,7 @@ private fun summaryOf(page: SettingsPage): String = when (page) {
         )
     SettingsPage.Shorts -> stringResource(if (ShortsSetting.enabled) R.string.ui_shorts_on_line else R.string.settings_off)
     SettingsPage.YourFeed -> listOfNotNull(
+        countrySummary(),
         if (FeedFilters.mutedChannels.isNotEmpty()) stringResource(R.string.settings_blocked_count, FeedFilters.mutedChannels.size.toString()) else null,
         if (FeedFilters.hideAi) stringResource(R.string.settings_ai_hidden) else null,
         if (FeedFilters.hideWatched) stringResource(R.string.feed_hide_watched) else null,
@@ -1087,6 +1093,14 @@ private fun entries(): List<Entry> = buildList {
     add(Entry(fc, "focus_from", str(R.string.settings_focus_from), listOf(FocusMode.label(FocusMode.startMinute))))
     add(Entry(fc, "focus_to", str(R.string.settings_focus_to), listOf(FocusMode.label(FocusMode.endMinute))))
     val yf = SettingsPage.YourFeed
+    add(Entry(yf, "feed_country", str(R.string.country_setting_title), listOf(
+        str(R.string.country_automatic), str(R.string.country_automatic_line), str(R.string.country_setting_note),
+        str(R.string.country_words), CountryPreference.code?.let { it + " " + CountryPreference.displayName(it, AppLanguage.locale) }.orEmpty(),
+    )))
+    add(Entry(yf, "feed_audience", str(R.string.country_audience_title), listOf(
+        str(R.string.country_audience_disclaimer), str(R.string.country_audience_tip_1), str(R.string.country_audience_tip_2),
+        str(R.string.country_audience_tip_3), str(R.string.country_audience_tip_4),
+    )))
     add(Entry(yf, "feed_watched", str(R.string.feed_hide_watched), listOf(str(R.string.feed_hide_watched_line))))
     add(Entry(yf, "feed_ai", str(R.string.settings_ai_title), listOf(str(R.string.settings_ai_line))))
     add(Entry(yf, "feed_blocked", str(R.string.feed_muted_channels), FeedFilters.mutedChannels.map { it.name }))
@@ -1976,7 +1990,16 @@ private fun ShortsPage() {
 private fun YourFeedPage(channels: List<ChannelRef> = emptyList()) {
     val c = MaterialTheme.colorScheme
     var pickSpoilerChannels by remember { mutableStateOf(false) }
+    var pickCountry by remember { mutableStateOf(false) }
     Spacer(Modifier.height(14.dp))
+    Joined(1) { _, shape ->
+        LinkSetting(
+            "feed_country", shape, Icons.Rounded.Public,
+            stringResource(R.string.country_setting_title), countrySummary(),
+        ) { pickCountry = true }
+    }
+    Note(stringResource(R.string.country_setting_note))
+    Spacer(Modifier.height(18.dp))
     Joined(5) { i, shape ->
         when (i) {
             0 -> SwitchSetting(
@@ -2061,6 +2084,35 @@ private fun YourFeedPage(channels: List<ChannelRef> = emptyList()) {
         }
     }
     Note(stringResource(R.string.settings_your_feed_note))
+    GroupLabel(stringResource(R.string.country_audience_title))
+    SettingBox("feed_audience", joinedShape(0, 1)) {
+        Row(verticalAlignment = Alignment.Top) {
+            IconSquare(Icons.Rounded.Info)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.country_audience_disclaimer),
+                    color = c.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                listOf(
+                    R.string.country_audience_tip_1, R.string.country_audience_tip_2,
+                    R.string.country_audience_tip_3, R.string.country_audience_tip_4,
+                ).forEach { tip ->
+                    Row(Modifier.padding(bottom = 8.dp)) {
+                        Text(
+                            "•", color = c.primary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp,
+                            modifier = Modifier.padding(end = 8.dp),
+                        )
+                        Text(
+                            stringResource(tip), color = c.onSurface, fontSize = 13.5.sp, lineHeight = 19.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
     if (pickSpoilerChannels) SpoilerChannelsSheet(
         channels, FeedFilters.spoilerChannels,
         onChange = { ids ->
@@ -2069,6 +2121,186 @@ private fun YourFeedPage(channels: List<ChannelRef> = emptyList()) {
         },
         onDismiss = { pickSpoilerChannels = false },
     )
+    if (pickCountry) CountrySheet(
+        selectedCode = CountryPreference.code,
+        onPick = { code ->
+            CountryPreference.set(code)
+            pickCountry = false
+        },
+        onDismiss = { pickCountry = false },
+    )
+}
+
+@Composable
+private fun countrySummary(): String {
+    val code = CountryPreference.code ?: return stringResource(R.string.country_automatic_summary)
+    return stringResource(R.string.country_active, CountryPreference.displayName(code, AppLanguage.locale), code)
+}
+
+/** Searchable country picker (Settings › Your feed › Country): Automatic, then every ISO 3166-1 alpha-2 region. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CountrySheet(selectedCode: String?, onPick: (String?) -> Unit, onDismiss: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val locale = AppLanguage.locale
+    var query by remember { mutableStateOf("") }
+    val options = remember(locale) { CountryPreference.options(locale) }
+    val englishNames = remember(locale) {
+        CountryPreference.ISO_CODES.associateWith { CountryPreference.displayName(it, java.util.Locale.ENGLISH) }
+    }
+    val filtered = remember(options, englishNames, query) {
+        val q = foldWords(query.trim())
+        if (q.isEmpty()) options
+        else options.filter { o ->
+            foldWords(o.code).contains(q) || foldWords(o.name).contains(q) ||
+                foldWords(englishNames[o.code].orEmpty()).contains(q)
+        }
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = c.surfaceContainerLow,
+    ) {
+        val keyboard = LocalSoftwareKeyboardController.current
+        val focusManager = LocalFocusManager.current
+        val view = LocalView.current
+        fun done() {
+            focusManager.clearFocus(force = true)
+            keyboard?.hide()
+            view.postDelayed({ view.context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0) }, 120)
+        }
+        val statusTop = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val cap = if (maxHeight == androidx.compose.ui.unit.Dp.Infinity) 560.dp
+                else minOf(560.dp, maxHeight - statusTop - 16.dp).coerceAtLeast(160.dp)
+            Column(Modifier.fillMaxWidth().heightIn(max = cap)) {
+                Text(
+                    stringResource(R.string.country_pick_title),
+                    fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
+                )
+                Row(
+                    Modifier
+                        .padding(horizontal = 16.dp)
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .clip(CircleShape)
+                        .background(c.surfaceContainerHigh)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Search, null, tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) {
+                            Text(stringResource(R.string.country_search), color = c.onSurfaceVariant, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        }
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = LocalTextStyle.current.copy(color = c.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                            cursorBrush = SolidColor(c.primary),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { done() }, onDone = { done() }),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (query.isNotEmpty()) {
+                        Box(Modifier.size(30.dp).pressable { query = "" }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Close, stringResource(R.string.ui_clear), tint = c.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(
+                    modifier = Modifier.weight(1f, fill = false),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    val q = query.trim()
+                    if (q.isEmpty()) {
+                        item(key = "automatic") {
+                            val on = selectedCode == null
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .pressable(pressedScale = 0.98f) { onPick(null) }
+                                    .semantics { role = Role.RadioButton; selected = on }
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(if (on) c.primaryContainer else c.primaryContainer.copy(alpha = 0f))
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        stringResource(R.string.country_automatic),
+                                        fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Bold,
+                                        fontSize = 15.5.sp,
+                                        color = if (on) c.onPrimaryContainer else c.onSurface,
+                                    )
+                                    Text(
+                                        stringResource(R.string.country_automatic_line),
+                                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                        color = if (on) c.onPrimaryContainer.copy(alpha = 0.78f) else c.onSurfaceVariant,
+                                    )
+                                }
+                                Icon(
+                                    if (on) Icons.Rounded.RadioButtonChecked else Icons.Rounded.RadioButtonUnchecked,
+                                    if (on) stringResource(R.string.ui_selected) else null,
+                                    tint = if (on) c.onPrimaryContainer else c.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    if (filtered.isEmpty()) {
+                        item(key = "empty") {
+                            Text(
+                                stringResource(R.string.country_no_results, q),
+                                color = c.onSurfaceVariant, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 20.dp),
+                            )
+                        }
+                    } else {
+                        items(filtered, key = { it.code }) { option ->
+                            val on = option.code == selectedCode
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .pressable(pressedScale = 0.98f) { onPick(option.code) }
+                                    .semantics { role = Role.RadioButton; selected = on }
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(if (on) c.primaryContainer else c.primaryContainer.copy(alpha = 0f))
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        option.name,
+                                        fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Bold,
+                                        fontSize = 15.5.sp,
+                                        color = if (on) c.onPrimaryContainer else c.onSurface,
+                                    )
+                                    Text(
+                                        option.code,
+                                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                        color = if (on) c.onPrimaryContainer.copy(alpha = 0.78f) else c.onSurfaceVariant,
+                                    )
+                                }
+                                Icon(
+                                    if (on) Icons.Rounded.RadioButtonChecked else Icons.Rounded.RadioButtonUnchecked,
+                                    if (on) stringResource(R.string.ui_selected) else null,
+                                    tint = if (on) c.onPrimaryContainer else c.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
