@@ -1,446 +1,62 @@
 <!doctype html>
-<html lang="en" data-type="software">
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skipjack — an ad-free YouTube player for Android</title>
-<meta name="description" content="Skipjack is a free, ad-free YouTube player for Android. Skip the ads, keep the video: background play, downloads, SponsorBlock, Shorts, live streams, captions and a page that takes the video's light.">
-<meta name="page-type" content="software">
-<meta name="site-kind" content="software">
-<link rel="canonical" href="https://arnauluengo.github.io/Skipjack/">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Skipjack — YouTube with the lights off">
-<meta property="og:description" content="An ad-free YouTube player for Android. Skip the ads, keep the video.">
-<meta property="og:url" content="https://arnauluengo.github.io/Skipjack/">
-<meta property="og:image" content="https://arnauluengo.github.io/Skipjack/screenshots/hero.png">
-<meta name="theme-color" content="#0b0c0e">
-<link rel="icon" href="screenshots/icon.png">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d16">
+<meta name="description" content="Download NBTUBE for Android. Watch videos, discover regional content and save the moments that matter.">
+<meta property="og:title" content="NBTUBE — Watch freely. Learn deeply.">
+<meta property="og:description" content="A modern Android video experience with a personal space for learning.">
+<meta property="og:image" content="https://raw.githubusercontent.com/nadjmbo-pixel/nbtube/main/assets/nbtube-banner.svg">
+<title>Download NBTUBE — Watch freely. Learn deeply.</title>
 <style>
-@font-face { font-family: 'Roboto'; src: url('site/fonts/Roboto-var.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: 'Rubik'; src: url('site/fonts/Rubik.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
-:root {
-  --accent: #ff453a; --accent-dim: #b91c1c; --tile: #f21e1e; --ink: #f4f4f5; --muted: #a1a1aa; --page: #0b0c0e; --card: #111216;
-  --line: #23242b; --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-body { background: var(--page); color: var(--ink); font: 16px/1.6 'Roboto', system-ui, sans-serif; overflow-x: hidden; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 3px; }
-::selection { background: #ff453a33; }
-.wrap { width: min(1160px, calc(100% - 48px)); margin: 0 auto; }
-
-/* grain + scanlines over the whole page, very quiet */
-body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .16;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
-  mix-blend-mode: overlay;
-}
-body::after {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1;
-  background: repeating-linear-gradient(0deg, transparent 0 2px, #0000000f 2px 3px);
-}
-
-/* nav */
-.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 24px;
-  padding: 18px max(24px, calc((100vw - 1160px) / 2)); background: #0b0c0e00; transition: background .3s, box-shadow .3s, padding .3s; }
-.nav.solid { background: #0b0c0ef2; box-shadow: 0 1px 0 var(--line); padding-top: 12px; padding-bottom: 12px; }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); }
-.brand .mk { width: 28px; height: 28px; display: grid; place-items: center; }
-.brand svg { width: 28px; height: 28px; border-radius: 8px; }
-.brand b { font-family: var(--mono); font-weight: 700; font-size: 17px; letter-spacing: .5px; }
-.nav .links { display: flex; gap: 22px; margin-left: auto; align-items: center; font-size: 14px; }
-.nav .links a { color: var(--muted); }
-.nav .links a.dl { color: #150404; }
-.nav .links a:hover { color: var(--ink); text-decoration: none; }
-.nav .dl { background: var(--tile); color: #150404; font-weight: 800; padding: 9px 16px; border-radius: 10px; }
-.nav .dl:hover { filter: brightness(1.07); text-decoration: none; }
-
-/* hero */
-.hero { position: relative; min-height: 100vh; display: flex; align-items: center; overflow: hidden; }
-.hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .55; }
-.hero::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 50% at 30% 45%, #2a0d0e 0%, #0b0c0e 70%); z-index: -1; }
-.hero .wrap { display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; position: relative; z-index: 2; }
-.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 9px; }
-.eyebrow::before { content: ""; width: 26px; height: 1px; background: var(--accent-dim); }
-h1 { font-family: var(--mono); font-size: clamp(54px, 8.2vw, 104px); line-height: .95; letter-spacing: -4px; font-weight: 700; margin: 18px 0 0; color: var(--ink); }
-h1 .cur { display: inline-block; width: .46em; height: .78em; background: var(--accent); margin-left: .06em; transform: translateY(.06em); animation: blink 1.1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0 } }
-.hero p.lead { margin-top: 22px; font-size: clamp(18px, 2.2vw, 23px); line-height: 1.45; color: var(--muted); max-width: 34ch; }
-.hero p.lead b { color: var(--ink); font-weight: 600; }
-.actions { display: flex; gap: 12px; margin-top: 34px; flex-wrap: wrap; }
-.btn { display: inline-flex; align-items: center; gap: 9px; padding: 15px 24px; border-radius: 12px; font-weight: 800; font-size: 15px;
-  transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, background .18s; }
-.btn.primary { position: relative; overflow: hidden; background: var(--tile); color: #150404;
-  box-shadow: 0 0 0 0 #ff453a00, 0 14px 40px #ff453a22; animation: call 3.6s ease-in-out infinite; }
-.btn.primary > * { position: relative; z-index: 1; }
-.btn.primary::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(110deg, transparent 32%, #ffffff66 50%, transparent 68%);
-  transform: translateX(-130%); animation: sheen 3.6s ease-in-out infinite; }
-@keyframes call {
-  0%, 100% { box-shadow: 0 0 0 0 #ff453a00, 0 14px 40px #ff453a22; }
-  42% { box-shadow: 0 0 0 9px #ff453a14, 0 16px 54px #ff453a40; }
-  56% { box-shadow: 0 0 0 0 #ff453a00, 0 14px 40px #ff453a22; }
-}
-@keyframes sheen { 0%, 52% { transform: translateX(-130%) } 72%, 100% { transform: translateX(130%) } }
-.btn.primary:hover { animation: none; transform: translateY(-2px); }
-.btn.primary:hover::after { animation: none; }
-.btn.primary:hover { transform: translateY(-2px); box-shadow: 0 0 0 6px #ff453a14, 0 18px 44px #ff453a2b; text-decoration: none; }
-.btn.ghost { background: #17181c; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
-.btn.ghost:hover { transform: translateY(-2px); background: #1e2025; text-decoration: none; }
-.btn .i { width: 18px; height: 18px; }
-.facts { margin-top: 26px; display: flex; gap: 18px; flex-wrap: wrap; font-family: var(--mono); font-size: 12px; color: #7c7f8a; }
-.facts span { display: flex; align-items: center; gap: 7px; }
-.facts span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent-dim); }
-.phone-hero { display: flex; justify-content: center; position: relative; }
-.phone { width: min(320px, 88%); border-radius: 44px; background: #050506; padding: 9px; box-shadow: 0 0 0 1px #ffffff14, 0 50px 120px #000c, 0 0 80px #ff453a14; }
-.phone img { width: 100%; border-radius: 36px; display: block; }
-@keyframes drip { 0% { transform: scaleY(.2); opacity: .2 } 50% { transform: scaleY(1); opacity: 1 } 100% { transform: scaleY(.2); opacity: .2 } }
-
-/* section base */
-section { position: relative; padding: 130px 0; scroll-margin-top: 92px; }
-section > .wrap { position: relative; z-index: 2; }
-.kicker { font-family: var(--mono); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }
-h2 { font-family: 'Rubik', sans-serif; font-weight: 800; font-size: clamp(34px, 4.6vw, 58px); line-height: 1.03; letter-spacing: -1.6px; margin: 14px 0 0; }
-.sub { margin-top: 18px; font-size: 18px; line-height: 1.55; color: var(--muted); max-width: 56ch; }
-
-/* skip demo */
-.skip { border-top: 1px solid var(--line); }
-.demo { margin-top: 54px; background: var(--card); border-radius: 26px; padding: 30px; box-shadow: inset 0 0 0 1px var(--line); }
-.track { position: relative; height: 60px; border-radius: 14px; background: #15161a; overflow: hidden; box-shadow: inset 0 0 0 1px #ffffff0a; }
-.track .played { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff453a2b, #ff453a14); animation: fill 4.2s linear infinite; }
-.track .ad { position: absolute; top: 0; bottom: 0; left: 34%; width: 26%; background: repeating-linear-gradient(135deg, #ff5c6c26 0 8px, #ff5c6c10 8px 16px); border-left: 1px solid #ff5c6c55; border-right: 1px solid #ff5c6c55; }
-.track .ad span { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-family: var(--mono); font-size: 10px; letter-spacing: 1.6px; color: #ff8a95; }
-.playhead { position: absolute; top: -6px; bottom: -6px; width: 3px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 14px #ff453a99; animation: head 4.2s cubic-bezier(.4,0,.2,1) infinite; }
-@keyframes head {
-  0% { left: 0 } 34% { left: 34% }
-  34.01% { left: 60% } 100% { left: 100% }
-}
-@keyframes fill { 0% { width: 0 } 34% { width: 34% } 34.01% { width: 60% } 100% { width: 100% } }
-.demo .readout { display: flex; gap: 18px; align-items: center; margin-top: 20px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
-.demo .readout .skipped { color: var(--accent); display: flex; align-items: center; gap: 8px; }
-.demo .readout .skipped::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
-.demo .readout .time { margin-left: auto; }
-.mono-note { font-family: var(--mono); font-size: 12px; color: #7c7f8a; margin-top: 14px; }
-
-/* screens */
-.screens { border-top: 1px solid var(--line); overflow: hidden; }
-.screen-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 60px; align-items: end; }
-.shot { position: relative; border-radius: 36px; background: #050506; padding: 8px; box-shadow: 0 0 0 1px #ffffff12, 0 40px 90px #000a; transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
-.shot img { width: 100%; display: block; border-radius: 29px; }
-.shot:hover { transform: translateY(-8px); box-shadow: 0 0 0 1px #ff453a33, 0 50px 110px #000c, 0 0 60px #ff453a12; }
-.screen-row .shot:nth-child(2) { transform: translateY(-26px); }
-.screen-row .shot:nth-child(2):hover { transform: translateY(-34px); }
-html.still { scroll-behavior: auto; }
-.still [data-enter] { animation: none !important; opacity: 1 !important; transform: none !important; }
-.still .draw { animation: none !important; stroke-dashoffset: 0 !important; }
-@media (prefers-reduced-motion: reduce) { .screen-row .shot:nth-child(2), .screen-row .shot:nth-child(2):hover { transform: none; } }
-
-/* carousel */
-.carousel { position: relative; margin-top: 44px; }
-.ctrack { display: flex; gap: 22px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
-  scrollbar-width: none; -ms-overflow-style: none; padding: 6px 2px 26px; }
-.ctrack::-webkit-scrollbar { display: none; }
-.ctrack:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 30px; }
-.slide { flex: 0 0 auto; width: min(350px, 78vw); scroll-snap-align: center; border-radius: 36px; background: #050506; padding: 8px;
-  box-shadow: 0 0 0 1px #ffffff12, 0 40px 90px #000a; margin: 0; transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s; }
-.slide img { width: 100%; display: block; border-radius: 29px; }
-.slide:hover { transform: translateY(-6px); box-shadow: 0 0 0 1px #ff453a33, 0 50px 110px #000c, 0 0 60px #ff453a12; }
-.cbtn { position: absolute; top: calc(50% - 30px); z-index: 3; width: 52px; height: 52px; border-radius: 50%; border: 0;
-  background: #17181c; color: var(--ink); font: 700 26px/1 'Ruboto', system-ui; cursor: pointer; display: grid; place-items: center;
-  box-shadow: inset 0 0 0 1px var(--line), 0 12px 30px #0009; transition: background .2s, transform .2s, box-shadow .2s; }
-.cbtn:hover { background: var(--tile); color: #150404; transform: translateY(-1px); box-shadow: 0 14px 34px #ff453a26; }
-.cbtn:active { transform: translateY(1px); }
-.cbtn:disabled { opacity: .25; cursor: default; }
-.cbtn.prev { left: -18px; } .cbtn.next { right: -18px; }
-.dots { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
-.dots i { width: 7px; height: 7px; border-radius: 50%; background: #3f3f46; transition: width .25s, background .25s; }
-.dots i.on { width: 22px; border-radius: 4px; background: var(--accent); }
-.dots.hide, .cbtn.hide { display: none; }
-@media (max-width: 900px) {
-  .cbtn { display: none; }
-  .slide { width: min(300px, 78vw); }
-}
-
-/* features */
-.features { border-top: 1px solid var(--line); }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 56px; }
-.fcard { background: var(--card); border-radius: 20px; padding: 26px 24px; box-shadow: inset 0 0 0 1px var(--line); transition: transform .22s ease, box-shadow .22s ease, background .22s; }
-.fcard:hover { transform: translateY(-3px); background: #17181d; box-shadow: inset 0 0 0 1px #ff453a26; }
-.fcard .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: #2a0f10; color: var(--accent); margin-bottom: 18px; }
-.fcard .ic svg { width: 20px; height: 20px; }
-.fcard h3 { font-size: 17px; font-weight: 700; letter-spacing: -.2px; }
-.fcard p { margin-top: 7px; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
-
-/* ambient */
-.night { border-top: 1px solid var(--line); overflow: hidden; }
-.ambient { position: relative; margin-top: 56px; height: 420px; border-radius: 28px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); background: #000; }
-.ambient .pic { position: absolute; inset: 0; background: url('site/img/player.jpg') center/cover; filter: saturate(1.2) brightness(.55); transform: scale(1.1); }
-.ambient .wash { position: absolute; inset: 0; background: linear-gradient(180deg, #0000 0%, #0b0c0ecc 60%, #0b0c0e 100%); }
-.ambient .glow { position: absolute; left: 50%; top: 46%; width: 420px; height: 240px; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(closest-side, #ffb46a55, #ff6a3d22 55%, transparent 75%); filter: blur(30px); animation: breathe 6s ease-in-out infinite alternate; }
-@keyframes breathe { from { opacity: .55; transform: translate(-50%,-50%) scale(.9) } to { opacity: 1; transform: translate(-50%,-50%) scale(1.08) } }
-.ambient .line { position: absolute; left: 34px; right: 34px; bottom: 34px; display: flex; align-items: end; gap: 20px; }
-.ambient .line .t { font-family: 'Rubik', sans-serif; font-weight: 800; font-size: clamp(24px, 3vw, 38px); letter-spacing: -1px; }
-.ambient .line .tag { margin-left: auto; font-family: var(--mono); font-size: 12px; color: #e4e4e7; background: #141418cc; padding: 8px 12px; border-radius: 9px; box-shadow: inset 0 0 0 1px #ffffff14; }
-
-/* install */
-.install { border-top: 1px solid var(--line); }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 54px; counter-reset: step; }
-.step { position: relative; background: var(--card); border-radius: 20px; padding: 26px 24px; box-shadow: inset 0 0 0 1px var(--line); }
-.step::before { counter-increment: step; content: "0" counter(step); font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: 1px; }
-.step h3 { margin-top: 14px; font-size: 17px; }
-.step p { margin-top: 7px; color: var(--muted); font-size: 14.5px; }
-.install .call { margin-top: 34px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.install .call .small { font-family: var(--mono); font-size: 12px; color: #7c7f8a; }
-
-footer { border-top: 1px solid var(--line); padding: 46px 0 60px; font-size: 13.5px; color: #7c7f8a; }
-footer .wrap { display: flex; gap: 26px; flex-wrap: wrap; align-items: center; }
-footer a { color: var(--muted); }
-footer a:hover { color: var(--ink); text-decoration: none; }
-footer .right { margin-left: auto; text-align: right; }
-
-/* entrance (once, on load) */
-[data-enter] { opacity: 0; transform: translateY(18px); animation: enter .9s cubic-bezier(.16,1,.3,1) forwards; }
-[data-enter="2"] { animation-delay: .12s } [data-enter="3"] { animation-delay: .24s } [data-enter="4"] { animation-delay: .36s } [data-enter="5"] { animation-delay: .5s }
-@keyframes enter { to { opacity: 1; transform: none } }
-.draw { stroke-dasharray: 120; stroke-dashoffset: 120; animation: draw 1.4s cubic-bezier(.16,1,.3,1) .2s forwards; }
-@keyframes draw { to { stroke-dashoffset: 0 } }
-@media (prefers-reduced-motion: reduce) {
-  [data-enter], .draw { animation: none; opacity: 1; transform: none; stroke-dashoffset: 0 }
-  .playhead, .track .played, .ambient .glow, h1 .cur,   html { scroll-behavior: auto }
-}
-
-@media (max-width: 900px) {
-  .hero .wrap { grid-template-columns: 1fr; padding-top: 110px; text-align: left; }
-  .phone-hero { margin-top: 30px; }
-  .phone { width: 240px; }
-  .screen-row { grid-template-columns: 1fr; max-width: 320px; margin: 44px auto 0; gap: 22px; }
-  .screen-row .shot:nth-child(2), .screen-row .shot:nth-child(2):hover { transform: none; }
-  .grid, .steps { grid-template-columns: 1fr; }
-  section { padding: 88px 0; }
-  .nav .links a:not(.dl) { display: none; }
-  .demo { padding: 20px; }
-  .ambient { height: 340px; }
-  .ambient .line { flex-direction: column; align-items: flex-start; gap: 10px; }
-  .ambient .line .tag { margin-left: 0; }
-  footer .right { margin-left: 0; text-align: left; }
-}
+:root{color-scheme:dark;--bg:#080d16;--panel:#101a29;--line:#263a52;--text:#f4f8ff;--muted:#a8b8cb;--blue:#65caff;--blue2:#319de0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#173552 0,transparent 55%),var(--bg);color:var(--text);font:16px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit}.wrap{width:min(1060px,calc(100% - 36px));margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px 0}.brand{font-weight:900;letter-spacing:.18em;font-size:19px}.nav{display:flex;gap:18px;align-items:center}.nav a{color:var(--muted);text-decoration:none;font-size:14px}.lang{background:#142238;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+.hero{text-align:center;padding:52px 0 36px}.hero img{width:min(760px,100%);height:auto;display:block;margin:0 auto 30px}.tag{display:inline-block;border:1px solid #31516d;background:#10253a;color:#bfe9ff;padding:6px 13px;border-radius:999px;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(42px,8vw,76px);line-height:1.04;letter-spacing:-.055em;margin:20px 0 14px}.hero h1 span{color:var(--blue)}.lead{max-width:650px;margin:auto;color:var(--muted);font-size:18px}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:30px 0 12px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:14px 22px;border-radius:13px;text-decoration:none;font-weight:800;transition:.2s}.primary{background:linear-gradient(135deg,#7bd8ff,#3ca8ed);color:#06111d;box-shadow:0 12px 35px #319de044}.primary:hover{transform:translateY(-2px);filter:brightness(1.07)}.secondary{border:1px solid var(--line);background:#111c2b;color:var(--text)}.meta{font-size:13px;color:#8298b0}
+.release{max-width:780px;margin:32px auto 60px;padding:26px;background:linear-gradient(145deg,#132238,#0e1725);border:1px solid var(--line);border-radius:22px;display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}.release h2{font-size:19px;margin:0}.release p{color:var(--muted);margin:4px 0 0;font-size:14px}.pill{border:1px solid #31516d;border-radius:999px;padding:5px 10px;color:#bfe9ff;font-size:12px}
+h2.section{text-align:center;font-size:30px;letter-spacing:-.03em;margin:52px 0 22px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0 64px}.feature{padding:21px;border:1px solid var(--line);background:#0e1724;border-radius:18px}.ico{font-size:24px}.feature h3{font-size:16px;margin:10px 0 5px}.feature p{font-size:14px;color:var(--muted);margin:0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0 70px}.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:19px}.num{color:var(--blue);font-weight:850;font-size:13px}.step p{color:var(--muted);font-size:14px;margin:8px 0 0}footer{border-top:1px solid #1e2c3e;padding:26px 0;color:#8195aa;font-size:13px;text-align:center}
+[dir=rtl] body{text-align:right}[dir=rtl] .nav{flex-direction:row-reverse}[dir=rtl] .release{flex-direction:row-reverse}
+@media(max-width:700px){.hero{padding-top:35px}.grid{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr}.nav a:not(.lang){display:none}.release{padding:20px}}@media(max-width:440px){.grid{grid-template-columns:1fr}.lead{font-size:16px}}
 </style>
 </head>
 <body>
-
-<nav class="nav" id="nav">
-  <a class="brand" href="#top">
-    <span class="mk"><svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#f21e1e"/><path d="M18.86 17.57 33.54 36 18.86 54.43M40.46 17.57 55.14 36 40.46 54.43" fill="none" stroke="#fff" stroke-width="8.35" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <b>skipjack</b>
-  </a>
-  <div class="links">
-    <a href="#skip">Skipping</a>
-    <a href="#features">Features</a>
-    <a href="#screens">Screens</a>
-    <a href="#install">Install</a>
-    <a class="dl" href="https://github.com/arnauluengo/Skipjack/releases/latest/download/Skipjack.apk" download>Download</a>
-  </div>
-</nav>
-
-<header class="hero" id="top">
-  <canvas id="fireflies"></canvas>
-  <div class="wrap">
-    <div>
-      <div class="eyebrow" data-enter="1">An ad-free YouTube player for Android</div>
-      <h1 data-enter="2">skipjack<span class="cur" aria-hidden="true"></span></h1>
-      <p class="lead" data-enter="3">YouTube with the lights off. <b>No ads, no tracking</b>, no feed fighting you — your subscriptions, downloads and Shorts, quietly.</p>
-      <div class="actions" data-enter="4">
-        <a class="btn primary" href="https://github.com/arnauluengo/Skipjack/releases/latest/download/Skipjack.apk" download>
-          <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>
-          Download Skipjack.apk
-        </a>
-        <a class="btn ghost" href="https://github.com/arnauluengo/Skipjack">
-          <svg class="i" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 00-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7 0-.7 0-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 016 0C17.3 4.9 18.3 5.2 18.3 5.2c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0012 .5z"/></svg>
-          Source
-        </a>
-      </div>
-      <div class="facts" data-enter="5"><span>Android 8+</span><span>No ads</span><span>GPL-3.0</span><span>Updates itself</span></div>
-    </div>
-    <div class="phone-hero" data-enter="3">
-      <div class="phone"><img src="screenshots/home.jpg" alt="Skipjack's Home feed: topics, video cards and the tab bar"></div>
-    </div>
-  </div>
-</header>
-
-<section class="skip" id="skip">
-  <div class="wrap">
-    <div class="kicker">SponsorBlock</div>
-    <h2>The break is the part you skip.</h2>
-    <p class="sub">Skipjack reads YouTube's own timeline and jumps the sponsor read, the intro, the self-promo. You keep the video; the ads don't get their minute.</p>
-    <div class="demo" aria-label="An animation of a video timeline jumping over a sponsor segment">
-      <div class="track">
-        <div class="played"></div>
-        <div class="ad"><span>SPONSOR</span></div>
-        <div class="playhead"></div>
-      </div>
-      <div class="readout">
-        <span class="skipped">Skipped 0:24</span>
-        <span class="mono-note">the jump happens on its own</span>
-        <span class="time">4:26 / 11:45</span>
-      </div>
-    </div>
-  </div>
+<div class="wrap">
+<header><div class="brand">NBTUBE</div><nav class="nav"><a href="#features" data-en="Features" data-ar="الميزات">Features</a><a href="https://github.com/nadjmbo-pixel/nbtube" data-en="Source code ↗" data-ar="المصدر ↗">Source code ↗</a><button class="lang" id="lang">العربية</button></nav></header>
+<main>
+<section class="hero">
+<img src="../assets/nbtube-banner.svg" alt="NBTUBE — Watch freely. Learn deeply.">
+<div class="tag" data-en="ANDROID VIDEO & LEARNING" data-ar="الفيديو والتعلّم على أندرويد">ANDROID VIDEO & LEARNING</div>
+<h1 data-en="Watch freely.<br><span>Learn deeply.</span>" data-ar="شاهد بحرية.<br><span>تعلّم بعمق.</span>">Watch freely.<br><span>Learn deeply.</span></h1>
+<p class="lead" data-en="A focused video experience with regional discovery, background listening and a personal library for the moments worth keeping." data-ar="تجربة مشاهدة مريحة، واكتشاف محتوى حسب الدولة، وتشغيل في الخلفية، ومكتبة شخصية تحتفظ فيها باللحظات المفيدة.">A focused video experience with regional discovery, background listening and a personal library for the moments worth keeping.</p>
+<div class="actions"><a class="btn primary" id="download" href="https://github.com/nadjmbo-pixel/nbtube/releases/download/nightly/app-debug.apk" data-en="↓ Download for Android" data-ar="↓ تحميل لأندرويد">↓ Download for Android</a><a class="btn secondary" href="https://github.com/nadjmbo-pixel/nbtube/releases/tag/nightly" data-en="All releases ↗" data-ar="كل الإصدارات ↗">All releases ↗</a></div>
+<div class="meta" id="release-meta" data-en="Latest NBTUBE Android build · APK" data-ar="أحدث إصدار أندرويد من NBTUBE · APK">Latest NBTUBE Android build · APK</div>
 </section>
-
-
-
-
-
-<section class="features" id="features">
-  <div class="wrap">
-    <div class="kicker">What it does</div>
-    <h2>Everything a player should, and none of the rest.</h2>
-    <div class="grid">
-      <div class="fcard"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5l6 7-6 7M13 5l6 7-6 7"/></svg></div><h3>Ads gone</h3><p>Plays YouTube's own streams directly. No ad SDK, no analytics.</p></div>
-      <div class="fcard"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="2.5" y="13" width="4" height="7" rx="2"/><rect x="17.5" y="13" width="4" height="7" rx="2"/></svg></div><h3>Plays in the background</h3><p>The screen off, the video on. Audio only when you want just the sound.</p></div>
-      <div class="fcard"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v11M8 10l4 4 4-4M4 19h16"/></svg></div><h3>Offline downloads</h3><p>A video, a whole playlist, or only the audio. It resumes where it stopped.</p></div>
-      <div class="fcard"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l6 7-6 7M13 5l6 7-6 7"/></svg></div><h3>SponsorBlock</h3><p>Skip, ask or show, for each kind of segment. The marks sit on the bar.</p></div>
-      <div class="fcard"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h4M13 12h4M12 9v6"/></svg></div><h3>Captions and dubbing</h3><p>Creator and auto tracks, transcript search, translation on the phone, and every dub the video has.</p></div>
-      <div class="fcard"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor" stroke="none"/></svg></div><h3>Shorts and live</h3><p>The vertical feed at speed, live streams with chat, and a switch for when you want neither.</p></div>
-      <div class="fcard"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5h3M17 5h3v3M4 16v3h3M17 19h3v-3"/><circle cx="12" cy="12" r="3"/></svg></div><h3>Focus mode</h3><p>Home becomes a search button, by hand or between two hours every day.</p></div>
-      <div class="fcard"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></div><h3>Ambient light</h3><p>The page takes the bottom edge of the picture and follows it as the video plays.</p></div>
-      <div class="fcard"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M17 5.5a3.5 3.5 0 010 6.6M18 20c0-2.4-.7-4.2-2-5.4"/></svg></div><h3>Several accounts</h3><p>Sign in with more than one, switch from the avatar with a double tap or a hold.</p></div>
-    </div>
-  </div>
+<section class="release"><div><h2 data-en="Your next video starts here" data-ar="مشاهدتك القادمة تبدأ من هنا">Your next video starts here</h2><p id="release-detail" data-en="Latest Android APK · Direct download" data-ar="أحدث ملف APK · تحميل مباشر">Latest Android APK · Direct download</p></div><span class="pill">ANDROID APK</span><a class="btn primary" id="download-card" href="https://github.com/nadjmbo-pixel/nbtube/releases/download/nightly/app-debug.apk" data-en="Get NBTUBE ↓" data-ar="حمّل NBTUBE ↓">Get NBTUBE ↓</a></section>
+<h2 class="section" data-en="Everything in one place" data-ar="كل ما تحتاجه في مكان واحد">Everything in one place</h2>
+<section class="grid" id="features">
+<article class="feature"><div class="ico">▶</div><h3 data-en="Ad-free viewing" data-ar="مشاهدة دون إعلانات">Ad-free viewing</h3><p data-en="Enjoy supported playback with a clean viewing experience." data-ar="استمتع بتجربة مشاهدة نظيفة للمحتوى المدعوم.">Enjoy supported playback with a clean viewing experience.</p></article>
+<article class="feature"><div class="ico">♫</div><h3 data-en="Background audio" data-ar="التشغيل في الخلفية">Background audio</h3><p data-en="Keep listening while using other apps or with the screen off." data-ar="واصل الاستماع أثناء استخدام تطبيقات أخرى أو عند إطفاء الشاشة.">Keep listening while using other apps or with the screen off.</p></article>
+<article class="feature"><div class="ico">🌍</div><h3 data-en="Country discovery" data-ar="اكتشاف حسب الدولة">Country discovery</h3><p data-en="Choose a region for supported discovery feeds, independently from app language." data-ar="اختر دولة لمحتوى الاستكشاف المدعوم مع إبقاء لغة التطبيق مستقلة.">Choose a region for supported discovery feeds, independently from app language.</p></article>
+<article class="feature"><div class="ico">▣</div><h3 data-en="Shorts & live" data-ar="Shorts والبث المباشر">Shorts & live</h3><p data-en="Explore short videos, live streams and available captions." data-ar="اكتشف الفيديوهات القصيرة والبث المباشر والترجمات المتاحة.">Explore short videos, live streams and available captions.</p></article>
+<article class="feature"><div class="ico">✦</div><h3 data-en="Video Memory" data-ar="ذاكرة الفيديو">Video Memory</h3><p data-en="Save timestamps with personal notes and revisit important moments." data-ar="احفظ توقيتات الفيديو مع ملاحظاتك وعد إلى اللحظات المهمة.">Save timestamps with personal notes and revisit important moments.</p></article>
+<article class="feature"><div class="ico">⌁</div><h3 data-en="Focus Trails" data-ar="مسارات التعلّم">Focus Trails</h3><p data-en="Organize videos into learning paths and track your progress." data-ar="نظّم الفيديوهات في مسارات تعليمية وتابع تقدمك.">Organize videos into learning paths and track your progress.</p></article>
+<article class="feature"><div class="ico">⌕</div><h3 data-en="Scene Search" data-ar="البحث في المشاهد">Scene Search</h3><p data-en="Search available captions and jump to matching moments." data-ar="ابحث في الترجمات المتاحة وانتقل مباشرة إلى اللحظة المطابقة.">Search available captions and jump to matching moments.</p></article>
+<article class="feature"><div class="ico">▤</div><h3 data-en="Knowledge Vault" data-ar="خزنة المعرفة">Knowledge Vault</h3><p data-en="Keep saved moments, trails and playlists in your personal library." data-ar="اجمع اللحظات المحفوظة والمسارات وقوائم التشغيل في مكتبتك الشخصية.">Keep saved moments, trails and playlists in your personal library.</p></article>
+<article class="feature"><div class="ico">◉</div><h3 data-en="Guest browsing" data-ar="التصفح كضيف">Guest browsing</h3><p data-en="Explore and watch without creating an in-app account." data-ar="تصفّح وشاهد دون الحاجة إلى إنشاء حساب داخل التطبيق.">Explore and watch without creating an in-app account.</p></article>
 </section>
-
-<section class="screens" id="screens">
-  <div class="wrap">
-    <div class="kicker">The app</div>
-    <h2>It looks like this.</h2>
-    <div class="carousel">
-      <button class="cbtn prev" id="shotPrev" aria-label="Previous screenshot">‹</button>
-      <div class="ctrack" id="shotTrack" tabindex="0" aria-label="Screenshots of the app">
-        <figure class="slide"><img src="screenshots/home.jpg" alt="Home: topics, video cards and the five tabs"></figure>
-        <figure class="slide"><img src="screenshots/player.jpg" alt="The player: picture, the bar with the three dots, comments and more videos"></figure>
-        <figure class="slide"><img src="screenshots/settings.jpg" alt="Settings: account, quick toggles and the categories"></figure>
-      </div>
-      <button class="cbtn next" id="shotNext" aria-label="Next screenshot">›</button>
-    </div>
-    <div class="dots" id="shotDots" aria-hidden="true"></div>
-  </div>
+<h2 class="section" data-en="Install in three steps" data-ar="ثبّت التطبيق في ثلاث خطوات">Install in three steps</h2>
+<section class="steps">
+<div class="step"><div class="num">01 / DOWNLOAD</div><strong data-en="Get the APK" data-ar="حمّل ملف APK">Get the APK</strong><p data-en="Tap Download for Android to get the latest build." data-ar="اضغط على تحميل لأندرويد للحصول على أحدث إصدار.">Tap Download for Android to get the latest build.</p></div>
+<div class="step"><div class="num">02 / INSTALL</div><strong data-en="Install NBTUBE" data-ar="ثبّت NBTUBE">Install NBTUBE</strong><p data-en="Open the downloaded file and follow Android's installation prompt." data-ar="افتح الملف الذي حمّلته واتبع تعليمات التثبيت في أندرويد.">Open the downloaded file and follow Android's installation prompt.</p></div>
+<div class="step"><div class="num">03 / EXPLORE</div><strong data-en="Make it yours" data-ar="ابدأ تجربتك">Make it yours</strong><p data-en="Choose your discovery region and start building your learning library." data-ar="اختر منطقة الاستكشاف وابدأ في بناء مكتبتك التعليمية.">Choose your discovery region and start building your learning library.</p></div>
 </section>
-
-<section class="night">
-  <div class="wrap">
-    <div class="kicker">Ambient light</div>
-    <h2>The page takes the picture's light.</h2>
-    <p class="sub">The video's bottom edge, 16 colours of it, stretched under everything — so the dark is never a black rectangle and the film follows you down the page.</p>
-    <div class="ambient">
-      <div class="pic"></div><div class="glow"></div><div class="wash"></div>
-      <div class="line"><div class="t">Our first look at the night market</div><div class="tag">12:30 · 1080p · 1.0×</div></div>
-    </div>
-  </div>
-</section>
-
-<section class="install" id="install">
-  <div class="wrap">
-    <div class="kicker">Install</div>
-    <h2>Three taps and it's yours.</h2>
-    <div class="steps">
-      <div class="step"><h3>Download the APK</h3><p>From the button below, on the phone. It's the release from this repository.</p></div>
-      <div class="step"><h3>Allow installs</h3><p>Android asks once for your browser or file manager. Skipjack is sideloaded, not on the Play Store.</p></div>
-      <div class="step"><h3>Open it</h3><p>Sign in with Google if you want your feeds, or use search and channels signed out. New releases install themselves.</p></div>
-    </div>
-    <div class="call">
-      <a class="btn primary" href="https://github.com/arnauluengo/Skipjack/releases/latest/download/Skipjack.apk" download>Download Skipjack.apk</a>
-      <a class="btn ghost" href="https://github.com/arnauluengo/Skipjack/releases">All releases</a>
-      <span class="small">Android 8.0 or newer · 20 MB · signed with the same key every time</span>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    <span>Made by <a href="https://github.com/arnauluengo">arnauluengo</a>.</span>
-    <a href="https://github.com/arnauluengo/Skipjack">GitHub</a>
-    <a href="https://github.com/arnauluengo/Skipjack/releases">Releases</a>
-    <a href="https://github.com/arnauluengo/Skipjack/issues">Issues</a>
-    <a href="https://ko-fi.com/arnauluengo">Donate</a>
-    <span class="right">Skipjack plays public streams the way a browser does; not affiliated with YouTube. Screens rebuilt for the web; photos from Unsplash.</span>
-  </div>
-</footer>
-
+</main>
+<footer>NBTUBE · Open-source Android project · <a href="https://github.com/nadjmbo-pixel/nbtube">GitHub</a> · <a href="https://github.com/nadjmbo-pixel/nbtube/blob/main/LICENSE">GPL-3.0</a><br><span data-en="Watch freely. Learn deeply." data-ar="شاهد بحرية. تعلّم بعمق.">Watch freely. Learn deeply.</span></footer>
+</div>
 <script>
-if (location.search.includes("still")) document.documentElement.classList.add("still");
-// nav gets a ground once the hero is behind it
-const nav = document.getElementById('nav');
-const solid = () => nav.classList.toggle('solid', window.scrollY > 40);
-solid(); addEventListener('scroll', solid, { passive: true });
-
-// quiet sparks: a few red points drifting in the dark, and nothing else
-const c = document.getElementById('fireflies');
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (c && !reduce) {
-  const x = c.getContext('2d');
-  let w, h, dots = [];
-  const make = () => {
-    w = c.width = c.offsetWidth * devicePixelRatio;
-    h = c.height = c.offsetHeight * devicePixelRatio;
-    dots = Array.from({ length: 26 }, () => ({
-      x: Math.random() * w, y: Math.random() * h,
-      r: (0.8 + Math.random() * 1.6) * devicePixelRatio,
-      vx: (Math.random() - .5) * .12 * devicePixelRatio,
-      vy: (Math.random() - .5) * .08 * devicePixelRatio,
-      a: .15 + Math.random() * .5,
-      p: Math.random() * Math.PI * 2
-    }));
-  };
-  make(); addEventListener('resize', make);
-  let raf;
-  const tick = t => {
-    x.clearRect(0, 0, w, h);
-    for (const d of dots) {
-      d.x += d.vx; d.y += d.vy;
-      if (d.x < 0) d.x = w; if (d.x > w) d.x = 0;
-      if (d.y < 0) d.y = h; if (d.y > h) d.y = 0;
-      const a = d.a * (.6 + .4 * Math.sin(t / 1400 + d.p));
-      x.beginPath(); x.arc(d.x, d.y, d.r, 0, 6.283);
-      x.fillStyle = `rgba(255,69,58,${a})`; x.fill();
-    }
-    raf = requestAnimationFrame(tick);
-  };
-  raf = requestAnimationFrame(tick);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) cancelAnimationFrame(raf); else raf = requestAnimationFrame(tick);
-  });
-}
-
-// screenshots: arrows, dots, drag and the keyboard move one slide at a time
-(() => {
-  const track = document.getElementById('shotTrack');
-  if (!track) return;
-  const slides = [...track.querySelectorAll('.slide')];
-  const dots = document.getElementById('shotDots');
-  const prev = document.getElementById('shotPrev');
-  const next = document.getElementById('shotNext');
-  slides.forEach(() => dots.appendChild(document.createElement('i')));
-  const at = () => Math.round(track.scrollLeft / (slides[0].offsetWidth + 22));
-  const paint = () => {
-    const i = Math.max(0, Math.min(slides.length - 1, at()));
-    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
-    const still = track.scrollWidth <= track.clientWidth + 4;
-    track.style.justifyContent = still ? 'center' : 'flex-start';
-    if (prev) { prev.disabled = track.scrollLeft < 8; prev.classList.toggle('hide', still); }
-    if (next) { next.disabled = track.scrollLeft > track.scrollWidth - track.clientWidth - 8; next.classList.toggle('hide', still); }
-    dots.classList.toggle('hide', still);
-  };
-  const go = i => track.scrollTo({ left: i * (slides[0].offsetWidth + 22), behavior: 'smooth' });
-  prev && prev.addEventListener('click', () => go(at() - 1));
-  next && next.addEventListener('click', () => go(at() + 1));
-  track.addEventListener('scroll', paint, { passive: true });
-  track.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(at() + 1); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(at() - 1); }
-  });
-  paint(); addEventListener('resize', paint);
-})();
+const langButton=document.getElementById('lang');let language='en';
+langButton.addEventListener('click',()=>{language=language==='en'?'ar':'en';document.documentElement.lang=language;document.documentElement.dir=language==='ar'?'rtl':'ltr';document.querySelectorAll('[data-en]').forEach(el=>{el.innerHTML=el.dataset[language]});langButton.textContent=language==='en'?'العربية':'English';});
+(async()=>{try{const r=await fetch('https://api.github.com/repos/nadjmbo-pixel/nbtube/releases/tags/nightly');if(!r.ok)return;const d=await r.json();const a=(d.assets||[]).find(x=>x.name.endsWith('.apk'));if(!a)return;for(const id of ['download','download-card'])document.getElementById(id).href=a.browser_download_url;const date=new Date(d.published_at||d.updated_at);document.getElementById('release-meta').textContent='Latest build · '+date.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})+' · '+(a.size/1048576).toFixed(1)+' MB';document.getElementById('release-detail').textContent=(d.name||'Latest release')+' · '+(a.size/1048576).toFixed(1)+' MB';}catch(e){}})();
 </script>
-</body>
-</html>
+</body></html>
