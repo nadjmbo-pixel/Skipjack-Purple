@@ -15,8 +15,8 @@ android {
         applicationId = "com.nbtube.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 182
-        versionName = "1.9.10"
+        versionCode = 183
+        versionName = "1.9.11"
     }
 
     buildTypes {
