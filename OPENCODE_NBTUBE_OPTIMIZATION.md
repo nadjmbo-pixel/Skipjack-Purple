@@ -110,3 +110,45 @@ After implementation:
 - List changed files and explain each change briefly.
 
 **Completion criteria:** the unwanted Home CTA is removed; Settings is directly accessible to guests; measurable performance improvements are made where bottlenecks are found; and APK signing/distribution is handled securely without disabling Play Protect.
+
+## 7. FPS stability, zero-freeze objective, and real-device smoothness (high priority)
+
+The user explicitly requires NBtube to feel lightweight, maintain smooth FPS throughout the app, and avoid hangs/freezes. Treat this as a core acceptance requirement, not a cosmetic improvement. Absolute zero stutter cannot be guaranteed on every device/network/thermal condition, so identify, measure, and eliminate app-caused jank and ANRs rather than promising an impossible universal guarantee.
+
+### Frame-rate targets
+- Respect the device display's supported refresh rate. On a 60 Hz display, target a frame time of at most **16.67 ms**; on 90 Hz, **11.11 ms**; on 120 Hz, **8.33 ms**.
+- Aim for consistent frame pacing and no sustained drops during Home scrolling, tab switching, opening Settings, browsing lists, and player interactions.
+- Measure jank and slow/frozen frames, not just average FPS. Report p50/p90/p95 frame time and janky-frame percentage where tooling supports it.
+- Do not force 120 FPS, override the user's refresh-rate setting, or trade excessive heat/battery drain for a misleading FPS number. Let Android manage display refresh behavior.
+
+### Find and remove causes of stutter/freezes
+- No network, disk, database, JSON parsing, thumbnail decoding, or other blocking work on the Android main/UI thread.
+- Ensure Compose composables remain cheap: no network calls, expensive parsing, large allocations, or repeated object creation during recomposition.
+- Fix unstable state/parameters and excessive recomposition; use derived state, stable keys, and appropriate memoization only where profiling proves it helps.
+- Make lazy lists efficient: stable unique item keys, suitable content types, avoid nested/unbounded layouts, and avoid rebuilding the whole feed for small state changes.
+- Load images asynchronously at the rendered size, use memory/disk caching, cancel requests for recycled/off-screen items, and avoid bitmap allocation spikes.
+- Keep player rendering and playback work from blocking the UI thread. Release unused player resources correctly, but do not recreate the player unnecessarily during navigation or recomposition.
+- Prevent duplicate feed loads, runaway retries, tight polling loops, unbounded queues, and coroutine/job leaks. Use lifecycle-aware collection and cancellation.
+- Ensure expensive startup initialization is deferred when it is not needed for the first screen.
+- Inspect memory pressure, garbage-collection pauses, bitmap churn, and leaks. Avoid retaining feed pages or media objects indefinitely.
+- Handle slow/offline networks gracefully: show cached content/loading states, keep the UI responsive, and never wait synchronously for network responses.
+- Inspect thermal behavior and long-session performance; do not solve short benchmark runs while allowing the app to slow down after several minutes.
+
+### Profiling and validation
+- Use Android Studio Profiler / Perfetto / FrameTimeline or Macrobenchmark and JankStats where practical. Use Profile GPU Rendering or equivalent frame diagnostics on a physical device.
+- Test the Home feed, rapid scrolling, tab switching, search, opening Settings, video start/stop, and repeated navigation for at least several minutes.
+- Test both a clean launch and a warm launch, plus low-memory conditions where feasible.
+- Test on a representative mid-range physical Android device, not only an emulator. Include the user's Redmi Note 10S class of device when available.
+- Run release/profileable builds for measurements; do not claim debug-build FPS as production performance.
+- Add Macrobenchmark or focused performance regression tests if practical and maintainable.
+- Record device model, Android version, refresh rate, build variant, test scenario, and measured results. Include before/after p50/p90/p95 frame times, janky-frame percentage, startup time, memory/GC observations, and any ANRs when available.
+- If the exact physical device is unavailable, state that clearly and do not fabricate FPS or frame-time results.
+
+### Acceptance criteria
+- No known main-thread blocking I/O or expensive synchronous work remains in normal user flows.
+- No reproducible app-caused freeze, ANR, or severe jank remains in the tested scenarios.
+- Scrolling and navigation maintain frame pacing appropriate to the device refresh rate, with measured jank reduced from baseline.
+- Video playback remains stable and responsive while browsing and navigating.
+- Memory use remains bounded during long sessions; repeated navigation/feed refresh does not cause progressive memory growth.
+- Battery and thermal behavior remain reasonable; no forced refresh-rate or background-work tricks.
+- All existing features continue to work. Do not hide slow screens, disable features, or reduce video quality to make the measurements look better.
