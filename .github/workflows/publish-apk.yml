@@ -1,4 +1,4 @@
-name: Publish NBTUBE APK
+name: Publish NBtube APK
 
 on:
   push:
@@ -42,7 +42,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: nightly
-          name: NBTUBE — Latest Android APK
+          name: NBtube — Latest Android APK
           body: |
             Automatically built from the latest successful main branch commit.
 
