@@ -2830,12 +2830,6 @@ private fun AboutPage(player: PlayerState) {
     ContactCard(player)
     Spacer(Modifier.height(8.dp))
     DonateCard(player)
-    Spacer(Modifier.height(14.dp))
-    Joined(1) { _, shape ->
-        LinkSetting("all_features", shape, Icons.Rounded.AutoAwesome, "Explore all NBtube features", "Discover the complete feature guide") {
-            context.openOrSay(Intent(Intent.ACTION_VIEW, Uri.parse("https://nadjmbo-pixel.github.io/nbtube/features.html"))) { player.actionMessage = it }
-        }
-    }
     if (whatsNew) AppUpdate.available?.let { WhatsNewSheet(it, onDismiss = { whatsNew = false }) }
 }
 
