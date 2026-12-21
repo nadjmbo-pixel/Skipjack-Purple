@@ -798,7 +798,7 @@ fun MyTubeApp() {
                 Tab.Home -> HomeScreen(
                     lib, contentPadding, onOpen = player::open,
                     onQueue = { list -> list.forEach(player::addToQueue) }, onSearch = { tab = Tab.Search },
-                    onSignIn = { signingIn = true }, onAccount = { settingsOpen = true },
+                    onSignIn = { signingIn = true }, onAccount = { settingsStart = SettingsPage.Account; settingsOpen = true },
                     onNotifications = { openNotifications = true },
                     onEditFilters = { settingsStart = SettingsPage.YourFeed; settingsOpen = true },
                     scrollToTop = scrollToTop[Tab.Home] ?: 0,
@@ -810,7 +810,7 @@ fun MyTubeApp() {
                 )
                 Tab.Subscriptions -> SubscriptionsScreen(
                     lib, contentPadding, onOpen = player::open,
-                    onSignIn = { signingIn = true }, onAccount = { settingsOpen = true },
+                    onSignIn = { signingIn = true }, onAccount = { settingsStart = SettingsPage.Account; settingsOpen = true },
                     onEditFilters = { settingsStart = SettingsPage.YourFeed; settingsOpen = true },
                     scrollToTop = scrollToTop[Tab.Subscriptions] ?: 0,
                     state = subsList,
@@ -829,7 +829,7 @@ fun MyTubeApp() {
                 )
                 Tab.Library -> LibraryScreen(
                     lib, contentPadding, onOpen = player::open, onOpenPlaylist = { openHistory = false; openPlaylist = it },
-                    onSignIn = { signingIn = true }, onAccount = { settingsOpen = true },
+                    onSignIn = { signingIn = true }, onAccount = { settingsStart = SettingsPage.Account; settingsOpen = true },
                     onOpenHistory = { openHistory = true },
                     onOpenDownloads = { openDownloads = true },
                     scrollToTop = scrollToTop[Tab.Library] ?: 0,

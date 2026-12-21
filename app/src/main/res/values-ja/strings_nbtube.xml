@@ -25,4 +25,11 @@
     <string name="settings_section_country">探索に使う国</string>
     <string name="settings_discovery_controls">フィードと集中の設定</string>
     <string name="settings_all_groups">すべての設定</string>
+    <string name="home_search_fallback_notice">YouTube は %1$s の公開ホーム動画を返しませんでした。これはその国のコンテキストでリクエストした「trending」の実際の検索結果です。結果が世界共通のままの場合があります。</string>
+    <string name="account_guest_title">ゲストとして閲覧中</string>
+    <string name="account_guest_body">公開の探索、検索、ダウンロード、ローカルの再生リスト、視聴の進捗はサインインなしで利用できます。アカウントの登録チャンネル、同期された履歴、再生リストが必要な場合のみサインインしてください。</string>
+    <string name="account_guest_continue">サインインせずに続ける</string>
+    <string name="account_refresh">プロフィールを更新</string>
+    <string name="account_refresh_checking">YouTube アカウントを確認中…</string>
+    <string name="account_refresh_failed">YouTube プロフィールを更新できませんでした。このスマートフォンに保存された内容を表示しています。</string>
 </resources>

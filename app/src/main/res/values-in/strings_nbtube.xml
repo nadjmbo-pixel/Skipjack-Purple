@@ -25,4 +25,11 @@
     <string name="settings_section_country">Negara untuk penemuan</string>
     <string name="settings_discovery_controls">Kontrol feed &amp; fokus</string>
     <string name="settings_all_groups">Semua setelan</string>
+    <string name="home_search_fallback_notice">YouTube tidak mengembalikan video Beranda publik untuk %1$s. Ini adalah hasil penelusuran nyata untuk “trending” yang diminta dengan konteks negara tersebut; hasilnya bisa tetap global.</string>
+    <string name="account_guest_title">Menjelajah sebagai tamu</string>
+    <string name="account_guest_body">Penemuan publik, penelusuran, unduhan, playlist lokal, dan progres menonton berfungsi tanpa masuk. Masuk hanya jika Anda ingin langganan, riwayat tersinkron, dan playlist akun Anda.</string>
+    <string name="account_guest_continue">Lanjutkan tanpa masuk</string>
+    <string name="account_refresh">Segarkan profil</string>
+    <string name="account_refresh_checking">Memeriksa akun YouTube Anda…</string>
+    <string name="account_refresh_failed">Profil YouTube Anda tidak dapat disegarkan. Menampilkan salinan yang tersimpan di ponsel ini.</string>
 </resources>

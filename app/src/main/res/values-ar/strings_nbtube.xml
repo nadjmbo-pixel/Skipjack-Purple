@@ -25,4 +25,11 @@
     <string name="settings_section_country">بلد الاكتشاف</string>
     <string name="settings_discovery_controls">عناصر التحكم في التغذية والتركيز</string>
     <string name="settings_all_groups">كل الإعدادات</string>
+    <string name="home_search_fallback_notice">لم يُرجع YouTube فيديوهات رئيسية عامة لـ %1$s. هذه نتائج بحث حقيقية عن «trending» أُرسلت بسياق ذلك البلد؛ وقد تظل النتائج عالمية.</string>
+    <string name="account_guest_title">تتصفح كضيف</string>
+    <string name="account_guest_body">يعمل الاكتشاف العام والبحث والتنزيلات وقوائم التشغيل المحلية وتقدّم المشاهدة دون تسجيل الدخول. سجّل الدخول فقط إن أردت اشتراكات حسابك وسجلّه المتزامن وقوائم تشغيله.</string>
+    <string name="account_guest_continue">متابعة دون تسجيل الدخول</string>
+    <string name="account_refresh">تحديث الملف الشخصي</string>
+    <string name="account_refresh_checking">جارٍ التحقق من حساب YouTube…</string>
+    <string name="account_refresh_failed">تعذّر تحديث ملفك الشخصي على YouTube. يتم عرض النسخة المحفوظة على هذا الهاتف.</string>
 </resources>

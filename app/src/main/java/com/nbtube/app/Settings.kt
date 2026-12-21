@@ -118,6 +118,7 @@ import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.SlowMotionVideo
@@ -131,6 +132,7 @@ import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.ZoomOutMap
 import androidx.compose.material.icons.rounded.BrightnessMedium
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -193,6 +195,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.Normalizer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -301,6 +304,17 @@ fun SettingsScreen(
     val focusManager = LocalFocusManager.current
     val panelShift = with(LocalDensity.current) { 24.dp.roundToPx() }
 
+    // Every opening starts at the requested destination, even when the exit animation kept this
+    // composition alive across a quick close and reopen (avatar -> Account & privacy directly).
+    LaunchedEffect(active, startPage) {
+        if (active && startPage != null) {
+            page = startPage
+            group = null
+            query = ""
+            target = null
+        }
+    }
+
     fun openPage(to: SettingsPage, key: String?, fromGroup: Boolean = false) {
         target = key
         page = to
@@ -364,7 +378,7 @@ fun SettingsScreen(
     )
 
     @Composable
-    fun Category(shown: SettingsPage, inPanel: Boolean, onBack: () -> Unit) {
+    fun Category(shown: SettingsPage, inPanel: Boolean, onBack: () -> Unit, onContinue: () -> Unit = onBack) {
         val scroll = rememberScrollState()
         val find = remember(shown) { Find(target, reduced) }
         find.key = target
@@ -390,7 +404,7 @@ fun SettingsScreen(
                     SettingsPage.Language -> LanguagePage()
                     SettingsPage.Notifications -> NotificationsPage(player)
                     SettingsPage.About -> AboutPage(player)
-                    SettingsPage.Account -> AccountPage(onSignIn, onSignedOut)
+                    SettingsPage.Account -> AccountPage(onSignIn, onSignedOut, onContinue)
                 }
             }
         }
@@ -458,7 +472,7 @@ fun SettingsScreen(
                         label = "settingsPanel",
                     ) { (shownPage, shownGroup) ->
                         if (shownPage != null) {
-                            Category(shownPage, inPanel = true) { page = null; target = null }
+                            Category(shownPage, inPanel = true, onBack = { page = null; target = null }, onContinue = close)
                         } else {
                             Group(shownGroup, inPanel = true) { group = null; target = null }
                         }
@@ -481,7 +495,7 @@ fun SettingsScreen(
         label = "settingsPage",
     ) { (shownPage, shownGroup) ->
         when {
-            shownPage != null -> Category(shownPage, inPanel = false) { page = null; target = null }
+            shownPage != null -> Category(shownPage, inPanel = false, onBack = { page = null; target = null }, onContinue = close)
             shownGroup != null -> Group(shownGroup, inPanel = false) { group = null; target = null }
             else -> Front(selected = null)
         }
@@ -2729,50 +2743,134 @@ private fun SavedCard() {
 }
 
 @Composable
-private fun AccountPage(onSignIn: () -> Unit, onSignedOut: () -> Unit) {
+private fun AccountPage(onSignIn: () -> Unit, onSignedOut: () -> Unit, onContinue: () -> Unit = {}) {
     val c = MaterialTheme.colorScheme
-    val profile = Account.profile
+    val state = accountUiState(Account.profile, Account.accounts)
     Spacer(Modifier.height(14.dp))
     SavedCard()
     Spacer(Modifier.height(14.dp))
-    if (profile == null) {
-        Joined(1) { _, shape ->
-            SettingBox("account", shape, padding = 20.dp) {
-                // The pitch's title is already the page's line, right above.
-                Text(stringResource(R.string.ui_account_pitch_body), color = c.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
+    when (state) {
+        AccountUiState.Guest -> Joined(1) { _, shape ->
+            SettingBox("account_guest", shape, padding = 20.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(52.dp).clip(CircleShape).background(c.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.Person, null, tint = c.onPrimaryContainer, modifier = Modifier.size(28.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.account_guest_title),
+                            fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(R.string.account_guest_body),
+                            color = c.onSurfaceVariant, fontSize = 13.5.sp, lineHeight = 19.sp,
+                        )
+                    }
+                }
                 Spacer(Modifier.height(18.dp))
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     PillButton(stringResource(R.string.ui_sign_in_with_google), onSignIn)
                 }
-            }
-        }
-        return
-    }
-    Joined(2) { i, shape ->
-        if (i == 0) {
-            SettingBox("account", shape, padding = 20.dp) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ChannelAvatar(profile.avatar, profile.name, size = 72)
-                    Spacer(Modifier.height(12.dp))
-                    Text(profile.name, fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, textAlign = TextAlign.Center)
-                    profile.handle?.let { Text(it, color = c.onSurfaceVariant, fontSize = 14.sp) }
-                    Spacer(Modifier.height(18.dp))
-                    if (Account.accounts.size > 1) {
-                        PillButton(stringResource(R.string.ui_account_switch), { AccountSwitcher.open = true }, Icons.Rounded.SwapHoriz)
-                        Spacer(Modifier.height(10.dp))
-                    } else {
-                        PillButton(stringResource(R.string.ui_account_add), { AccountSwitcher.open = true }, Icons.Rounded.Add)
-                        Spacer(Modifier.height(10.dp))
-                    }
-                    PillButton(stringResource(R.string.ui_sign_out), { Account.signOut(); onSignedOut() }, Icons.AutoMirrored.Rounded.Logout)
+                Spacer(Modifier.height(10.dp))
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    PillButton(stringResource(R.string.account_guest_continue), onContinue)
                 }
             }
-        } else {
-            SettingBox("sync", shape) {
-                Row(verticalAlignment = Alignment.Top) {
-                    Icon(Icons.Rounded.Sync, null, tint = c.primary, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.settings_sync_note), color = c.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        is AccountUiState.SignedIn -> {
+            val profile = state.profile
+            var refreshing by remember { mutableStateOf(false) }
+            var refreshFailed by remember { mutableStateOf(false) }
+            val scope = rememberCoroutineScope()
+            fun refresh() {
+                if (refreshing) return
+                refreshing = true
+                refreshFailed = false
+                scope.launch {
+                    val result = try {
+                        Result.success(Account.refreshProfile())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
+                    refreshing = false
+                    refreshFailed = result.getOrNull() == null
+                }
+            }
+            Joined(2) { i, shape ->
+                if (i == 0) {
+                    SettingBox("account", shape, padding = 20.dp) {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            ChannelAvatar(profile.avatar, profile.name, size = 72)
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                profile.name, fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold,
+                                fontSize = 20.sp, textAlign = TextAlign.Center,
+                            )
+                            profile.handle?.let { Text(it, color = c.onSurfaceVariant, fontSize = 14.sp) }
+                            Box(
+                                Modifier
+                                    .padding(top = 4.dp)
+                                    .heightIn(min = 44.dp)
+                                    .semantics { role = Role.Button }
+                                    .pressable { refresh() }
+                                    .clip(CircleShape)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (refreshing) {
+                                        CircularProgressIndicator(
+                                            color = c.primary, strokeWidth = 2.5.dp,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            stringResource(R.string.account_refresh_checking),
+                                            color = c.onSurfaceVariant, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
+                                        )
+                                    } else {
+                                        Icon(Icons.Rounded.Refresh, null, tint = c.primary, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text(
+                                            stringResource(R.string.account_refresh),
+                                            color = c.primary, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
+                                        )
+                                    }
+                                }
+                            }
+                            if (refreshFailed) {
+                                Text(
+                                    stringResource(R.string.account_refresh_failed),
+                                    color = c.onSurfaceVariant, fontSize = 12.5.sp, lineHeight = 17.sp,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(top = 2.dp),
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            if (state.accounts.size > 1) {
+                                PillButton(stringResource(R.string.ui_account_switch), { AccountSwitcher.open = true }, Icons.Rounded.SwapHoriz)
+                                Spacer(Modifier.height(10.dp))
+                            } else {
+                                PillButton(stringResource(R.string.ui_account_add), { AccountSwitcher.open = true }, Icons.Rounded.Add)
+                                Spacer(Modifier.height(10.dp))
+                            }
+                            PillButton(stringResource(R.string.ui_sign_out), { Account.signOut(); onSignedOut() }, Icons.AutoMirrored.Rounded.Logout)
+                        }
+                    }
+                } else {
+                    SettingBox("sync", shape) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Icon(Icons.Rounded.Sync, null, tint = c.primary, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text(stringResource(R.string.settings_sync_note), color = c.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+                        }
+                    }
                 }
             }
         }

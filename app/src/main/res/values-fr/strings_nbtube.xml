@@ -25,4 +25,11 @@
     <string name="settings_section_country">Pays pour la découverte</string>
     <string name="settings_discovery_controls">Contrôles du fil et de la concentration</string>
     <string name="settings_all_groups">Tous les paramètres</string>
+    <string name="home_search_fallback_notice">YouTube n\'a renvoyé aucune vidéo publique d\'Accueil pour %1$s. Voici de vrais résultats de recherche pour « trending » demandés avec le contexte de ce pays ; ils peuvent rester mondiaux.</string>
+    <string name="account_guest_title">Navigation en invité</string>
+    <string name="account_guest_body">La découverte publique, la recherche, les téléchargements, les listes locales et la progression de lecture fonctionnent sans connexion. Connectez-vous seulement pour les abonnements, l\'historique synchronisé et les listes de votre compte.</string>
+    <string name="account_guest_continue">Continuer sans se connecter</string>
+    <string name="account_refresh">Actualiser le profil</string>
+    <string name="account_refresh_checking">Vérification de votre compte YouTube…</string>
+    <string name="account_refresh_failed">Impossible d\'actualiser votre profil YouTube. La copie enregistrée sur ce téléphone est affichée.</string>
 </resources>

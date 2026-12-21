@@ -25,4 +25,11 @@
     <string name="settings_section_country">País para descoberta</string>
     <string name="settings_discovery_controls">Controles de feed e foco</string>
     <string name="settings_all_groups">Todas as configurações</string>
+    <string name="home_search_fallback_notice">O YouTube não retornou vídeos públicos da Página inicial para %1$s. Estes são resultados de pesquisa reais para “trending” solicitados com o contexto desse país; os resultados ainda podem ser globais.</string>
+    <string name="account_guest_title">Navegando como convidado</string>
+    <string name="account_guest_body">Descoberta pública, pesquisa, downloads, playlists locais e progresso de visualização funcionam sem entrar. Entre apenas se quiser as inscrições, o histórico sincronizado e as playlists da sua conta.</string>
+    <string name="account_guest_continue">Continuar sem entrar</string>
+    <string name="account_refresh">Atualizar perfil</string>
+    <string name="account_refresh_checking">Verificando sua conta do YouTube…</string>
+    <string name="account_refresh_failed">Não foi possível atualizar seu perfil do YouTube. Mostrando a cópia salva neste telefone.</string>
 </resources>

@@ -9,12 +9,15 @@ import kotlinx.coroutines.yield
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 
 /** Discovery, guest Shorts playback and country-aware request regressions. */
 class DiscoveryGuestShortsSettingsTest {
@@ -263,9 +266,221 @@ class DiscoveryGuestShortsSettingsTest {
         val page = InnerTube.explore()
         assertTrue(page.videos.isNotEmpty())
         assertFalse(page.fallback)
+        assertFalse(page.searchFallback)
         assertFalse(calls.single().authenticated)
         assertNull(calls.single().cookie)
         assertRegional(calls.single(), "SA")
+    }
+
+    @Test
+    fun publicExploreFallsBackToAnonymousRegionalSearchWhenHomeHasNoVideos() = runBlocking {
+        val calls = mutableListOf<InnerTubeTestCall>()
+        InnerTube.testSession = InnerTubeTestSession(
+            signedIn = true,
+            respond = { call ->
+                calls += call
+                when (call.endpoint) {
+                    "browse" -> JSONObject() // feedNudge-only public Home: zero videos
+                    "search" -> fixture("search")
+                    else -> error("unexpected ${call.endpoint}")
+                }
+            },
+        )
+        val page = InnerTube.explore()
+        assertTrue(page.searchFallback)
+        assertFalse(page.fallback)
+        assertTrue(page.videos.isNotEmpty())
+        assertNotNull(page.next)
+        assertTrue(page.chips.isEmpty())
+        assertEquals(listOf("browse", "search"), calls.map { it.endpoint })
+        calls.forEach {
+            assertFalse(it.authenticated)
+            assertNull(it.cookie)
+            assertNull(it.authorization)
+            assertRegional(it, "SA")
+        }
+        val search = calls[1]
+        assertEquals(InnerTube.EXPLORE_FALLBACK_QUERY, search.body.getString("query"))
+        assertFalse(search.body.has("params"))
+        assertFalse(search.body.has("continuation"))
+
+        // Next pages follow the search answer's own continuation token, still anonymous and regional.
+        calls.clear()
+        InnerTube.testSession = InnerTubeTestSession(
+            signedIn = true,
+            respond = { call ->
+                calls += call
+                fixture("search_more")
+            },
+        )
+        val more = InnerTube.exploreSearch(page.next)
+        assertEquals(1, calls.size)
+        assertEquals("search", calls.single().endpoint)
+        assertEquals(page.next, calls.single().body.getString("continuation"))
+        assertFalse(calls.single().authenticated)
+        assertRegional(calls.single(), "SA")
+        assertTrue(more.searchFallback)
+        assertTrue(more.videos.isNotEmpty())
+    }
+
+    @Test
+    fun publicExploreRecoversFromAPrimaryFailureButNeverSwallowsBothFailures() = runBlocking {
+        // The public Home browse is refused, but the search fallback answers with real videos.
+        val calls = mutableListOf<InnerTubeTestCall>()
+        InnerTube.testSession = InnerTubeTestSession(
+            signedIn = false,
+            respond = { call ->
+                calls += call
+                when (call.endpoint) {
+                    "browse" -> throw YouTubeRefusedException(500)
+                    "search" -> fixture("search")
+                    else -> error("unexpected ${call.endpoint}")
+                }
+            },
+        )
+        val recovered = InnerTube.explore()
+        assertTrue(recovered.searchFallback)
+        assertTrue(recovered.videos.isNotEmpty())
+        assertEquals(listOf("browse", "search"), calls.map { it.endpoint })
+
+        // Both empty: an honest empty page (never an invented video).
+        InnerTube.testSession = InnerTubeTestSession(signedIn = false, respond = { JSONObject() })
+        val empty = InnerTube.explore()
+        assertTrue(empty.videos.isEmpty())
+        assertTrue(empty.searchFallback)
+        assertNull(empty.next)
+
+        // Public Home empty, fallback offline: the error surfaces instead of a permanent blank page.
+        InnerTube.testSession = InnerTubeTestSession(
+            signedIn = false,
+            respond = { call -> if (call.endpoint == "browse") JSONObject() else throw IOException("YouTube offline") },
+        )
+        var thrown: Throwable? = null
+        try {
+            InnerTube.explore()
+        } catch (e: IOException) {
+            thrown = e
+        }
+        assertNotNull(thrown)
+        assertTrue(thrown!!.message!!.contains("offline"))
+    }
+
+    @Test
+    fun homeSearchFallbackContinuationsStayInSearchAndResetOnCountryChange() = runBlocking {
+        val prefs = FakePrefs()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val exploreTokens = mutableListOf<String?>()
+        val searchTokens = mutableListOf<String?>()
+        var homeCalls = 0
+        val lib = LibraryData(
+            scope, prefs,
+            LibraryData.Sources(
+                home = { homeCalls++; FeedPage(listOf(video("account")), null) },
+                explore = { next ->
+                    exploreTokens += next
+                    if (next == null && CountryPreference.resolvedGl == "SA") {
+                        FeedPage(listOf(video("sa-search")), "search-token-sa", searchFallback = true)
+                    } else if (next == null) {
+                        FeedPage(listOf(video("us-primary")), "browse-token-us", searchFallback = false)
+                    } else {
+                        FeedPage(listOf(video("us-more")), null)
+                    }
+                },
+                exploreSearch = { next ->
+                    searchTokens += next
+                    FeedPage(listOf(video("search-more")), null, searchFallback = true)
+                },
+            ),
+            homeAllowed = { true },
+            canPersonalize = { false },
+        )
+        lib.home.refresh()
+        yield()
+        assertEquals(listOf("sa-search"), lib.home.videos.map { it.id })
+        assertTrue(lib.home.searchFallback)
+        assertEquals(0, homeCalls)
+
+        // The fallback page's next token is a search token, so paging goes to exploreSearch (never browse).
+        lib.home.loadMore()
+        yield()
+        assertEquals(listOf("search-token-sa"), searchTokens)
+        assertEquals(listOf<String?>(null), exploreTokens)
+        assertEquals(listOf("sa-search", "search-more"), lib.home.videos.map { it.id })
+
+        // Changing country drops the fallback routing: the new country's first page decides again.
+        CountryPreference.set("US")
+        lib.onCountryChanged()
+        yield()
+        assertEquals(listOf("us-primary"), lib.home.videos.map { it.id })
+        assertFalse(lib.home.searchFallback)
+        assertEquals(listOf(null, null), exploreTokens)
+        lib.home.loadMore()
+        yield()
+        assertEquals(listOf("us-primary", "us-more"), lib.home.videos.map { it.id })
+        assertEquals(listOf(null, null, "browse-token-us"), exploreTokens)
+        assertEquals(listOf("search-token-sa"), searchTokens)
+    }
+
+    @Test
+    fun homeLoadingErrorAndEmptyStatesAreDistinctAndRefreshDoesNotDuplicateRequests() = runBlocking {
+        val prefs = FakePrefs()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val gate = CompletableDeferred<FeedPage>()
+        var calls = 0
+        val lib = LibraryData(
+            scope, prefs,
+            LibraryData.Sources(
+                home = { FeedPage(emptyList(), null) },
+                explore = { _ ->
+                    calls++
+                    when (calls) {
+                        1 -> gate.await()
+                        2 -> throw IOException("YouTube offline")
+                        3 -> FeedPage(emptyList(), null, searchFallback = true)
+                        else -> FeedPage(listOf(video("recommended")), null, searchFallback = true)
+                    }
+                },
+            ),
+            homeAllowed = { true },
+            canPersonalize = { false },
+        )
+        // A repeated ensureLoaded while the first page is in flight never starts another request.
+        lib.home.ensureLoaded()
+        lib.home.ensureLoaded()
+        yield()
+        assertEquals(1, calls)
+        assertTrue(lib.home.loading)
+        assertFalse(lib.home.loadedEmpty)
+        assertNull(lib.home.error)
+
+        // Refresh cancels the old in-flight load and shows the failure state (not an empty page).
+        lib.home.refresh()
+        yield()
+        assertEquals(2, calls)
+        assertFalse(lib.home.loading)
+        assertNotNull(lib.home.error)
+        assertFalse(lib.home.loadedEmpty)
+
+        // Retry succeeds with an honest empty page: distinct from both loading and error.
+        lib.home.refresh()
+        yield()
+        assertEquals(3, calls)
+        assertFalse(lib.home.loading)
+        assertNull(lib.home.error)
+        assertTrue(lib.home.loadedEmpty)
+        assertTrue(lib.home.searchFallback)
+
+        // Retry again brings real recommendations; the cancelled first response never lands over them.
+        lib.home.refresh()
+        yield()
+        assertEquals(4, calls)
+        assertEquals(listOf("recommended"), lib.home.videos.map { it.id })
+        assertFalse(lib.home.loadedEmpty)
+        assertTrue(lib.home.searchFallback)
+        gate.complete(FeedPage(listOf(video("stale-first")), null))
+        yield()
+        assertEquals(listOf("recommended"), lib.home.videos.map { it.id })
+        assertFalse(lib.home.fallback)
     }
 
     // ── Shorts ───────────────────────────────────────────────────────────────

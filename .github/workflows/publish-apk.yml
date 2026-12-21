@@ -38,6 +38,17 @@ jobs:
           test -s nbtube.apk
           ls -lh nbtube.apk
 
+      - name: Remove legacy APK asset names from Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          assets="$(gh release view nightly --json assets --jq '.assets[].name' 2>/dev/null || true)"
+          for legacy in NBtube.apk app-debug.apk; do
+            if grep -Fxq "$legacy" <<<"$assets"; then
+              gh release delete-asset nightly "$legacy" --yes
+            fi
+          done
+
       - name: Publish rolling GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -55,11 +66,3 @@ jobs:
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Remove old APK asset name from Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if gh release view nightly --json assets --jq '.assets[].name' | grep -Fxq 'app-debug.apk'; then
-            gh release delete-asset nightly app-debug.apk --yes
-          fi

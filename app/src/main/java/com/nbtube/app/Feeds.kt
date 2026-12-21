@@ -101,6 +101,9 @@ class FeedState(
     /** Home: signed-in discovery failed and this page came from public anonymous Explore. */
     var fallback by mutableStateOf(false)
         private set
+    /** Home: public Home had no videos, so this page came from the regional search fallback. */
+    var searchFallback by mutableStateOf(false)
+        private set
     /** The chip whose feed is shown; null = the plain feed (the chip without a token, "All"). */
     var chip by mutableStateOf<FeedChip?>(null)
         private set
@@ -207,6 +210,7 @@ class FeedState(
                         chipsContext = if (it.chips.isNotEmpty()) ctx else null
                         shorts = it.shorts
                         fallback = it.fallback
+                        searchFallback = it.searchFallback
                         if (freshOnRefresh) it.videos.forEach { v -> shown += v.id }
                         onFirstPage(it.videos)
                     }
@@ -249,7 +253,10 @@ class FeedState(
                     if (freshOnRefresh && pick == null) added.forEach { v -> shown += v.id }
                     next = page.next
                     tokenContext = if (page.next != null) ctx else null
-                    if (pick == null) fallback = fallback || page.fallback
+                    if (pick == null) {
+                        fallback = fallback || page.fallback
+                        searchFallback = searchFallback || page.searchFallback
+                    }
                 }
                 .onFailure { error = friendly(it) }
             loading = false
@@ -313,14 +320,14 @@ class FeedState(
             pages++
         }
         if (fresh.isEmpty()) return first
-        return FeedPage(fresh.values.toList(), token, first.chips, fallback = first.fallback)
+        return FeedPage(fresh.values.toList(), token, first.chips, fallback = first.fallback, searchFallback = first.searchFallback)
     }
 
     fun reset() {
         job?.cancel()
         shown.clear()
         videos = emptyList(); next = null; tokenContext = null; loaded = false; loading = false; error = null
-        chips = emptyList(); chip = null; chipsContext = null; landedAt = 0L; shorts = emptyList(); fallback = false
+        chips = emptyList(); chip = null; chipsContext = null; landedAt = 0L; shorts = emptyList(); fallback = false; searchFallback = false
     }
 
     private companion object {
@@ -413,6 +420,8 @@ class LibraryData internal constructor(
         val playlist: (String) -> suspend (String?) -> FeedPage = { id -> { next -> InnerTube.playlist(id, next) } },
         /** Truly anonymous public regional Home discovery (also the fallback for failed sign-in). */
         val explore: suspend (String?) -> FeedPage = { InnerTube.explore(it) },
+        /** Anonymous regional search fallback when public Home answered without videos. */
+        val exploreSearch: suspend (String?) -> FeedPage = { InnerTube.exploreSearch(it) },
     )
 
     /** The mode the user picked; guests and signed-out users always get public Explore. */
@@ -428,6 +437,8 @@ class LibraryData internal constructor(
      * account session to a public Explore token (and never send a signed-in token anonymously).
      */
     private var homeUsesPublicContinuation = false
+    /** Whether the current public Home fallback came from regional search, so its tokens go there. */
+    private var homeUsesSearchFallback = false
 
     val home = FeedState(
         scope,
@@ -441,15 +452,25 @@ class LibraryData internal constructor(
         },
         contextKey = { homeContext() },
     ) { next ->
+        val ctx = homeContext()
         if (effectiveDiscoveryMode == DiscoveryMode.Explore) {
-            sources.explore(next)
+            if (next != null && homeUsesSearchFallback) {
+                sources.exploreSearch(next)
+            } else {
+                val page = sources.explore(next)
+                // Only this same context's first page decides how its continuations are routed.
+                if (next == null && homeContext() == ctx) homeUsesSearchFallback = page.searchFallback
+                page
+            }
         } else if (next != null && homeUsesPublicContinuation) {
-            sources.explore(next)
+            if (homeUsesSearchFallback) sources.exploreSearch(next) else sources.explore(next)
         } else {
-            val ctx = homeContext()
             val page = sources.home(next)
             // Only the first page of this same context decides how its continuations are routed.
-            if (next == null && homeContext() == ctx) homeUsesPublicContinuation = page.fallback
+            if (next == null && homeContext() == ctx) {
+                homeUsesPublicContinuation = page.fallback
+                homeUsesSearchFallback = page.searchFallback
+            }
             page
         }
     }
@@ -529,6 +550,7 @@ class LibraryData internal constructor(
      */
     fun onCountryChanged() {
         homeUsesPublicContinuation = false
+        homeUsesSearchFallback = false
         home.reset()
         prefs.edit().remove(KEY_HOME).remove(KEY_HOME_CONTEXT).apply()
         if (homeAllowed()) home.refresh()
@@ -544,6 +566,7 @@ class LibraryData internal constructor(
         if (mode == discoveryMode) return
         selectedDiscoveryMode = mode
         homeUsesPublicContinuation = false
+        homeUsesSearchFallback = false
         prefs.edit().putString(KEY_HOME_MODE, mode.storageKey).apply()
         home.reset()
         prefs.edit().remove(KEY_HOME).remove(KEY_HOME_CONTEXT).apply()
@@ -552,6 +575,7 @@ class LibraryData internal constructor(
 
     fun reset() {
         homeUsesPublicContinuation = false
+        homeUsesSearchFallback = false
         home.reset(); subscriptions.reset(); history.reset(); notifications.reset()
         channelsJob?.cancel(); channelsJob = null; subscriptionsShown = false
         channels = emptyList(); playlists = emptyList()

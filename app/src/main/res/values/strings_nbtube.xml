@@ -25,4 +25,11 @@
     <string name="settings_section_country">Country for discovery</string>
     <string name="settings_discovery_controls">Feed &amp; focus controls</string>
     <string name="settings_all_groups">All settings</string>
+    <string name="home_search_fallback_notice">YouTube returned no public Home videos for %1$s. These are real search results for “trending” requested with that country context; results may still be global.</string>
+    <string name="account_guest_title">Browsing as guest</string>
+    <string name="account_guest_body">Public discovery, search, downloads, local playlists and watch progress work without signing in. Sign in only if you want your account\'s subscriptions, synced history and playlists.</string>
+    <string name="account_guest_continue">Continue without signing in</string>
+    <string name="account_refresh">Refresh profile</string>
+    <string name="account_refresh_checking">Checking your YouTube account…</string>
+    <string name="account_refresh_failed">Couldn\'t refresh your YouTube profile. Showing the copy saved on this phone.</string>
 </resources>

@@ -365,6 +365,20 @@ private fun HomeDiscoveryBar(lib: LibraryData, signedIn: Boolean, home: FeedStat
                     .padding(horizontal = 12.dp, vertical = 10.dp),
             )
         }
+        if (home.searchFallback && home.videos.isNotEmpty()) {
+            Text(
+                stringResource(R.string.home_search_fallback_notice, country),
+                color = c.onSurfaceVariant,
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(c.surfaceContainerHigh)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            )
+        }
     }
 }
 

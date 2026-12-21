@@ -48,6 +48,8 @@ data class FeedPage(
     val shorts: List<VideoItem> = emptyList(),
     /** Home: the signed-in request failed, so this page came from public anonymous Explore instead. */
     val fallback: Boolean = false,
+    /** Home: YouTube returned no public feed, so this page came from the regional search fallback. */
+    val searchFallback: Boolean = false,
 )
 
 /**
@@ -288,19 +290,9 @@ object Account {
         persistCookies()
         refreshClientConfig()
         val menu = InnerTube.post("account/account_menu", JSONObject())
-        var found: Profile? = null
         // A fallback name is stored with the session, so it stays in the language of the sign-in.
         val fallbackName = str(R.string.app_account_fallback_name)
-        menu.walk { key, obj ->
-            if (key == "activeAccountHeaderRenderer" && found == null) {
-                found = Profile(
-                    name = obj.text("accountName") ?: fallbackName,
-                    handle = obj.text("channelHandle"),
-                    avatar = obj.optJSONObject("accountPhoto")?.thumbnails()?.lastOrNull(),
-                )
-            }
-        }
-        val p = found ?: Profile(fallbackName, null, null)
+        val p = parseAccountProfile(menu) ?: Profile(fallbackName, null, null)
         // The handle identifies the account in the switcher; the name is the fallback for one without a handle.
         val id = p.handle ?: p.name.ifBlank { null } ?: newId()
         val entry = Saved(id, p.name, p.handle, p.avatar, cookieHeader(), clientVersion, visitorData)
@@ -317,6 +309,31 @@ object Account {
             Bells.clear()
             revision++
         }
+    }
+
+    /**
+     * Re-reads the active account's real profile from YouTube's account menu. Keeps the saved copy if
+     * the menu has no active account header (returns null): the page can say so instead of pretending.
+     */
+    suspend fun refreshProfile(): Profile? = withContext(Dispatchers.IO) {
+        if (!signedIn) throw NotSignedInException()
+        val menu = InnerTube.post("account/account_menu", JSONObject())
+        val updated = parseAccountProfile(menu) ?: return@withContext null
+        withContext(Dispatchers.Main) {
+            if (profile == null) return@withContext null
+            profile = updated
+            val id = activeId
+            val i = list.indexOfFirst { it.id == id }
+            if (i >= 0) {
+                val old = list[i]
+                list[i] = old.copy(name = updated.name, handle = updated.handle, avatar = updated.avatar)
+                writeSaved()
+            } else {
+                saveActive()
+            }
+            publish()
+        }
+        updated
     }
 
     fun signOut() {
@@ -420,6 +437,33 @@ object Account {
     private const val KEY_AVATAR = "avatar"
 }
 
+/** What the Account & privacy page shows: a useful guest state, or the signed-in account's real saved data. */
+sealed interface AccountUiState {
+    data object Guest : AccountUiState
+    data class SignedIn(val profile: Profile, val accounts: List<AccountSummary>) : AccountUiState
+}
+
+internal fun accountUiState(profile: Profile?, accounts: List<AccountSummary>): AccountUiState =
+    if (profile == null) AccountUiState.Guest else AccountUiState.SignedIn(profile, accounts)
+
+/** The active account header of YouTube's account/account_menu answer, or null when it didn't send one. */
+internal fun parseAccountProfile(menu: JSONObject): Profile? {
+    var found: Profile? = null
+    menu.walk { key, obj ->
+        if (key == "activeAccountHeaderRenderer" && found == null) {
+            val name = obj.text("accountName")?.trim()?.takeIf { it.isNotEmpty() }
+            if (name != null) {
+                found = Profile(
+                    name = name,
+                    handle = obj.text("channelHandle")?.trim()?.takeIf { it.isNotEmpty() },
+                    avatar = obj.optJSONObject("accountPhoto")?.thumbnails()?.lastOrNull(),
+                )
+            }
+        }
+    }
+    return found
+}
+
 /**
  * One InnerTube call. [regional] marks discovery feeds (Home, Search, Shorts) that take the
  * user's Country Experience `gl`; all other calls keep the previous `gl` (US).
@@ -497,6 +541,14 @@ object InnerTube {
 
     /** The client language sent with every InnerTube request (parsers expect English). */
     internal const val CLIENT_HL = "en"
+
+    /**
+     * Public Home's real fallback when YouTube's logged-out FEwhat_to_watch carries only its
+     * feed nudge (no videos): a regional search for this fixed general query through the same
+     * supported InnerTube search endpoint. It is labelled as fallback in Home, never as a
+     * dedicated per-country trending feed.
+     */
+    internal const val EXPLORE_FALLBACK_QUERY = "trending"
 
     /** The client country used when no Country Experience choice applies (the old default). */
     internal const val DEFAULT_GL = CountryPreference.DEFAULT_GL
@@ -615,12 +667,57 @@ object InnerTube {
      * Public regional discovery: Home's FEwhat_to_watch browse strictly anonymously, so it works
      * for guests and as the fallback when a signed-in session fails. Uses the picked `gl` and
      * never sends account cookies.
+     *
+     * YouTube's logged-out FEwhat_to_watch currently answers with feedNudgeRenderer and zero
+     * videos. When the first page is empty (or fails) this falls back to [exploreSearch], the
+     * same anonymous regional search endpoint the app already supports, and marks the page as
+     * [FeedPage.searchFallback] so Home states plainly that it is a fallback. Both empty answers
+     * stay an honest empty page; failures surface as errors (never a permanent blank list).
      */
     suspend fun explore(next: String? = null): FeedPage = withContext(Dispatchers.IO) {
-        val req = homeRequest(next)
+        if (next != null) {
+            val req = homeRequest(next)
+            val root = post(req.endpoint, req.body, anonymous = true, regional = req.regional)
+            return@withContext parseFeed(root)
+        }
+        val req = homeRequest(null)
+        var primaryError: Exception? = null
+        val primary = try {
+            val root = post(req.endpoint, req.body, anonymous = true, regional = req.regional)
+            val page = parseFeed(root)
+            page.copy(chips = parseHomeChips(root))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            primaryError = e
+            AppLog.w("MyTube", "explore: public Home failed, trying regional search fallback", e)
+            null
+        }
+        if (primary != null && primary.videos.isNotEmpty()) return@withContext primary
+        val fallback = try {
+            exploreSearch(null)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw primaryError ?: e
+        }
+        if (fallback.videos.isNotEmpty()) return@withContext fallback
+        // Primary failed and the fallback had nothing either: show the failure with Retry.
+        if (primaryError != null) throw primaryError
+        // Both answered without errors but had no videos: an honest empty discovery page.
+        fallback
+    }
+
+    /**
+     * Anonymous regional search pages used only as [explore]'s clearly marked fallback when
+     * YouTube sends no public Home videos. [next] is the search answer's own continuation token.
+     */
+    suspend fun exploreSearch(next: String? = null): FeedPage = withContext(Dispatchers.IO) {
+        val req = searchRequest(EXPLORE_FALLBACK_QUERY, SearchFilters(), next)
         val root = post(req.endpoint, req.body, anonymous = true, regional = req.regional)
-        val page = parseFeed(root)
-        if (next == null) page.copy(chips = parseHomeChips(root)) else page
+        val page = parseSearch(root)
+        val videos = page.hits.mapNotNull { (it as? SearchHit.Video)?.video }
+        FeedPage(videos, page.next, searchFallback = true)
     }
 
     /**
