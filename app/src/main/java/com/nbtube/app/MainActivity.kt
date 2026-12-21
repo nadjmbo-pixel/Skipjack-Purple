@@ -87,6 +87,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SlowMotionVideo
 import androidx.compose.material.icons.rounded.Subscriptions
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -1089,6 +1090,38 @@ fun MyTubeApp() {
                     translationY = navAway() * (NavHeight + PlayerBarRaise + stackBottom + 24.dp).toPx()
                 },
         )
+        }
+
+        // A visible entry point to the complete feature guide, placed directly above the
+        // bottom dock on the Home screen so viewers can discover it without opening Settings.
+        if (tab == Tab.Home && !showPlayer && !showFullscreen && !settingsOpen && !tv) {
+            val featureContext = LocalContext.current
+            Surface(
+                onClick = {
+                    featureContext.startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://nadjmbo-pixel.github.io/nbtube/features.html"),
+                        ),
+                    )
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = stackBottom + NavHeight + 12.dp)
+                    .shadow(8.dp, RoundedCornerShape(22.dp)),
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("Explore all NBtube features", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
         }
 
         // The tab bar's Shorts form: ‹ and the glass pill, out of the tab bar's own spot. It steps
