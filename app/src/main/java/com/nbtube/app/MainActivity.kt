@@ -16,7 +16,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -31,7 +30,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
@@ -258,14 +256,21 @@ fun MyTubeApp() {
         CountryPreference.addListener(onCountryChange)
         onDispose { CountryPreference.removeListener(onCountryChange) }
     }
-    LaunchedEffect(Account.signedIn) { if (Account.signedIn) lib.warmUp() }
+    LaunchedEffect(Account.ready, Account.signedIn) { if (Account.ready && Account.signedIn) lib.warmUp() }
     // Another account picked (or signed in / out): its feeds, library and bells take over.
     LaunchedEffect(Account.revision) {
         if (Account.revision > 0) {
             lib.reset()
             player.refreshAccountState()
-            if (Account.signedIn) lib.warmUp()
+            if (Account.ready && Account.signedIn) {
+                lib.home.ensureLoaded()
+                lib.warmUp()
+            }
         }
+    }
+    // Saving to Watch later / a playlist, or creating one, changes the account's library lists.
+    LaunchedEffect(Account.contentRevision) {
+        if (Account.ready && Account.signedIn && Account.contentRevision > 0) lib.loadPlaylists(force = true)
     }
     var signingIn by remember { mutableStateOf(false) }
     // Settings (Settings.kt): a page over the app, from the header avatar. Saveable: picking a language rebuilds the window.
@@ -379,7 +384,7 @@ fun MyTubeApp() {
     }
     // Bumped when the already-selected tab is tapped; that tab's list scrolls to the top.
     val scrollToTop = remember { mutableStateMapOf<Tab, Int>() }
-    // The feeds' places, kept here so a tab change (AnimatedContent drops the page) comes back to them.
+    // The feeds' places, kept here so switching tabs (which swaps the page) comes back to them.
     val homeList = rememberLazyListState()
     val subsList = rememberLazyListState()
     val reduced = rememberReducedMotion()
@@ -781,20 +786,10 @@ fun MyTubeApp() {
                 // The floating tab bar steps out on scroll; a slide-up bar (the rail on wide windows) stays.
                 .then(if (!wide && tab != Tab.Shorts) Modifier.nestedScroll(navAutoHideScroll) else Modifier),
         ) {
-        AnimatedContent(
-            targetState = tab,
-            transitionSpec = {
-                if (reduced) fadeIn(snap()) togetherWith fadeOut(snap())
-                else {
-                    // Fade only: the slide and settle on every tab change made switching feel slow.
-                    fadeIn(tween(Motion.PageEnterMs, easing = Motion.Emphasized)) togetherWith
-                        fadeOut(tween(150, easing = Motion.Emphasized))
-                }
-            },
-            label = "tabs",
-        ) { t ->
-            val openSettings = { settingsStart = null; settingsOpen = true }
-            when (t) {
+        // Direct tab content: no cross-fade recomposing the outgoing and incoming pages together.
+        // Switching tabs is a single composition swap; kept scroll states restore the place at once.
+        val openSettings = { settingsStart = null; settingsOpen = true }
+        when (tab) {
                 Tab.Home -> HomeScreen(
                     lib, contentPadding, onOpen = player::open,
                     onQueue = { list -> list.forEach(player::addToQueue) }, onSearch = { tab = Tab.Search },
@@ -839,7 +834,6 @@ fun MyTubeApp() {
                     scrollToTop = scrollToTop[Tab.Library] ?: 0,
                     onOpenAt = { v, ms -> player.open(v, startAtMs = ms) },
                 )
-            }
         }
 
         // Full watch history page (opened from Library's "History ›" header link).

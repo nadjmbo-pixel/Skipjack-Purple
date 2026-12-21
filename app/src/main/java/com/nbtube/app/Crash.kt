@@ -31,7 +31,7 @@ object CrashLog {
     private const val Exits = 6
     private const val MaxTrace = 12_000
     private lateinit var dir: File
-    private lateinit var prefs: android.content.SharedPreferences
+    private var prefs: android.content.SharedPreferences? = null
 
     /** When the newest saved crash happened (0 = none). */
     var newest by mutableLongStateOf(0L)
@@ -41,10 +41,18 @@ object CrashLog {
     val unshared get() = newest > sharedAt
 
     fun install(context: Context) {
-        dir = File(context.filesDir, "crashes")
-        prefs = context.getSharedPreferences("crashes", Context.MODE_PRIVATE)
-        newest = files().firstOrNull()?.lastModified() ?: 0L
-        sharedAt = prefs.getLong(KEY_SHARED, 0L)
+        val app = context.applicationContext
+        dir = File(app.filesDir, "crashes")
+        // Listing the crash files and opening the prefs file are disk work: read them off main, after
+        // the handler is in place, so even an early crash is caught and the first frame isn't held.
+        StartupIo.load("crash log", {
+            val p = app.getSharedPreferences("crashes", Context.MODE_PRIVATE)
+            Triple(p, files().firstOrNull()?.lastModified() ?: 0L, p.getLong(KEY_SHARED, 0L))
+        }) { (p, newestCrash, shared) ->
+            prefs = p
+            newest = newestCrash
+            sharedAt = shared
+        }
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             // Never in the way of the crash itself: whatever happens here, Android still gets it.
@@ -56,7 +64,7 @@ object CrashLog {
 
     fun markShared() {
         sharedAt = System.currentTimeMillis()
-        prefs.edit().putLong(KEY_SHARED, sharedAt).apply()
+        prefs?.edit()?.putLong(KEY_SHARED, sharedAt)?.apply()
     }
 
     private fun files(): List<File> =

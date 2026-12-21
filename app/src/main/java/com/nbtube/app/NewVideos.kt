@@ -66,10 +66,15 @@ object NewVideos {
     var opening by mutableStateOf<VideoItem?>(null)
 
     fun schedule(context: Context) {
-        val request = PeriodicWorkRequestBuilder<NewVideoWorker>(15, TimeUnit.MINUTES)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+        val app = context.applicationContext
+        // WorkManager opens its database and talks to the system scheduler: keep it off the UI thread,
+        // so app start and turning a bell on never stall a frame.
+        StartupIo.write("new videos work") {
+            val request = PeriodicWorkRequestBuilder<NewVideoWorker>(15, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            WorkManager.getInstance(app).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+        }
     }
 
     /** Notifications allowed for the app and not blocked for "New videos". */

@@ -193,23 +193,55 @@ object LiveReminders {
     private const val TAG = "MyTube"
     private const val RECHECK_MS = 90_000L
     private const val LATE_GIVE_UP_MS = 30 * 60_000L
-    private var prefs: SharedPreferences? = null
+    @Volatile private var prefs: SharedPreferences? = null
     /** Ids changed on main before the background load landed, so stale stored values never overwrite them. */
     private val touched = HashSet<String>()
+    /** Writes made before the prefs handle arrived on main: id → JSON (null = removed). */
+    private val pending = LinkedHashMap<String, String?>()
+    @Volatile private var loaded = false
 
     /** id → start (epoch seconds) of every reminder set. */
     val set = mutableStateMapOf<String, Long>()
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("live_reminders", Context.MODE_PRIVATE).also { prefs = it }
-        StartupIo.load("live reminders", {
+        // Opening the prefs file and parsing every reminder are disk/JSON work: read off main, publish on main.
+        StartupIo.loadPrefs("live reminders", context, "live_reminders", { p ->
             buildList {
                 p.all.forEach { (id, v) ->
                     runCatching { add(id to JSONObject(v as String).optLong("startsAt")) }
                 }
             }
-        }) { read ->
+        }) { p, read ->
+            synchronized(pending) {
+                prefs = p
+                if (pending.isNotEmpty()) {
+                    val edit = p.edit()
+                    pending.forEach { (id, value) -> if (value == null) edit.remove(id) else edit.putString(id, value) }
+                    edit.apply()
+                    pending.clear()
+                }
+            }
             read.forEach { (id, startsAt) -> if (id !in touched && id !in set) set[id] = startsAt }
+            loaded = true
+        }
+    }
+
+    /** Worker entry: wait briefly for the async prefs read so a reminder isn't mistaken for removed. */
+    private suspend fun awaitLoaded() {
+        if (loaded) return
+        kotlinx.coroutines.withTimeoutOrNull(3_000L) {
+            while (!loaded) kotlinx.coroutines.delay(10)
+        }
+    }
+
+    private fun persist(id: String, json: String?) {
+        synchronized(pending) {
+            val p = prefs
+            if (p != null) {
+                if (json == null) p.edit().remove(id).apply() else p.edit().putString(id, json).apply()
+            } else if (!loaded) {
+                pending[id] = json
+            }
         }
     }
 
@@ -222,7 +254,7 @@ object LiveReminders {
             .put("title", item.title).put("channel", item.channel)
             .put("channelUrl", item.channelUrl).put("thumbnail", item.thumbnail)
             .put("startsAt", startsAt)
-        prefs?.edit()?.putString(item.id, json.toString())?.apply()
+        persist(item.id, json.toString())
         touched += item.id
         set[item.id] = startsAt
         schedule(context, item.id, delayMs = (startsAt * 1000 - System.currentTimeMillis()).coerceAtLeast(0L))
@@ -231,7 +263,7 @@ object LiveReminders {
     }
 
     fun remove(context: Context, id: String) {
-        prefs?.edit()?.remove(id)?.apply()
+        persist(id, null)
         touched += id
         set.remove(id)
         WorkManager.getInstance(context).cancelUniqueWork("live-reminder-$id")
@@ -252,6 +284,7 @@ object LiveReminders {
 
     /** The worker's turn for [id]: notify, or wait some more. False = try again later (no answer from YouTube). */
     internal suspend fun fire(context: Context, id: String): Boolean {
+        awaitLoaded()
         prefs?.getString(id, null) ?: return true
         val status = runCatching { LiveSchedule.status(id) }.onFailure { AppLog.w(TAG, "live reminder $id: no answer (${it.message})") }.getOrNull()
             ?: return false
@@ -269,7 +302,7 @@ object LiveReminders {
                 if (status.startsAt > 0 && due > now + 2 * 60_000L) {
                     // Moved later (or a time learnt for one set without): wait for it.
                     saved.put("startsAt", status.startsAt).remove("dueSince")
-                    prefs?.edit()?.putString(id, saved.toString())?.apply()
+                    persist(id, saved.toString())
                     withContext(Dispatchers.Main) { touched += id; set[id] = status.startsAt }
                     schedule(context, id, due - now, fromWorker = true)
                     AppLog.i(TAG, "live reminder $id: waiting for ${status.startsAt}")
@@ -277,7 +310,7 @@ object LiveReminders {
                 }
                 // Due but not begun: since when it's been due (its time, or the first look that found it due).
                 val dueSince = saved.optLong("startsAt").takeIf { it > 0 }?.times(1000) ?: saved.optLong("dueSince").takeIf { it > 0 } ?: now
-                if (!saved.has("dueSince")) { saved.put("dueSince", dueSince); prefs?.edit()?.putString(id, saved.toString())?.apply() }
+                if (!saved.has("dueSince")) { saved.put("dueSince", dueSince); persist(id, saved.toString()) }
                 if (now - dueSince < LATE_GIVE_UP_MS) {
                     schedule(context, id, RECHECK_MS, fromWorker = true)
                     return true
@@ -291,7 +324,8 @@ object LiveReminders {
     }
 
     internal suspend fun forget(id: String) {
-        prefs?.edit()?.remove(id)?.apply()
+        awaitLoaded()
+        persist(id, null)
         withContext(Dispatchers.Main) { touched += id; set.remove(id) }
     }
 

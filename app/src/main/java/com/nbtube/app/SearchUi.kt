@@ -332,7 +332,8 @@ fun SearchScreen(
     LaunchedEffect(imeVisible) { if (!imeVisible && focused) focus.clearFocus() }
     // A finished local index write (new captions saved or deleted) refreshes the current query's scene matches.
     LaunchedEffect(SceneIndex.generation, state.submitted) { if (state.submitted.isNotBlank()) state.searchScenes() }
-    val history = SearchHistory.matching(state.query)
+    // Recomputed only when the query or the saved searches change, never on unrelated recompositions.
+    val history by remember { derivedStateOf { SearchHistory.matching(state.query) } }
     val typing = focused || state.submitted.isEmpty()
     val showSuggestions = typing && (history.isNotEmpty() || state.query.isNotBlank())
     CollapsingHeaderLayout(

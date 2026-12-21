@@ -16,6 +16,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 @Immutable
@@ -137,6 +139,11 @@ class YouTubeRefusedException(val code: Int) : IOException(
  * are merged back in so the session stays alive.
  */
 object Account {
+    /** True once the saved session has been read off the main thread and published here. */
+    var ready by mutableStateOf(false)
+        private set
+    private val readyLatch = CountDownLatch(1)
+
     var profile by mutableStateOf<Profile?>(null)
         private set
     val signedIn get() = profile != null
@@ -174,27 +181,76 @@ object Account {
         val visitor: String?,
     )
 
+    /** The background read's result, published on main. */
+    private class LoadedSession(
+        val store: SecureStore?,
+        val accountsStore: SecureStore?,
+        val saved: MutableList<Saved>,
+        val entry: Saved?,
+    )
+
+    /**
+     * Reads the encrypted session on a background lane: opening the Keystore and decrypting every saved
+     * account is the heaviest work of a cold start and must never hold the first frame. The app shell
+     * draws immediately and its screens wait for [ready]; background workers can [awaitReady].
+     */
     fun init(context: Context) {
-        val s = SecureStore(context, "account").also { store = it }
-        SecureStore(context, "accounts").also { accountsStore = it }
-        list = readSaved()
-        if (list.isEmpty()) {
-            // First start of this build (or a single-account install): the active session becomes the first entry.
-            val legacy = s.get(KEY_COOKIES)?.takeIf { it.contains("SAPISID") }
-            if (legacy != null) {
-                list += Saved(
-                    id = s.get(KEY_ID) ?: s.get(KEY_HANDLE) ?: s.get(KEY_NAME) ?: newId(),
-                    name = s.get(KEY_NAME) ?: str(R.string.app_account_fallback_name),
-                    handle = s.get(KEY_HANDLE),
-                    avatar = s.get(KEY_AVATAR),
-                    cookies = legacy,
-                    clientVersion = s.get(KEY_CLIENT_VERSION) ?: FALLBACK_CLIENT_VERSION,
-                    visitor = s.get(KEY_VISITOR),
-                )
+        if (ready) return
+        val app = context.applicationContext
+        // Resolve any localized fallback name on main, before the background read.
+        val fallbackName = str(R.string.app_account_fallback_name)
+        StartupIo.critical("account session", {
+            runCatching {
+                val s = SecureStore(app, "account")
+                val accounts = SecureStore(app, "accounts")
+                val saved = readSaved(accounts, fallbackName)
+                val activeId = s.get(KEY_ID)
+                if (saved.isEmpty()) {
+                    // First start of this build (or a single-account install): the active session becomes the first entry.
+                    val legacy = s.get(KEY_COOKIES)?.takeIf { it.contains("SAPISID") }
+                    if (legacy != null) {
+                        val name = s.get(KEY_NAME)
+                        val handle = s.get(KEY_HANDLE)
+                        saved += Saved(
+                            id = activeId ?: handle ?: name ?: newId(),
+                            name = name ?: fallbackName,
+                            handle = handle,
+                            avatar = s.get(KEY_AVATAR),
+                            cookies = legacy,
+                            clientVersion = s.get(KEY_CLIENT_VERSION) ?: FALLBACK_CLIENT_VERSION,
+                            visitor = s.get(KEY_VISITOR),
+                        )
+                    }
+                }
+                val entry = saved.firstOrNull { it.id == activeId } ?: saved.firstOrNull()
+                LoadedSession(s, accounts, saved, entry)
+            }.getOrElse {
+                AppLog.w("MyTube", "account session couldn't be read; starting signed out", it)
+                LoadedSession(null, null, mutableListOf(), null)
             }
+        }) { loaded ->
+            store = loaded.store
+            accountsStore = loaded.accountsStore
+            list = loaded.saved
+            if (loaded.entry != null) apply(loaded.entry, persist = false) else publish()
+            ready = true
+            readyLatch.countDown()
         }
-        val entry = list.firstOrNull { it.id == s.get(KEY_ID) } ?: list.firstOrNull()
-        if (entry != null) apply(entry, persist = false) else publish()
+    }
+
+    /**
+     * Waits for [ready] on a background thread (workers, playback service): never call on the main
+     * thread, where the UI gates its screens on [ready] instead.
+     */
+    fun awaitReady(timeoutMs: Long = 5_000L): Boolean {
+        if (ready) return true
+        return try {
+            readyLatch.await(timeoutMs, TimeUnit.MILLISECONDS)
+            ready
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        }
     }
 
     private fun apply(entry: Saved, persist: Boolean) {
@@ -231,13 +287,13 @@ object Account {
         writeSaved()
     }
 
-    private fun readSaved(): MutableList<Saved> = runCatching {
-        val arr = JSONArray(accountsStore?.get(KEY_LIST) ?: return mutableListOf())
+    private fun readSaved(accounts: SecureStore, fallbackName: String): MutableList<Saved> = runCatching {
+        val arr = JSONArray(accounts.get(KEY_LIST) ?: return mutableListOf())
         MutableList(arr.length()) { i ->
             val o = arr.getJSONObject(i)
             Saved(
                 id = o.getString("id"),
-                name = o.optString("name").ifBlank { str(R.string.app_account_fallback_name) },
+                name = o.optString("name").ifBlank { fallbackName },
                 handle = o.optString("handle").ifBlank { null },
                 avatar = o.optString("avatar").ifBlank { null },
                 cookies = o.optString("cookies"),

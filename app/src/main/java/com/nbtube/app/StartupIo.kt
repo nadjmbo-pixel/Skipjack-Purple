@@ -14,6 +14,13 @@ internal object StartupIo {
     private val executor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "nbtube-startup").apply { isDaemon = true }
     }
+    /**
+     * A separate lane for the one read that must not wait behind preference/JSON jobs (the encrypted
+     * account session). It runs alongside the main startup queue and hands its result back on main.
+     */
+    private val criticalExecutor = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "nbtube-critical").apply { isDaemon = true }
+    }
     private val main = Handler(Looper.getMainLooper())
 
     /** Serializes small disk writes with the startup jobs; never blocks the caller. */
@@ -23,8 +30,18 @@ internal object StartupIo {
         }
     }
 
-    fun <T> load(tag: String, read: () -> T, apply: (T) -> Unit) {
-        executor.execute {
+    fun <T> load(tag: String, read: () -> T, apply: (T) -> Unit) = enqueue(executor, tag, read, apply)
+
+    /** Like [load], on [criticalExecutor] so it doesn't queue behind the other startup reads. */
+    fun <T> critical(tag: String, read: () -> T, apply: (T) -> Unit) = enqueue(criticalExecutor, tag, read, apply)
+
+    private fun <T> enqueue(
+        target: java.util.concurrent.Executor,
+        tag: String,
+        read: () -> T,
+        apply: (T) -> Unit,
+    ) {
+        target.execute {
             val result = runCatching(read)
             result.onFailure { AppLog.w("MyTube", "startup: $tag", it) }
             main.post { result.onSuccess(apply) }

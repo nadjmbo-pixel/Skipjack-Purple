@@ -28,14 +28,16 @@ object ResumeStore {
     private var prefs: SharedPreferences? = null
     /** Ids read or changed on main before the background load landed, so it never overwrites them. */
     private val touched = HashSet<String>()
+    /** Saves made before the prefs handle arrived on main: id → value (null = removed). */
+    private val pending = LinkedHashMap<String, String?>()
     private var loaded = false
     /** id → (positionMs, durationMs), also observable by the UI. */
     val positions = mutableStateMapOf<String, Pair<Long, Long>>()
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("resume", Context.MODE_PRIVATE).also { prefs = it }
-        // Parsing every saved position is disk/JSON work: read on StartupIo, then publish on main.
-        StartupIo.load("resume positions", {
+        // Opening the prefs file and parsing every saved position are disk/JSON work: StartupIo reads them,
+        // then the result (and the handle) is published on main. Writes made meanwhile are kept in [pending].
+        StartupIo.loadPrefs("resume positions", context, "resume", { p ->
             buildList {
                 p.all.forEach { (id, value) ->
                     val parts = (value as? String)?.split(',') ?: return@forEach
@@ -44,7 +46,16 @@ object ResumeStore {
                     add(id to (pos to dur))
                 }
             }
-        }) { read ->
+        }) { p, read ->
+            prefs = p
+            if (pending.isNotEmpty()) {
+                val edit = p.edit()
+                pending.forEach { (id, value) ->
+                    if (value == null) edit.remove(id) else edit.putString(id, value)
+                }
+                edit.apply()
+                pending.clear()
+            }
             loaded = true
             read.forEach { (id, spot) -> if (id !in touched && id !in positions) positions[id] = spot }
         }
@@ -74,22 +85,27 @@ object ResumeStore {
             // Barely started or essentially finished: nothing to resume.
             if (!loaded) touched += id
             positions.remove(id)
-            prefs?.edit()?.remove(id)?.apply()
+            val p = prefs
+            if (p != null) p.edit().remove(id).apply() else if (!loaded) pending[id] = null
             return
         }
         if (!loaded) touched += id
         positions[id] = positionMs to durationMs
-        prefs?.edit()?.putString(id, "$positionMs,$durationMs")?.apply()
+        val value = "$positionMs,$durationMs"
+        val p = prefs
+        if (p != null) p.edit().putString(id, value).apply() else if (!loaded) pending[id] = value
         if (positions.size > MAX_ENTRIES) trim()
     }
 
     private fun trim() {
         // Oldest-first isn't tracked; dropping arbitrary extras is fine at this size.
         val extra = positions.keys.take(positions.size - MAX_ENTRIES)
-        val edit = prefs?.edit()
+        val p = prefs
+        val edit = p?.edit()
         extra.forEach {
             if (!loaded) touched += it
-            positions.remove(it); edit?.remove(it)
+            positions.remove(it)
+            if (edit != null) edit.remove(it) else if (!loaded) pending[it] = null
         }
         edit?.apply()
     }
@@ -117,14 +133,36 @@ object SavedSession {
     private var prefs: SharedPreferences? = null
     /** Loaded in the background at startup; [save] updates it so reads stay coherent. */
     @Volatile private var cached: List<Entry>? = null
+    /** True once the startup read/write has settled; main-thread callers restore only after this. */
+    @Volatile private var diskLoaded = false
+    private var dirty = false
+    private val waiters = ArrayList<() -> Unit>()
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("session", Context.MODE_PRIVATE).also { prefs = it }
-        // Decode the saved queue off the main thread; only publish if no read/save already set it.
-        StartupIo.load("saved session", {
-            val raw = p.getString("items", null) ?: return@load emptyList()
+        // Open and decode the saved queue off the main thread; publish on main. A read before this lands
+        // must not overwrite the disk copy, so [load] returns empty until [diskLoaded] and callers wait.
+        StartupIo.loadPrefs("saved session", context, "session", { p ->
+            val raw = p.getString("items", null) ?: return@loadPrefs emptyList()
             parse(raw) { p.edit().remove("items").apply() }
-        }) { loaded -> if (cached == null) cached = loaded }
+        }) { p, loaded ->
+            prefs = p
+            val current = cached
+            if (dirty && current != null) {
+                dirty = false
+                write(p, current)
+            } else if (current == null) {
+                cached = loaded
+            }
+            diskLoaded = true
+            val pendingWaiters = waiters.toList()
+            waiters.clear()
+            pendingWaiters.forEach { it() }
+        }
+    }
+
+    val isLoaded get() = diskLoaded
+    fun whenLoaded(block: () -> Unit) {
+        if (diskLoaded) block() else waiters += block
     }
 
     private fun parse(raw: String, drop: () -> Unit): List<Entry> = try {
@@ -140,9 +178,10 @@ object SavedSession {
         emptyList()
     }
 
-    /** Current video first, then the queue; empty when nothing was left open. */
+    /** Current video first, then the queue; empty when nothing was left open (or still loading). */
     fun load(): List<Entry> {
         cached?.let { return it }
+        if (!diskLoaded) return emptyList()
         val raw = prefs?.getString("items", null)
         if (raw == null) {
             cached = emptyList()
@@ -154,21 +193,25 @@ object SavedSession {
     fun save(items: List<Entry>) {
         val snapshot = items.toList()
         cached = snapshot
-        val p = prefs ?: return
+        val p = prefs
+        if (p == null) { dirty = true; return }
+        write(p, snapshot)
+    }
+
+    private fun write(p: SharedPreferences, snapshot: List<Entry>) {
         if (snapshot.isEmpty()) {
             StartupIo.write("saved session") { p.edit().remove("items").apply() }
             return
         }
-        StartupIo.write("saved session") {
-            val array = JSONArray()
+        val json = JSONArray().apply {
             snapshot.forEach {
-                array.put(
+                put(
                     JSONObject().put("id", it.id).put("title", it.title).put("channel", it.channel)
                         .put("thumbnail", it.thumbnail.orEmpty()).put("duration", it.durationSec),
                 )
             }
-            p.edit().putString("items", array.toString()).apply()
-        }
+        }.toString()
+        StartupIo.write("saved session") { p.edit().putString("items", json).apply() }
     }
 }
 

@@ -36,16 +36,18 @@ object AppIcon {
         private set
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("appearance", Context.MODE_PRIVATE).also { prefs = it }
+        val app = context.applicationContext
+        val p = app.getSharedPreferences("appearance", Context.MODE_PRIVATE).also { prefs = it }
         val stored = p.getString("icon", null)
         val choice = Choice.entries.firstOrNull { it.key == stored } ?: Choice.Red
         selected = choice
-        // A removed icon ("original"/"original_light") falls back to Red; force-sync so its alias is enabled.
-        if (stored != choice.key) {
-            p.edit().putString("icon", choice.key).apply()
-            sync(context.applicationContext, choice, onlyIfNeeded = false)
-        } else {
-            sync(context.applicationContext, choice, onlyIfNeeded = true)
+        // Querying/syncing the launcher activity-alias is PackageManager binder work: do it after startup
+        // instead of during Application.onCreate. The selected alias is already the one the launcher started.
+        val needsPersist = stored != choice.key
+        StartupIo.write("app icon") {
+            // A removed icon ("original"/"original_light") falls back to Red; force-sync so its alias is enabled.
+            if (needsPersist) p.edit().putString("icon", choice.key).apply()
+            sync(app, choice, onlyIfNeeded = !needsPersist)
         }
     }
 

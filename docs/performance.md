@@ -136,3 +136,34 @@ Further changes targeted concrete main-thread and composition bottlenecks:
 
 As above, these are source-level fixes only; no p50/p90/p95 frame time, jank percentage, cold-start
 or memory measurements are claimed without a physical device.
+
+## Startup account lane, direct tab switching and cached pages (2026-12-21, static audit; no device numbers)
+
+Second pass focused on the remaining cold-start blockers and every-tab-visit work:
+
+1. **Encrypted account session off main** (`Account.kt`, `StartupIo.kt`, `MyTubeApplication.kt`):
+   opening the account stores and Android Keystore AES-GCM decryption now run on a dedicated
+   `nbtube-critical` lane started near the top of `Application.onCreate`; `Account.ready` is
+   published on main. Home/Subscriptions/Library and the production `LibraryData` wait for it, so
+   a signed-in start no longer races an anonymous Explore load. Background workers can wait via
+   `awaitReady()`.
+2. **Remaining startup disk/JSON work off main** (`Resume.kt`, `Live.kt`, `Bell.kt`, `Crash.kt`,
+   `Widgets.kt`, `NewVideos.kt`): `ResumeStore`/`SavedSession`, `LiveReminders`/`Bells` and the
+   crash log read their prefs files and parse JSON on `StartupIo`, with pending-write tracking so
+   early user changes are not lost. Saved player-session restoration waits via `whenLoaded`.
+   Widget redraws are deferred for 1.8 s and scheduled on `StartupIo`; WorkManager scheduling for
+   the 15-minute pass and app-icon PackageManager sync also run off main.
+3. **Direct tab switches** (`MainActivity.kt`): removed the `AnimatedContent` cross-fade in the
+   dock, which composed and drew both outgoing and incoming pages during every switch. Tabs now
+   swap in one composition pass while keeping the Home/Subscriptions scroll states.
+4. **No refetch on every page visit** (`Screens.kt`, `Feeds.kt`): Library, History and
+   Notifications call `ensureLoaded()` and refresh only when the cached page is older than five
+   minutes (or after an account switch / explicit pull-to-refresh); playlists reuse their loaded
+   list for five minutes and reload when library content changes.
+5. **Composition memoization** (`Screens.kt`, `SearchUi.kt`): Home Continue-watching, Library
+   playlist/merged-history/continue-watching derivations, History merged display and Search
+   history matching are `remember`/`derivedStateOf`-cached instead of recomputed on every
+   recomposition.
+
+Static/source changes only; no frame-rate or launch-time numbers are claimed without a physical
+device run.

@@ -23,6 +23,9 @@ class MyTubeApplication : Application(), ImageLoaderFactory {
         SavedSession.init(this)
         // First: everything below may already word something (str()).
         AppLanguage.init(this)
+        // Start decrypting the saved account right away on its own background lane: the rest of
+        // Application.onCreate then runs in parallel with Keystore work instead of after it.
+        Account.init(this)
         // Country Experience: local preference used by discovery requests (default Automatic = US).
         CountryPreference.init(this)
         NewPipe.init(NewPipeDownloader.instance)
@@ -64,9 +67,9 @@ class MyTubeApplication : Application(), ImageLoaderFactory {
         LocalPlaylists.init(this)
         SceneIndex.init(this)
         FocusTrails.init(this)
-        // A fresh process: widget buttons drawn by one Android killed may still expect a running player; redraw them.
-        WidgetUpdater.update(this)
-        Account.init(this)
+        // A fresh process: widget buttons drawn by one Android killed may still expect a running player; redraw them,
+        // after the first frames so the binder/widget work never competes with app entry.
+        WidgetUpdater.updateLater(this)
         Bells.init(this)
         NewVideos.schedule(this)
         SponsorBlock.init(this)

@@ -73,7 +73,9 @@ object Bells {
     /** A page read this soon after a change may predate it: it doesn't overrule the change. */
     private const val WRITE_GUARD_MS = 30_000L
 
-    private var prefs: SharedPreferences? = null
+    @Volatile private var prefs: SharedPreferences? = null
+    /** A write happened before the async prefs open landed: flush the current state once it arrives. */
+    private var dirtyBeforeLoad = false
     private val scope = MainScope()
     private val writtenAt = HashMap<String, Long>()
     /** Ids changed before the background read landed (or [CLEARED] after [clear]) so stale values never return. */
@@ -84,11 +86,11 @@ object Bells {
     val on = mutableStateMapOf<String, BellChannel>()
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("bells", Context.MODE_PRIVATE).also { prefs = it }
-        StartupIo.load("bells", {
+        // Opening the prefs file and parsing the saved bell list are disk/JSON work: read off main, publish on main.
+        StartupIo.loadPrefs("bells", context, "bells", { p ->
             runCatching {
                 val parsed = ArrayList<BellChannel>()
-                val arr = JSONArray(p.getString(KEY_ON, null) ?: return@runCatching parsed)
+                val arr = JSONArray(p.getString(KEY_ON, null) ?: return@loadPrefs parsed)
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
                     val id = o.optString("id").ifBlank { continue }
@@ -96,8 +98,13 @@ object Bells {
                 }
                 parsed
             }.onFailure { AppLog.w(TAG, "bells: couldn't read the saved bells (${it.message})") }.getOrDefault(emptyList())
-        }) { read ->
+        }) { p, read ->
+            prefs = p
             if (CLEARED !in touched) read.forEach { ch -> if (ch.id !in touched && ch.id !in on) on[ch.id] = ch }
+            if (dirtyBeforeLoad) {
+                dirtyBeforeLoad = false
+                if (CLEARED in touched && on.isEmpty()) p.edit().clear().apply() else save()
+            }
         }
     }
 
@@ -141,7 +148,8 @@ object Bells {
         touched += CLEARED
         on.clear()
         writtenAt.clear()
-        prefs?.edit()?.clear()?.apply()
+        val p = prefs
+        if (p != null) p.edit().clear().apply() else dirtyBeforeLoad = true
     }
 
     /** Turns [channel]'s bell on or off on the account; shows at once, undone if YouTube says no. */
@@ -193,12 +201,15 @@ object Bells {
         on.keys.filter { it !in subscribed }.forEach { learn(it, subscribed = false, bell = null, name = null, avatar = null) }
     }
 
+    @Synchronized
     private fun save() {
+        val p = prefs
+        if (p == null) { dirtyBeforeLoad = true; return }
         val arr = JSONArray()
         on.values.forEach { ch ->
             arr.put(JSONObject().put("id", ch.id).put("name", ch.name).put("avatar", ch.avatar).put("since", ch.since))
         }
-        prefs?.edit()?.putString(KEY_ON, arr.toString())?.apply()
+        p.edit().putString(KEY_ON, arr.toString()).apply()
     }
 }
 

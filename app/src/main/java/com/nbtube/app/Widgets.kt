@@ -103,6 +103,12 @@ object WidgetUpdater {
         pending = Runnable { pending = null; updateNow(app, done = null) }.also { main.postDelayed(it, CoalesceMs) }
     }
 
+    /** Startup redraw after the first frames: never competes with app entry on the main thread. */
+    fun updateLater(context: Context, delayMs: Long = 1800L) {
+        val app = context.applicationContext
+        main.postDelayed({ update(app) }, delayMs)
+    }
+
     /**
      * Every widget redrawn (thumbnails from the cache once decoded). Always a FULL update: partial updates with a new
      * picture pile every picture up in the views the launcher keeps, past the binder's 1 MB. [done] runs once sent.

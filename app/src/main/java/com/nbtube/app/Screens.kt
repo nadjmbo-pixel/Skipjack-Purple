@@ -157,9 +157,17 @@ fun HomeScreen(
     val c = MaterialTheme.colorScheme
     val home = lib.home
     val message = LocalMessage.current
-    // Public discovery loads for everyone (signed in, signed out or Guest Mode). The mode
-    // effect also reloads after a mode switch; country changes are handled by LibraryData.
-    LaunchedEffect(signedIn, lib.discoveryMode) { lib.home.ensureLoaded() }
+    // Public discovery loads for everyone (signed in, signed out or Guest Mode), once the encrypted
+    // account session has settled so a signed-in start never races an anonymous feed request.
+    LaunchedEffect(Account.ready, signedIn, lib.discoveryMode, Account.revision) {
+        if (!Account.ready) return@LaunchedEffect
+        val home = lib.home
+        when {
+            home.waiting -> home.ensureLoaded()
+            home.videos.isNotEmpty() && !home.fetched && !home.loading -> home.refresh()
+            else -> Unit
+        }
+    }
     LaunchedEffect(home.chips) {
         if (home.chip?.title.equals("Custom feed", ignoreCase = true)) {
             home.chips.firstOrNull { it.token == null }?.let(home::selectChip)
@@ -176,6 +184,9 @@ fun HomeScreen(
     // never on unrelated recompositions (header, scroll state, sheets).
     val filteredVideos by remember(home) { derivedStateOf { FeedFilters.apply(home.videos) } }
     val filtersActive by remember { derivedStateOf { FeedFilters.active } }
+    val continueWatching by remember {
+        derivedStateOf { if (GuestMode.active) emptyList() else RecentVideos.unfinished().take(12) }
+    }
     CollapsingHeaderLayout(
         resetKey = scrollToTop to lib.home.generation,
         header = {
@@ -206,7 +217,6 @@ fun HomeScreen(
                     else if (home.waiting || (home.loading && home.videos.isEmpty())) HomeChipsSkeleton()
                 }
                 // Continue watching comes only from real local progress, and only on the plain feed.
-                val continueWatching = if (GuestMode.active) emptyList() else RecentVideos.unfinished().take(12)
                 if (continueWatching.isNotEmpty() && home.chip?.token == null) item(key = "homeContinue") {
                     Column {
                         SectionTitle(stringResource(R.string.home_continue_watching))
@@ -431,8 +441,8 @@ fun SubscriptionsScreen(
     onOpenShorts: (ShortsList) -> Unit = {},
 ) {
     val signedIn = Account.signedIn
-    LaunchedEffect(signedIn) {
-        if (signedIn) lib.showSubscriptions()
+    LaunchedEffect(Account.ready, signedIn, Account.revision) {
+        if (Account.ready && signedIn) lib.showSubscriptions()
     }
     // The group editor: null closed; [editingGroup] null with it open = a new group.
     var editorOpen by remember { mutableStateOf(false) }
@@ -734,15 +744,26 @@ fun LibraryScreen(
     var trailStartId by remember { mutableStateOf<String?>(null) }
     var showVault by remember { mutableStateOf(false) }
     val wrappedYear = Wrapped.recapYear()
-    val localPlaylists = if (GuestMode.active) emptyList()
+    val localLists = LocalPlaylists.lists
+    val guest = GuestMode.active
+    val localPlaylists = remember(localLists, signedIn, guest) {
+        if (guest) emptyList()
         else LocalPlaylists.refs().filter { !signedIn || LocalPlaylists.remoteId(it.id) == null }
-    val localDupes = if (GuestMode.active || signedIn) 0 else LocalPlaylists.duplicates()
-    val allPlaylists = if (signedIn) lib.playlists + localPlaylists else localPlaylists
-    LaunchedEffect(signedIn, scrollToTop, Account.contentRevision) {
-        if (signedIn) {
-            lib.history.refresh()
-            lib.loadPlaylists()
-        }
+    }
+    val localDupes = remember(localLists, signedIn, guest) {
+        if (guest || signedIn) 0 else LocalPlaylists.duplicates()
+    }
+    val remotePlaylists = lib.playlists
+    val allPlaylists = remember(remotePlaylists, localPlaylists, signedIn) {
+        if (signedIn) remotePlaylists + localPlaylists else localPlaylists
+    }
+    // Entering Library shows what is already loaded: only the first load, an account switch or a
+    // page older than five minutes reads YouTube again (pull-to-refresh always reloads).
+    LaunchedEffect(Account.ready, signedIn, Account.revision) {
+        if (!Account.ready || !signedIn) return@LaunchedEffect
+        if (lib.history.waiting) lib.history.ensureLoaded()
+        else if (lib.history.olderThan(5 * 60_000L)) lib.history.refresh()
+        lib.loadPlaylists()
     }
     CollapsingHeaderLayout(
         resetKey = scrollToTop to lib.history.generation,
@@ -756,15 +777,21 @@ fun LibraryScreen(
         PullToRefresh(
             enabled = signedIn,
             refreshing = lib.history.refreshing,
-            onRefresh = { lib.history.refresh(); lib.loadPlaylists() },
+            onRefresh = { lib.history.refresh(); lib.loadPlaylists(force = true) },
             topPadding = top,
         ) {
         // Resolved here: the list's builder below isn't composable.
         val watchLater = stringResource(R.string.ui_watch_later)
         val likedVideos = stringResource(R.string.ui_liked_videos)
-        val localHistory = if (GuestMode.active) emptyList() else RecentVideos.items
-        val history = mergeWatchHistory(localHistory, lib.history.videos)
-        val showContinue = history.any { ResumeStore.progress(it.id) != null }
+        val historyState = remember(lib.history, signedIn, guest) {
+            derivedStateOf {
+                mergeWatchHistory(if (guest) emptyList() else RecentVideos.items, lib.history.videos)
+            }
+        }
+        val history by historyState
+        val showContinue by remember(historyState) {
+            derivedStateOf { historyState.value.any { ResumeStore.progress(it.id) != null } }
+        }
         LazyColumn(state = rememberScrollToTop(scrollToTop), contentPadding = contentPadding.withTop(top)) {
             if (!GuestMode.active && wrappedYear != null) {
                 item(key = "wrapped") { WrappedBanner(wrappedYear, { showWrapped = true }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
@@ -1056,7 +1083,12 @@ fun HistoryScreen(
     onBack: () -> Unit,
     onOpen: (VideoItem) -> Unit,
 ) {
-    LaunchedEffect(Unit) { if (Account.signedIn) feed.refresh() }
+    // Reopening History keeps the loaded page; reload it only when stale or after an account switch.
+    LaunchedEffect(Account.ready, Account.revision) {
+        if (!Account.ready || !Account.signedIn) return@LaunchedEffect
+        if (feed.waiting) feed.ensureLoaded()
+        else if (feed.olderThan(5 * 60_000L)) feed.refresh()
+    }
     // YouTube's own history search (recent history only, said under the field): applied 400 ms after typing
     // stops, or at once on the keyboard's Search.
     var query by rememberSaveable { mutableStateOf("") }
@@ -1071,8 +1103,13 @@ fun HistoryScreen(
     }
     LaunchedEffect(searchFeed) { searchFeed?.ensureLoaded() }
     val shown = searchFeed ?: feed
-    val localHistory = if (GuestMode.active) emptyList() else RecentVideos.items
-    val display = if (searchFeed == null) mergeWatchHistory(localHistory, shown.videos) else shown.videos
+    val display by remember(shown, searchFeed, GuestMode.active) {
+        derivedStateOf {
+            if (searchFeed == null) {
+                mergeWatchHistory(if (GuestMode.active) emptyList() else RecentVideos.items, shown.videos)
+            } else shown.videos
+        }
+    }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         CollapsingHeaderLayout(
             resetKey = feed.generation,
@@ -1128,7 +1165,12 @@ fun NotificationsScreen(
     onBack: () -> Unit,
     onOpen: (VideoItem) -> Unit,
 ) {
-    LaunchedEffect(Unit) { feed.refresh() }
+    // Keeps the loaded notification page on reopen; reads again only when stale or after account change.
+    LaunchedEffect(Account.ready, Account.revision) {
+        if (!Account.ready) return@LaunchedEffect
+        if (feed.waiting) feed.ensureLoaded()
+        else if (feed.olderThan(5 * 60_000L)) feed.refresh()
+    }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         CollapsingHeaderLayout(
             resetKey = feed.generation,

@@ -1301,6 +1301,13 @@ class PlayerState(private val scope: CoroutineScope) {
      * downloads until play (togglePlay / playFromQueue prepare an idle player).
      */
     private fun restoreSession(player: MediaController) {
+        if (!SavedSession.isLoaded) {
+            // The session JSON is decoded off main at startup; restore once it lands, never block the first frame.
+            SavedSession.whenLoaded {
+                if (current == null && player.mediaItemCount == 0) restoreSession(player)
+            }
+            return
+        }
         val saved = SavedSession.load().takeIf { it.isNotEmpty() } ?: return
         val items = saved.map {
             VideoItem(

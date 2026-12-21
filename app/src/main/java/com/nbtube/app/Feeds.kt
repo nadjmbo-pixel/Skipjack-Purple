@@ -416,6 +416,8 @@ class LibraryData internal constructor(
     constructor(scope: CoroutineScope, context: Context) : this(
         scope,
         null,
+        homeAllowed = { Account.ready && homeDiscoveryAllowed(Account.signedIn, GuestMode.active) },
+        canPersonalize = { Account.ready && personalizationAllowed(Account.signedIn, GuestMode.active) },
         asyncCache = true,
         prefsContext = context.applicationContext,
     )
@@ -554,6 +556,7 @@ class LibraryData internal constructor(
     }
     var playlists by mutableStateOf<List<PlaylistRef>>(emptyList())
         private set
+    private var playlistsLoadedAt = 0L
     private var channelsJob: Job? = null
     /** Subscriptions has been on screen since it was last (re)loaded. */
     private var subscriptionsShown = false
@@ -567,7 +570,17 @@ class LibraryData internal constructor(
                 .onFailure { channelsJob = null } // the next look at the tab tries again
         }
     }
-    fun loadPlaylists() = scope.launch { runCatching { sources.playlists() }.onSuccess { playlists = it } }
+    /** Keeps library playlists fresh without refetching on every tab visit; pull-to-refresh passes [force]. */
+    fun loadPlaylists(force: Boolean = false) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!force && playlistsLoadedAt != 0L && now - playlistsLoadedAt < PLAYLISTS_STALE_MS) return
+        playlistsLoadedAt = now
+        scope.launch {
+            runCatching { sources.playlists() }
+                .onSuccess { playlists = it }
+                .onFailure { playlistsLoadedAt = 0L }
+        }
+    }
 
     /**
      * Signed in: reads Subscriptions and its channel row ahead, once Home's first page is in (so
@@ -637,7 +650,7 @@ class LibraryData internal constructor(
         homeUsesSearchFallback = false
         home.reset(); subscriptions.reset(); history.reset(); notifications.reset()
         channelsJob?.cancel(); channelsJob = null; subscriptionsShown = false
-        channels = emptyList(); playlists = emptyList()
+        channels = emptyList(); playlists = emptyList(); playlistsLoadedAt = 0L
         prefs?.edit()?.remove(KEY_CHANNELS)?.remove(KEY_HOME)?.remove(KEY_HOME_CONTEXT)?.apply()
     }
 
@@ -669,6 +682,8 @@ class LibraryData internal constructor(
         const val WARM_UP_WAIT_MS = 6_000L
         /** A Subscriptions page read ahead this long before the tab is first opened is read again. */
         const val STALE_AHEAD_MS = 10 * 60_000L
+        /** Playlist list reused across tab visits for this long before reading it again. */
+        const val PLAYLISTS_STALE_MS = 5 * 60_000L
     }
 }
 
