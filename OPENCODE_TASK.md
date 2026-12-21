@@ -61,6 +61,29 @@ These are broken or unfinished behaviors, not requests for decorative placeholde
 8. Do not change application ID, package name, release APK naming, signing configuration, or unrelated build/release workflows unless a verified fix requires it.
 9. Do not mark a feature complete based only on compilation. Report which behaviors are covered by automated tests and which still need real-device/network verification.
 
+
+### 5. Make the entire app feel smooth and responsive
+
+Treat smoothness as a core product requirement, not as a cosmetic afterthought. Profile first, identify measurable bottlenecks, then fix their root causes.
+
+- Audit cold start, warm start, Home/Explore entry, tab switching, country switching, search, opening a video, returning from playback, scrolling long feeds, and loading more pages.
+- Keep network, parsing, database/file access, image processing, and other expensive work off the main thread. Check for accidental blocking calls and synchronous work during Compose rendering or navigation.
+- Prevent duplicate requests and request storms. Use structured coroutine scopes, cancellation, request deduplication, and lifecycle-aware collection. A screen leaving composition must not keep unnecessary work alive.
+- Make scrolling stable: use stable item keys, avoid rebuilding large lists, avoid unnecessary state writes/recompositions, preserve scroll position when appropriate, and append pages without resetting the list.
+- Load thumbnails efficiently with the existing image-loading stack: correct sizing, caching, placeholders, failure fallbacks, and cancellation of obsolete image requests. Avoid decoding large images at feed-thumbnail size.
+- Make pagination predictable: prefetch before the user reaches the end, prevent duplicate page loads, deduplicate appended items, and expose retry when a page fails.
+- Country changes should feel immediate: show a clear lightweight loading state, cancel old requests, and never freeze the UI while the new feed loads.
+- Keep video playback smooth while recommendations refresh in the background. Feed refreshes must not recreate the player, interrupt audio/video, or cause avoidable buffering.
+- Use lightweight, purposeful transitions only. Avoid heavy blur, oversized shadows, continuous animations, or expensive effects on scrolling surfaces. Respect system animation/reduced-motion preferences where practical.
+- Audit memory and lifecycle behavior: dispose listeners, cancel jobs, avoid retaining Activity/Context or old video lists, and prevent image/player leaks. Watch for memory spikes when rapidly switching tabs or videos.
+- Test on a real mid-range/older Android device as well as emulator/CI when available. Do not claim real-device validation unless it was actually performed.
+
+**Performance verification**
+- Capture a baseline before changes and compare after changes for startup, navigation, feed scroll, and video opening where tooling permits.
+- Use Android Studio Profiler / Perfetto / Macrobenchmark or existing project tooling if already configured. Do not add a large benchmarking framework unless justified.
+- Check frame jank, main-thread stalls, repeated network calls, memory growth, and crash/ANR logs. Report concrete measurements where available; otherwise state exactly what could not be measured.
+- Add regression tests for duplicate pagination, cancellation on navigation/country switch, and stable feed state. Keep all existing tests passing.
+
 ## Acceptance checklist
 
 - [ ] Selecting another country produces a new request with that exact `gl` value on every supported regional discovery surface.
@@ -76,6 +99,10 @@ These are broken or unfinished behaviors, not requests for decorative placeholde
 - [ ] No fake content is presented as live recommendations.
 - [ ] Existing playback, country preference, guest mode, VPN/Proxy behavior, and other working features remain intact.
 - [ ] Relevant tests pass and a debug APK build succeeds.
+- [ ] Startup, navigation, scrolling, pagination, and country switching are profiled where tooling permits; no avoidable main-thread blocking or duplicate requests remain.
+- [ ] Playback continues uninterrupted while recommendation/feed updates run.
+- [ ] Lifecycle cleanup and memory behavior are checked; no obvious listener/job/player leaks remain.
+- [ ] Any real-device performance claims are backed by an actual device test.
 
 ## Required completion report
 
