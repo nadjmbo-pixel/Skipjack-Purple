@@ -1,100 +1,74 @@
-<p align="center">
-  <img src="assets/nbtube-banner.svg" alt="NBtube — Watch freely. Learn deeply." width="100%">
-</p>
+# NBtube — OpenCode implementation brief: incomplete discovery and account screens
 
-<h1 align="center">NBtube</h1>
-<p align="center"><strong>Watch freely. Learn deeply.</strong></p>
-<p align="center">A modern Android video experience with a personal space for learning, saving ideas and revisiting the moments that matter.</p>
+> **Priority:** High — fix the existing implementation, not just the UI. This brief records the currently reported bugs and the acceptance criteria for the coding agent.
 
-<p align="center">
-  <a href="https://github.com/nadjmbo-pixel/nbtube/releases/tag/nightly"><img alt="Download APK" src="https://img.shields.io/badge/Download-Android%20APK-55C8FF?style=for-the-badge&logo=android&logoColor=101820"></a>
-  <a href="https://github.com/nadjmbo-pixel/nbtube/actions/workflows/publish-apk.yml"><img alt="Build APK" src="https://img.shields.io/github/actions/workflow/status/nadjmbo-pixel/nbtube/publish-apk.yml?branch=main&label=Build&style=for-the-badge"></a>
-  <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/Open%20Source-GPL--3.0-9AA4B2?style=for-the-badge"></a>
-</p>
+## Reported problems
 
-<p align="center">
-  <a href="docs/index.html">Download page</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#getting-started">Getting started</a> ·
-  <a href="#project">Project</a>
-</p>
+1. **Selected-country videos are empty.** After choosing a country, its video/feed list is blank or never appears. The country selection may be saved, but the corresponding content is not loaded or rendered.
+2. **Account/profile screen is empty.** Opening the account/profile area displays no useful content.
+3. **Home screen recommendations are missing.** The main screen does not show recommended videos/content.
 
----
+These are unfinished/broken behaviors, not requests to add decorative placeholder screens.
 
-## Meet NBtube
+## Required work
 
-NBtube brings video discovery and personal learning together in one focused app. Explore videos, enjoy a clean viewing experience, and turn useful moments into notes and learning paths you can return to anytime.
+### 1. Repair country-specific video feeds
 
-## Features
+- Trace the complete country-selection flow: UI selection → persisted country/preference → feed request or source query → response parsing → UI state → list rendering.
+- Identify why the selected country's feed is empty. Check country/region code mapping, request parameters, repository/data-source logic, pagination, caching, coroutine lifecycle, error handling, and Compose/UI state collection as applicable to the existing architecture.
+- Make changing the country trigger a fresh load for that country and update the visible list.
+- Ensure loading, successful results, empty results, and errors have distinct UI states. Do not leave the screen permanently blank or silently swallow errors.
+- Avoid stale results from the previously selected country appearing as if they belong to the new country.
+- If a country/source does not provide a dedicated regional feed, use a clearly defined supported fallback or explain that no results are available; do not fabricate videos or claim the country filter worked when it did not.
+- Preserve the selected country across app restarts if the current product design intends this preference to persist.
 
-| Experience | What you can do |
-| --- | --- |
-| **Ad-free viewing** | Enjoy supported video playback without in-player ad interruptions. |
-| **Background audio** | Keep listening while using other apps or with the screen off. |
-| **SponsorBlock** | Skip supported sponsored segments. |
-| **Shorts & live** | Explore short-form videos and live streams. |
-| **Captions** | View available captions and translations. |
-| **Country experience** | Choose a country for supported regional discovery feeds, independently from the app language. |
-| **Guest browsing** | Explore content and watch without creating an in-app account. |
-| **Scene Search** | Search available captions and jump directly to matching moments. |
-| **Video Memory** | Save timestamps with personal notes and revisit them later. |
-| **Focus Trails** | Organize videos into step-by-step learning paths and track progress. |
-| **Knowledge Vault** | Keep saved moments, trails, playlists and local video entries together. |
-| **Adaptive Stream** | Set a local quality ceiling based on data saver, battery, network and screen size. |
+### 2. Complete the account/profile screen
 
-## Designed for focus
+- Inspect the existing account/profile navigation destination and determine why it renders empty.
+- Implement the screen using the project's actual available data and current authentication/guest model.
+- Support guest users without forcing account creation: show a useful guest state and the actions/features genuinely available to guests.
+- If signed-in account data exists, load and display it with proper loading, empty, and error states.
+- Make all visible actions functional and consistent with the app's current navigation. Do not invent a backend, account system, or user data that the project does not have.
 
-NBtube follows its **Midnight** visual identity: deep near-black backgrounds, layered graphite surfaces, clear typography and a sky-blue accent. Navigation is built around a custom NBtube Dock with a clear active state and comfortable touch targets.
+### 3. Restore home recommendations
 
-## Your learning space
+- Trace the home feed from its data source through repository/view-model/state to the UI.
+- Load and render recommended videos on the home screen using the existing supported upstream/API/data-source implementation.
+- Provide loading, retry/error, and legitimate empty states.
+- Refresh recommendations when appropriate (for example, on initial entry or user refresh) without creating duplicate requests or breaking scrolling.
+- Make sure recommendations work in guest mode if the existing content source supports guest browsing; do not require sign-in unless the underlying service truly requires it.
+- Do not use hard-coded demo videos or fake recommendation cards as a substitute for real working data.
 
-- Save a moment from a video with its timestamp.
-- Add, edit and revisit your own notes.
-- Search available captions to find a specific explanation.
-- Arrange useful videos into Focus Trails.
-- Browse your saved learning material in one Knowledge Vault.
-- Export your saved material when you choose.
+## Engineering instructions
 
-Your notes, trails and knowledge library are stored locally on your device.
+1. **Inspect before editing.** Read the project structure, README, Gradle configuration, navigation, relevant screens, view models, repositories, network/API clients, and existing tests. Identify the actual upstream behavior and the root cause of each bug.
+2. Follow the existing architecture, naming, Kotlin style, UI components, and dependency versions. Avoid broad rewrites.
+3. Preserve all currently working features, including video playback, country selection, guest browsing, proxy/VPN compatibility, and existing learning/library features. Do not remove features to make the build pass.
+4. Do not invent endpoints, API response fields, credentials, or capabilities. Verify any upstream/API assumptions against the code and available documentation.
+5. Add or update tests for country changes/feed loading, account guest/signed-in states where applicable, and home recommendation loading/error/empty states.
+6. Handle network failures, unavailable regional feeds, malformed responses, cancellation, and offline mode gracefully. Never silently convert an error into a permanent blank screen.
+7. Keep accessibility, responsive layouts, and the NBtube Midnight visual identity consistent with the rest of the app.
+8. Do not change the application ID, package name, release naming, signing configuration, or unrelated build/release workflows unless a verified fix requires it.
 
-## Getting started
+## Acceptance checklist
 
-1. Open the **[NBtube download page](https://github.com/nadjmbo-pixel/nbtube/blob/main/docs/index.html)** or visit [Latest Releases](https://github.com/nadjmbo-pixel/nbtube/releases/tag/nightly).
-2. Download the latest Android APK.
-3. Open the downloaded file on your Android device and follow the installation prompt.
-4. Launch NBtube and start exploring.
+- [ ] Selecting a different country loads and displays content for that country, or a clear honest empty/error state.
+- [ ] Switching countries does not keep showing stale results from the previous country.
+- [ ] The account/profile destination is no longer an unexplained blank screen.
+- [ ] Guest users see a useful account state and can continue browsing without forced registration.
+- [ ] The home screen displays real recommendations when the configured source returns them.
+- [ ] Home feed has working loading, retry, and empty/error states.
+- [ ] No fake or hard-coded content is presented as live recommendations.
+- [ ] Existing playback, country preference, guest mode, proxy/VPN behavior, and other working features remain intact.
+- [ ] Relevant tests pass and a debug build completes successfully.
 
-<blockquote>
-  <strong>Quick download</strong><br>
-  <a href="https://github.com/nadjmbo-pixel/nbtube/releases/download/nightly/nbtube.apk">Download the latest NBtube APK</a>
-</blockquote>
+## Required completion report
 
-## Build from source
+When finished, report:
+- The root cause found for each of the three issues.
+- The exact files changed and what changed in each.
+- Any upstream/API limitation that remains, with evidence from the code.
+- Tests executed and their results.
+- Build command and whether the APK build succeeded.
 
-**Requirements:** JDK 21 and Android SDK.
-
-```bash
-git clone https://github.com/nadjmbo-pixel/nbtube.git
-cd nbtube
-./gradlew assembleDebug
-```
-
-The debug APK is generated at `app/build/outputs/apk/debug/nbtube.apk`.
-
-## Project
-
-- **Platform:** Android
-- **Package:** `com.nbtube.app`
-- **Language:** Kotlin
-- **License:** GPL-3.0
-- **Upstream project:** [Skipjack](https://github.com/arnauluengo/Skipjack)
-
-NBtube is an independent open-source project based on Skipjack. It is not affiliated with or endorsed by YouTube or Google.
-
-## Community
-
-Contributions that improve the experience are welcome: bug reports, translations, accessibility improvements, documentation and code contributions.
-
----
-
-<p align="center"><strong>NBtube</strong><br><sub>Watch freely. Learn deeply.</sub></p>
+**Important:** Do not merely redesign these screens or mark the tasks complete. Trace the real data flow, fix the underlying causes, test the behavior, and preserve existing functionality.
