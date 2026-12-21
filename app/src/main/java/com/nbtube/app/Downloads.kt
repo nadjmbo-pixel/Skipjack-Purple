@@ -54,6 +54,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.VideoStream
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.Executors
 
 /** One SQLite index for every media cache in the process (the Shorts bank's and the downloads'). */
 @OptIn(UnstableApi::class)
@@ -153,26 +154,49 @@ object Downloads {
     private lateinit var indexFile: File
     private lateinit var app: Context
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "downloads-io").apply { isDaemon = true } }
+    @Volatile private var loaded = false
     private val upstream by lazy { OkHttpDataSource.Factory(Net.client).setUserAgent(Net.USER_AGENT) }
 
     fun init(context: Context) {
         app = context.applicationContext
-        val p = context.getSharedPreferences("downloads", Context.MODE_PRIVATE).also { prefs = it }
-        autoQueue = p.getBoolean("auto_queue", false)
-        autoWatchLater = p.getBoolean("auto_wl", false)
-        deleteWatched = p.getBoolean("delete_watched", true)
-        wifiOnly = p.getBoolean("wifi_only", true)
-        limitGb = p.getInt("limit_gb", 4).takeIf { it in limitChoices } ?: 4
-        autoHeight = p.getInt("auto_height", 720).takeIf { it in heightChoices } ?: 720
-        dir = File(context.filesDir, "downloads").apply { mkdirs() }
+        val ctx = app
+        dir = File(context.filesDir, "downloads")
         indexFile = File(context.filesDir, "downloads.json")
-        runCatching { cache = SimpleCache(File(dir, "media"), NoOpCacheEvictor(), MediaDatabase.get(context)) }
-            .onFailure { AppLog.w(TAG, "downloads: no media cache", it) }
-        load()
-        pruneOrphans()
         watchNetwork(context)
-        if (entries.values.any { !it.ready && it.status != Status.Failed }) schedule()
-        AppLog.i(TAG, "downloads: ${entries.values.count { it.ready }} ready, ${entries.size} in all")
+        // Opening the SQLite-backed media cache, reading downloads.json and checking cached pieces
+        // are disk/JSON work: keep them off the main thread so the first frame isn't held.
+        io.execute {
+            val p = ctx.getSharedPreferences("downloads", Context.MODE_PRIVATE)
+            val savedAutoQueue = p.getBoolean("auto_queue", false)
+            val savedAutoWatchLater = p.getBoolean("auto_wl", false)
+            val savedDeleteWatched = p.getBoolean("delete_watched", true)
+            val savedWifiOnly = p.getBoolean("wifi_only", true)
+            val savedLimitGb = p.getInt("limit_gb", 4).takeIf { it in limitChoices } ?: 4
+            val savedAutoHeight = p.getInt("auto_height", 720).takeIf { it in heightChoices } ?: 720
+            dir.mkdirs()
+            val openedCache = runCatching { SimpleCache(File(dir, "media"), NoOpCacheEvictor(), MediaDatabase.get(ctx)) }
+                .onFailure { AppLog.w(TAG, "downloads: no media cache", it) }
+                .getOrNull()
+            val fromDisk = loadFromDisk(openedCache)
+            main.post {
+                prefs = p
+                autoQueue = savedAutoQueue
+                autoWatchLater = savedAutoWatchLater
+                deleteWatched = savedDeleteWatched
+                wifiOnly = savedWifiOnly
+                limitGb = savedLimitGb
+                autoHeight = savedAutoHeight
+                cache = openedCache
+                val askedMeanwhile = entries.isNotEmpty()
+                fromDisk.forEach { (id, entry) -> if (!entries.containsKey(id)) entries[id] = entry }
+                loaded = true
+                if (askedMeanwhile) save()
+                if (entries.values.any { !it.ready && it.status != Status.Failed }) schedule()
+                AppLog.i(TAG, "downloads: ${entries.values.count { it.ready }} ready, ${entries.size} in all")
+                pruneOrphans()
+            }
+        }
     }
 
     // ── Settings writes ──
@@ -667,27 +691,33 @@ object Downloads {
     // ── On disk ──
 
     private fun save() {
+        // Snapshot on the main thread; JSON encoding and file I/O run in order on the downloads thread.
         val all = entries.values.toList()
-        val json = JSONArray().apply { all.forEach { put(it.toJson()) } }.toString()
-        runCatching {
-            val tmp = File(indexFile.path + ".tmp")
-            tmp.writeText(json)
-            tmp.renameTo(indexFile)
-        }.onFailure { AppLog.w(TAG, "downloads: couldn't save", it) }
+        val target = indexFile
+        io.execute {
+            runCatching {
+                val json = JSONArray().apply { all.forEach { put(it.toJson()) } }.toString()
+                val tmp = File(target.path + ".tmp")
+                tmp.writeText(json)
+                tmp.renameTo(target)
+            }.onFailure { AppLog.w(TAG, "downloads: couldn't save", it) }
+        }
     }
 
-    private fun load() {
-        if (!indexFile.exists()) return
+    private fun loadFromDisk(c: SimpleCache?): Map<String, Entry> {
+        if (!indexFile.exists()) return emptyMap()
+        val out = LinkedHashMap<String, Entry>()
         runCatching {
             val arr = JSONArray(indexFile.readText())
             for (i in 0 until arr.length()) {
                 var e = entryFrom(arr.getJSONObject(i)) ?: continue
                 // Bytes the system or a crash lost: download the rest again.
-                if (e.ready && !complete(e)) e = e.copy(status = Status.Queued)
+                if (e.ready && !complete(c, e)) e = e.copy(status = Status.Queued)
                 if (e.status == Status.Downloading) e = e.copy(status = Status.Queued)
-                entries[e.id] = e
+                out[e.id] = e
             }
         }.onFailure { AppLog.w(TAG, "downloads: unreadable index; starting empty", it) }
+        return out
     }
 
     /**
@@ -718,8 +748,8 @@ object Downloads {
         }, "downloads-prune").start()
     }
 
-    private fun complete(e: Entry): Boolean {
-        val c = cache ?: return false
+    private fun complete(c: SimpleCache?, e: Entry): Boolean {
+        if (c == null) return false
         return listOfNotNull(e.video, e.audio).let { tracks -> tracks.isNotEmpty() && e.audio != null && tracks.all { c.isCached(it.key, 0, it.bytes) } }
     }
 

@@ -26,24 +26,103 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Build debug APK
+      - name: Check translations
         run: |
+          chmod +x ./scripts/check-strings.sh
+          ./scripts/check-strings.sh
+
+      - name: Check release signing secrets
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.NBTUBE_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.NBTUBE_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NBTUBE_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NBTUBE_RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets are configured; building the signed release APK."
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Release signing secrets are not configured. Publishing a clearly labelled test build, not a production release."
+          fi
+
+      - name: Build and verify signed release APK
+        if: steps.signing.outputs.configured == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.NBTUBE_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.NBTUBE_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NBTUBE_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NBTUBE_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          keystore="$RUNNER_TEMP/nbtube-release.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keystore"
+          chmod 600 "$keystore"
+          export NBTUBE_RELEASE_STORE_FILE="$keystore"
+          export NBTUBE_RELEASE_STORE_PASSWORD="$STORE_PASSWORD"
+          export NBTUBE_RELEASE_KEY_ALIAS="$KEY_ALIAS"
+          export NBTUBE_RELEASE_KEY_PASSWORD="$KEY_PASSWORD"
+          ./gradlew assembleRelease --console=plain --no-daemon
+          apk="app/build/outputs/apk/release/app-release.apk"
+          test -s "$apk"
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          apksigner="$(find "$sdk" -path '*/build-tools/*/apksigner' -type f 2>/dev/null | sort -V | tail -n 1)"
+          test -n "$apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk"
+          cp "$apk" nbtube.apk
+          test -s nbtube.apk
+          rm -f "$keystore"
+          ls -lh nbtube.apk
+
+      - name: Build clearly labelled test APK (signing secrets absent)
+        if: steps.signing.outputs.configured != 'true'
+        run: |
+          set -euo pipefail
           chmod +x ./gradlew
           ./gradlew assembleDebug --console=plain
-
-      - name: Prepare branded APK filename
-        run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
           cp app/build/outputs/apk/debug/app-debug.apk nbtube.apk
           test -s nbtube.apk
           ls -lh nbtube.apk
+
+      - name: Prepare release metadata
+        id: meta
+        env:
+          SIGNED: ${{ steps.signing.outputs.configured }}
+        run: |
+          if [ "$SIGNED" = "true" ]; then
+            echo "name=NBtube — Latest Android APK" >> "$GITHUB_OUTPUT"
+            body="$(cat <<'BODY'
+          Automatically built from the latest successful main branch commit.
+
+          **Installation:** Download `nbtube.apk` below and install it on Android 8.0+.
+          This is a release-variant APK signed with NBtube's dedicated release keystore and verified with `apksigner` in CI.
+          BODY
+          )"
+          else
+            echo "name=NBtube — Test APK (not production-signed)" >> "$GITHUB_OUTPUT"
+            body="$(cat <<'BODY'
+          Automatically built from the latest successful main branch commit.
+
+          **Installation:** Download `nbtube.apk` below and install it on Android 8.0+.
+          **Test build only:** This is a debug-signed test APK because release signing secrets are not configured; it is **not** a production-signed release. Configure the repository's release signing secrets to publish a signed release build.
+          BODY
+          )"
+          fi
+          {
+            echo "body<<BODY"
+            echo "$body"
+            echo "BODY"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Remove legacy APK asset names from Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           assets="$(gh release view nightly --json assets --jq '.assets[].name' 2>/dev/null || true)"
-          for legacy in NBtube.apk app-debug.apk; do
+          for legacy in NBtube.apk app-debug.apk app-release.apk; do
             if grep -Fxq "$legacy" <<<"$assets"; then
               gh release delete-asset nightly "$legacy" --yes
             fi
@@ -53,12 +132,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: nightly
-          name: NBtube — Latest Android APK
-          body: |
-            Automatically built from the latest successful main branch commit.
-
-            **Installation:** Download `nbtube.apk` below and install it on Android 8.0+.
-            This is a test/debug build, not a production-signed release.
+          name: ${{ steps.meta.outputs.name }}
+          body: ${{ steps.meta.outputs.body }}
           prerelease: true
           make_latest: false
           files: nbtube.apk

@@ -19,6 +19,8 @@ class MyTubeApplication : Application(), ImageLoaderFactory {
         CrashLog.install(this)
         // Then the notebook every log line goes into (Diagnostics.kt), read by the problem report.
         AppLog.init(this)
+        // Queue the saved player session first so a widget/player restore finds it decoded off main.
+        SavedSession.init(this)
         // First: everything below may already word something (str()).
         AppLanguage.init(this)
         // Country Experience: local preference used by discovery requests (default Automatic = US).
@@ -64,7 +66,6 @@ class MyTubeApplication : Application(), ImageLoaderFactory {
         FocusTrails.init(this)
         // A fresh process: widget buttons drawn by one Android killed may still expect a running player; redraw them.
         WidgetUpdater.update(this)
-        SavedSession.init(this)
         Account.init(this)
         Bells.init(this)
         NewVideos.schedule(this)

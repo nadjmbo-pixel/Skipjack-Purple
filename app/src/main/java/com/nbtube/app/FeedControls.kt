@@ -120,32 +120,63 @@ object FeedFilters {
         private set
     val minChoices = listOf(0, 60, 180, 600)
 
+    private class FilterSnapshot(
+        val hideWatched: Boolean,
+        val hideAi: Boolean,
+        val minSeconds: Int,
+        val antiSpoiler: Boolean,
+        val spoilerChannels: Set<String>,
+        val spoilerChannelNames: Set<String>,
+        val snoozed: List<Snoozed>,
+        val mutedWords: List<String>,
+        val mutedChannels: List<ChannelRef>,
+        val subscriptionShorts: Boolean,
+    )
+
     fun init(context: Context) {
-        val p = context.getSharedPreferences("feed", Context.MODE_PRIVATE).also { prefs = it }
-        hideWatched = p.getBoolean("hide_watched", false)
-        hideAi = p.getBoolean("hide_ai", false)
-        minSeconds = p.getInt("min_seconds", 0).takeIf { it in minChoices } ?: 0
-        antiSpoiler = p.getBoolean("anti_spoiler", false)
-        spoilerChannels = p.getString("spoiler_channels", null)?.let { s ->
-            runCatching { JSONArray(s).let { a -> List(a.length()) { a.getString(it) }.toSet() } }.getOrNull()
-        }.orEmpty()
-        spoilerChannelNames = p.getString("spoiler_channel_names", null)?.let { s ->
-            runCatching { JSONArray(s).let { a -> List(a.length()) { a.getString(it) }.toSet() } }.getOrNull()
-        }.orEmpty()
-        snoozed = p.getString("snoozed", null)?.let { s ->
-            runCatching {
-                JSONArray(s).let { a -> List(a.length()) { a.getJSONObject(it) }.mapNotNull { o ->
-                    val until = o.getLong("until")
-                    if (until <= System.currentTimeMillis()) null
-                    else Snoozed(ChannelRef(o.getString("id"), o.optString("name"), o.optString("avatar").ifBlank { null }), until)
-                } }
-            }.getOrNull()
-        }.orEmpty()
-        mutedWords = p.getString("muted_words", null)?.let { s -> runCatching { JSONArray(s).let { a -> List(a.length()) { a.getString(it) } } }.getOrNull() }.orEmpty()
-        mutedChannels = p.getString("muted_channels", null)?.let { s ->
-            runCatching { JSONArray(s).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> ChannelRef(o.getString("id"), o.optString("name"), o.optString("avatar").ifBlank { null }) } } } }.getOrNull()
-        }.orEmpty()
-        subscriptionShorts = p.getBoolean("subscription_shorts", false)
+        // Reading preferences and decoding the JSON rule lists happens off the main thread; the result
+        // is applied on main before the network page usually lands.
+        StartupIo.loadPrefs("feed filters", context, "feed", { p ->
+            val now = System.currentTimeMillis()
+            FilterSnapshot(
+                hideWatched = p.getBoolean("hide_watched", false),
+                hideAi = p.getBoolean("hide_ai", false),
+                minSeconds = p.getInt("min_seconds", 0).takeIf { it in minChoices } ?: 0,
+                antiSpoiler = p.getBoolean("anti_spoiler", false),
+                spoilerChannels = p.getString("spoiler_channels", null)?.let { s ->
+                    runCatching { JSONArray(s).let { a -> List(a.length()) { a.getString(it) }.toSet() } }.getOrNull()
+                }.orEmpty(),
+                spoilerChannelNames = p.getString("spoiler_channel_names", null)?.let { s ->
+                    runCatching { JSONArray(s).let { a -> List(a.length()) { a.getString(it) }.toSet() } }.getOrNull()
+                }.orEmpty(),
+                snoozed = p.getString("snoozed", null)?.let { s ->
+                    runCatching {
+                        JSONArray(s).let { a -> List(a.length()) { a.getJSONObject(it) }.mapNotNull { o ->
+                            val until = o.getLong("until")
+                            if (until <= now) null
+                            else Snoozed(ChannelRef(o.getString("id"), o.optString("name"), o.optString("avatar").ifBlank { null }), until)
+                        } }
+                    }.getOrNull()
+                }.orEmpty(),
+                mutedWords = p.getString("muted_words", null)?.let { s -> runCatching { JSONArray(s).let { a -> List(a.length()) { a.getString(it) } } }.getOrNull() }.orEmpty(),
+                mutedChannels = p.getString("muted_channels", null)?.let { s ->
+                    runCatching { JSONArray(s).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> ChannelRef(o.getString("id"), o.optString("name"), o.optString("avatar").ifBlank { null }) } } } }.getOrNull()
+                }.orEmpty(),
+                subscriptionShorts = p.getBoolean("subscription_shorts", false),
+            )
+        }) { p, snap ->
+            prefs = p
+            hideWatched = snap.hideWatched
+            hideAi = snap.hideAi
+            minSeconds = snap.minSeconds
+            antiSpoiler = snap.antiSpoiler
+            spoilerChannels = snap.spoilerChannels
+            spoilerChannelNames = snap.spoilerChannelNames
+            snoozed = snap.snoozed
+            mutedWords = snap.mutedWords
+            mutedChannels = snap.mutedChannels
+            subscriptionShorts = snap.subscriptionShorts
+        }
     }
 
     /** Any rule is on (feeds page on past pages that show nothing new, [FeedList] `filtered`). */
@@ -270,19 +301,24 @@ object SubscriptionGroups {
         private set
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("sub_groups", Context.MODE_PRIVATE).also { prefs = it }
-        groups = p.getString("groups", null)?.let { s ->
-            runCatching {
-                JSONArray(s).let { a ->
-                    List(a.length()) { i ->
-                        val o = a.getJSONObject(i)
-                        val ids = o.getJSONArray("channels")
-                        SubscriptionGroup(o.getString("id"), o.getString("name"), List(ids.length()) { ids.getString(it) }.toSet())
+        StartupIo.loadPrefs("subscription groups", context, "sub_groups", { p ->
+            val loadedGroups = p.getString("groups", null)?.let { s ->
+                runCatching {
+                    JSONArray(s).let { a ->
+                        List(a.length()) { i ->
+                            val o = a.getJSONObject(i)
+                            val ids = o.getJSONArray("channels")
+                            SubscriptionGroup(o.getString("id"), o.getString("name"), List(ids.length()) { ids.getString(it) }.toSet())
+                        }
                     }
-                }
-            }.getOrNull()
-        }.orEmpty()
-        unwatchedOnly = p.getBoolean("unwatched_only", false)
+                }.getOrNull()
+            }.orEmpty()
+            loadedGroups to p.getBoolean("unwatched_only", false)
+        }) { p, (loadedGroups, savedUnwatchedOnly) ->
+            prefs = p
+            groups = loadedGroups
+            unwatchedOnly = savedUnwatchedOnly
+        }
     }
 
     val current: SubscriptionGroup? get() = groups.firstOrNull { it.id == selected }

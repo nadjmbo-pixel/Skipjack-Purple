@@ -47,7 +47,11 @@ class SecureStore(context: Context, private val name: String) {
 
     fun clear() = prefs.edit().clear().apply()
 
-    private fun secretKey(): SecretKey {
+    private fun secretKey(): SecretKey = cachedKey ?: synchronized(this) {
+        cachedKey ?: loadSecretKey().also { cachedKey = it }
+    }
+
+    private fun loadSecretKey(): SecretKey {
         val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (keyStore.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE).apply {
@@ -66,5 +70,7 @@ class SecureStore(context: Context, private val name: String) {
         const val ALIAS = "skipjack_account"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_BYTES = 12
+        /** Both stores share [ALIAS]; keep the Keystore handle instead of reopening AndroidKeyStore per value. */
+        @Volatile var cachedKey: SecretKey? = null
     }
 }

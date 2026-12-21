@@ -194,13 +194,23 @@ object LiveReminders {
     private const val RECHECK_MS = 90_000L
     private const val LATE_GIVE_UP_MS = 30 * 60_000L
     private var prefs: SharedPreferences? = null
+    /** Ids changed on main before the background load landed, so stale stored values never overwrite them. */
+    private val touched = HashSet<String>()
 
     /** id → start (epoch seconds) of every reminder set. */
     val set = mutableStateMapOf<String, Long>()
 
     fun init(context: Context) {
         val p = context.getSharedPreferences("live_reminders", Context.MODE_PRIVATE).also { prefs = it }
-        p.all.forEach { (id, v) -> runCatching { set[id] = JSONObject(v as String).optLong("startsAt") } }
+        StartupIo.load("live reminders", {
+            buildList {
+                p.all.forEach { (id, v) ->
+                    runCatching { add(id to JSONObject(v as String).optLong("startsAt")) }
+                }
+            }
+        }) { read ->
+            read.forEach { (id, startsAt) -> if (id !in touched && id !in set) set[id] = startsAt }
+        }
     }
 
     fun isSet(id: String) = id in set
@@ -213,6 +223,7 @@ object LiveReminders {
             .put("channelUrl", item.channelUrl).put("thumbnail", item.thumbnail)
             .put("startsAt", startsAt)
         prefs?.edit()?.putString(item.id, json.toString())?.apply()
+        touched += item.id
         set[item.id] = startsAt
         schedule(context, item.id, delayMs = (startsAt * 1000 - System.currentTimeMillis()).coerceAtLeast(0L))
         AppLog.i(TAG, "live reminder set for ${item.id} at $startsAt")
@@ -221,6 +232,7 @@ object LiveReminders {
 
     fun remove(context: Context, id: String) {
         prefs?.edit()?.remove(id)?.apply()
+        touched += id
         set.remove(id)
         WorkManager.getInstance(context).cancelUniqueWork("live-reminder-$id")
     }
@@ -258,7 +270,7 @@ object LiveReminders {
                     // Moved later (or a time learnt for one set without): wait for it.
                     saved.put("startsAt", status.startsAt).remove("dueSince")
                     prefs?.edit()?.putString(id, saved.toString())?.apply()
-                    withContext(Dispatchers.Main) { set[id] = status.startsAt }
+                    withContext(Dispatchers.Main) { touched += id; set[id] = status.startsAt }
                     schedule(context, id, due - now, fromWorker = true)
                     AppLog.i(TAG, "live reminder $id: waiting for ${status.startsAt}")
                     return true
@@ -280,7 +292,7 @@ object LiveReminders {
 
     internal suspend fun forget(id: String) {
         prefs?.edit()?.remove(id)?.apply()
-        withContext(Dispatchers.Main) { set.remove(id) }
+        withContext(Dispatchers.Main) { touched += id; set.remove(id) }
     }
 
     private fun notify(context: Context, id: String, saved: JSONObject, live: Boolean) {

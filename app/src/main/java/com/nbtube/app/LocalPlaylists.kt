@@ -27,8 +27,10 @@ object LocalPlaylists {
         private set
 
     fun init(context: Context) {
-        prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        lists = localPlaylistsFromJson(prefs?.getString(KEY, null))
+        StartupIo.loadPrefs("local playlists", context, PREFS, { p -> localPlaylistsFromJson(p.getString(KEY, null)) }) { p, loaded ->
+            prefs = p
+            lists = loaded
+        }
     }
 
     fun isLocal(id: String) = id.startsWith(ID_PREFIX)

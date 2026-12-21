@@ -154,21 +154,29 @@ object Wrapped {
     private var channelAvatars = mutableMapOf<String, String>()
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("wrapped", Context.MODE_PRIVATE).also { prefs = it }
-        runCatching {
-            val avatars = p.getString("avatars", null)?.let(::JSONObject)
-            if (avatars != null) avatars.keys().forEach { key -> avatars.optString(key).takeIf { it.isNotBlank() }?.let { channelAvatars[key] = it } }
+        StartupIo.loadPrefs("wrapped", context, "wrapped", { p ->
+            val avatars = runCatching {
+                val obj = p.getString("avatars", null)?.let(::JSONObject)
+                buildMap {
+                    if (obj != null) obj.keys().forEach { key -> obj.optString(key).takeIf { it.isNotBlank() }?.let { put(key, it) } }
+                }
+            }.getOrDefault(emptyMap())
+            val savedPlays = runCatching {
+                val a = JSONArray(p.getString("plays", "[]") ?: "[]")
+                List(a.length()) { i ->
+                    val o = a.getJSONObject(i)
+                    Played(
+                        o.getString("i"), o.optString("t"), o.optString("c"), o.getLong("s"), o.getLong("d"),
+                        o.optInt("h", -1), o.optString("a").ifBlank { null },
+                    )
+                }
+            }.getOrDefault(emptyList())
+            avatars to savedPlays
+        }) { p, (avatars, savedPlays) ->
+            prefs = p
+            channelAvatars.putAll(avatars)
+            plays = savedPlays
         }
-        plays = runCatching {
-            val a = JSONArray(p.getString("plays", "[]") ?: "[]")
-            List(a.length()) { i ->
-                val o = a.getJSONObject(i)
-                Played(
-                    o.getString("i"), o.optString("t"), o.optString("c"), o.getLong("s"), o.getLong("d"),
-                    o.optInt("h", -1), o.optString("a").ifBlank { null },
-                )
-            }
-        }.getOrDefault(emptyList())
     }
 
     private fun persistAvatars() {

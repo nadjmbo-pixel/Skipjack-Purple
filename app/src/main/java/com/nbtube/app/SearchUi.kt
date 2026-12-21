@@ -305,6 +305,7 @@ fun SearchScreen(
     onOpenPlaylist: (PlaylistRef) -> Unit,
     scrollToTop: Int = 0,
     channels: List<ChannelRef> = emptyList(),
+    onSettings: () -> Unit = {},
     onOpenAt: (VideoItem, Long) -> Unit = { v, _ -> onOpen(v) },
 ) {
     val c = MaterialTheme.colorScheme
@@ -349,6 +350,7 @@ fun SearchScreen(
                     ) {
                         Icon(Icons.Rounded.Folder, stringResource(R.string.localsearch_action), tint = c.onSurface, modifier = Modifier.size(21.dp))
                     }
+                    SettingsAction(onSettings)
                 }
                 SearchField(state, focused, onFocus = { focused = it }, onSubmit = { submit() }, onBack = ::dismissKeyboard, focusSignal = state.focusField)
                 Spacer(Modifier.height(8.dp))

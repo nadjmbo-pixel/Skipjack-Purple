@@ -305,14 +305,17 @@ fun SettingsScreen(
     val panelShift = with(LocalDensity.current) { 24.dp.roundToPx() }
 
     // Every opening starts at the requested destination, even when the exit animation kept this
-    // composition alive across a quick close and reopen (avatar -> Account & privacy directly).
+    // composition alive across a quick close and reopen: avatar -> Account, gear -> landing.
+    // Rotation while open keeps the page the user navigated to.
+    var wasActive by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(active, startPage) {
-        if (active && startPage != null) {
+        if (active && (!wasActive || startPage != null)) {
             page = startPage
             group = null
             query = ""
             target = null
         }
+        wasActive = active
     }
 
     fun openPage(to: SettingsPage, key: String?, fromGroup: Boolean = false) {

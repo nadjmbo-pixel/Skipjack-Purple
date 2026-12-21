@@ -76,20 +76,29 @@ object Bells {
     private var prefs: SharedPreferences? = null
     private val scope = MainScope()
     private val writtenAt = HashMap<String, Long>()
+    /** Ids changed before the background read landed (or [CLEARED] after [clear]) so stale values never return. */
+    private val touched = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private const val CLEARED = "*"
 
     /** Channels with the bell on, by id. */
     val on = mutableStateMapOf<String, BellChannel>()
 
     fun init(context: Context) {
-        prefs = context.getSharedPreferences("bells", Context.MODE_PRIVATE)
-        runCatching {
-            val arr = JSONArray(prefs?.getString(KEY_ON, null) ?: return)
-            for (i in 0 until arr.length()) {
-                val o = arr.getJSONObject(i)
-                val id = o.optString("id").ifBlank { continue }
-                on[id] = BellChannel(id, o.optString("name").ifBlank { null }, o.optString("avatar").ifBlank { null }, o.optLong("since"))
-            }
-        }.onFailure { AppLog.w(TAG, "bells: couldn't read the saved bells (${it.message})") }
+        val p = context.getSharedPreferences("bells", Context.MODE_PRIVATE).also { prefs = it }
+        StartupIo.load("bells", {
+            runCatching {
+                val parsed = ArrayList<BellChannel>()
+                val arr = JSONArray(p.getString(KEY_ON, null) ?: return@runCatching parsed)
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val id = o.optString("id").ifBlank { continue }
+                    parsed += BellChannel(id, o.optString("name").ifBlank { null }, o.optString("avatar").ifBlank { null }, o.optLong("since"))
+                }
+                parsed
+            }.onFailure { AppLog.w(TAG, "bells: couldn't read the saved bells (${it.message})") }.getOrDefault(emptyList())
+        }) { read ->
+            if (CLEARED !in touched) read.forEach { ch -> if (ch.id !in touched && ch.id !in on) on[ch.id] = ch }
+        }
     }
 
     fun isOn(channelId: String?): Boolean = channelId != null && on.containsKey(channelId)
@@ -101,6 +110,7 @@ object Bells {
      */
     @Synchronized
     fun learn(channelId: String, subscribed: Boolean?, bell: Boolean?, name: String?, avatar: String?) {
+        touched += channelId
         val written = writtenAt[channelId]
         if (written != null && SystemClock.elapsedRealtime() - written < WRITE_GUARD_MS) return
         val before = on[channelId]
@@ -121,12 +131,14 @@ object Bells {
     /** Unsubscribed here: YouTube drops the bell with the subscription. */
     @Synchronized
     fun forget(channelId: String) {
+        touched += channelId
         writtenAt[channelId] = SystemClock.elapsedRealtime()
         if (on.remove(channelId) != null) save()
     }
 
     @Synchronized
     fun clear() {
+        touched += CLEARED
         on.clear()
         writtenAt.clear()
         prefs?.edit()?.clear()?.apply()
@@ -157,6 +169,7 @@ object Bells {
 
     @Synchronized
     private fun setLocal(channel: BellChannel, value: Boolean) {
+        touched += channel.id
         writtenAt[channel.id] = SystemClock.elapsedRealtime()
         if (value) on[channel.id] = on[channel.id] ?: channel.copy(since = System.currentTimeMillis()) else on.remove(channel.id)
         save()

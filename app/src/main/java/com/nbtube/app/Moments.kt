@@ -21,8 +21,10 @@ object Moments {
         private set
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("moments", Context.MODE_PRIVATE).also { prefs = it }
-        byVideo = momentsFromJson(p.getString("marks", null))
+        StartupIo.loadPrefs("moments", context, "moments", { p -> momentsFromJson(p.getString("marks", null)) }) { p, loaded ->
+            prefs = p
+            byVideo = loaded
+        }
     }
 
     fun marks(id: String?): List<Long> = if (GuestMode.active) emptyList() else id?.let { byVideo[it].orEmpty().map { m -> m.ms } }.orEmpty()

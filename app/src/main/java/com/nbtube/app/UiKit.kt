@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -143,7 +144,7 @@ fun ScreenHeader(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
+            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
             .height(44.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -159,9 +160,17 @@ fun ScreenHeader(
             fontSize = 31.sp,
             letterSpacing = (-1.3).sp,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { actions() }
+        // 2 dp between actions keeps the Settings gear and profile action fully visible beside an update pill on 360 dp phones.
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { actions() }
     }
+}
+
+/** Direct Settings entry for every header: works signed in, signed out and in Guest Mode without sign-in. */
+@Composable
+fun SettingsAction(onClick: () -> Unit) {
+    CircleAction(Icons.Rounded.Settings, stringResource(R.string.settings_title), onClick)
 }
 
 @Composable
@@ -503,14 +512,16 @@ fun VideoCard(video: VideoItem, onClick: () -> Unit, modifier: Modifier = Modifi
 @Composable
 private fun CardMeta(video: VideoItem) {
     val c = MaterialTheme.colorScheme
-    val full = metaLine(video)
-    val style = LocalTextStyle.current.merge(TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+    // Building the localized meta line uses ICU formatters: keep it with the item, not on every recomposition.
+    val full = remember(video) { metaLine(video) }
+    val rest = remember(video) { metaLine(video.copy(channel = "")) }
+    val baseStyle = LocalTextStyle.current
+    val style = remember(baseStyle) { baseStyle.merge(TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold)) }
     val measurer = rememberTextMeasurer()
     BoxWithConstraints {
-        val fits = remember(full, style, constraints.maxWidth) {
+        val fits = remember(full, style, constraints.maxWidth, measurer) {
             measurer.measure(full, style, maxLines = 1, softWrap = false).size.width <= constraints.maxWidth
         }
-        val rest = metaLine(video.copy(channel = ""))
         val split = !fits && video.channel.isNotBlank() && rest.isNotEmpty()
         Column {
             (if (split) listOf(video.channel, rest) else listOf(full)).forEach {

@@ -1,4 +1,4 @@
-# NBTUBE release readiness (2026-12-20)
+# NBTUBE release readiness (2026-12-21)
 
 ## Verified by CI (GitHub Actions, Linux runner)
 
@@ -9,17 +9,32 @@
   parser/selection logic.
 - `./gradlew assembleDebug --console=plain`: debug APK with `applicationId com.nbtube.app`.
 - `./gradlew assembleRelease --console=plain`: minified/shrunk release APK (R8 + resource
-  shrinking), artifact `nbtube-release`.
+  shrinking), signed when the release secrets exist and otherwise unsigned (`app-release-unsigned.apk`).
 
 No device/emulator, ADB, baseline profiles, cold-start timings or FPS measurements are available
 in this environment. Statements below are build/static verifications, not on-device test results.
 
 ## Signing and distribution
 
-- The current `release` build type signs with the debug key for sideloaded personal builds.
-  Do **not** publish a public release with that configuration.
-- For a public/owner-distributed release, generate an owner-held keystore outside the repository
-  and inject it through CI secrets/Gradle properties; never commit keys or passwords.
+- The `release` build type never uses the debug signing key. It is signed only when a dedicated
+  release keystore is supplied through `NBTUBE_RELEASE_STORE_FILE`,
+  `NBTUBE_RELEASE_STORE_PASSWORD`, `NBTUBE_RELEASE_KEY_ALIAS` and
+  `NBTUBE_RELEASE_KEY_PASSWORD` (environment variables or Gradle properties), producing
+  `app-release.apk`. When exporting environment variables, run Gradle with `--no-daemon` so a
+  fresh process sees them. Partial/missing keystore configuration fails the build; with none set Gradle
+  emits an unsigned `app-release-unsigned.apk`, which is not a production artifact.
+- GitHub Actions reads the keystore and credentials from encrypted repository secrets:
+  `NBTUBE_RELEASE_KEYSTORE_BASE64` (base64 of the keystore), `NBTUBE_RELEASE_STORE_PASSWORD`,
+  `NBTUBE_RELEASE_KEY_ALIAS`, `NBTUBE_RELEASE_KEY_PASSWORD`. Never commit the keystore or values.
+- With those secrets configured, `publish-apk.yml` builds the release variant, verifies it with
+  `apksigner verify --verbose --print-certs`, and publishes that signed APK as `nbtube.apk`. Without
+  them it publishes only a clearly labelled debug-signed test build and says so in the release
+  notes/name; it never presents a debug-signed APK as a production release.
+- Keep package `com.nbtube.app` unchanged. Generate any owner keystore outside the repository and
+  back it up securely so future releases update over installed copies.
+- Google Play Protect may still show an unfamiliar-app scan prompt for a correctly signed APK
+  distributed outside Google Play. Do not disable or bypass Play Protect; for strongest trust,
+  submit through Google Play Console with Play App Signing under Google's policies.
 - Keep GPL-3.0 source/attribution available for distributed binaries. Reviewer should check
   third-party data licences (the app credits SponsorBlock data as CC BY-NC-SA 4.0) before any
   commercial distribution.
@@ -51,5 +66,5 @@ in this environment. Statements below are build/static verifications, not on-dev
 1. Run the device checklist in `docs/performance.md` and record raw outputs for debug and release.
 2. Exercise Dock/player transitions, RTL, TalkBack, D-pad focus, large font, reduced motion,
    Shorts toggled off, Guest Mode, offline playback and download flows on physical devices.
-3. Replace debug signing with owner-approved release signing and build the release candidate.
+3. Add the owner release keystore as the four repository secrets above and publish a signed release candidate.
 4. Have the licence/privacy review for SponsorBlock and any future optional sync/AI features.

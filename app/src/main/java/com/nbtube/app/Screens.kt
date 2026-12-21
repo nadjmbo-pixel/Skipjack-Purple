@@ -9,6 +9,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -136,6 +137,7 @@ fun HomeScreen(
     onSearch: () -> Unit,
     onSignIn: () -> Unit,
     onAccount: () -> Unit,
+    onSettings: () -> Unit = {},
     onNotifications: () -> Unit = {},
     onEditFilters: () -> Unit = {},
     scrollToTop: Int = 0,
@@ -148,7 +150,7 @@ fun HomeScreen(
 ) {
     // Focus mode (FocusMode.kt): Home is one card and a search button, so the feed can't pull you in.
     if (FocusMode.active) {
-        FocusHome(onSearch = onSearch, onAccount = onAccount)
+        FocusHome(onSearch = onSearch, onAccount = onAccount, onSettings = onSettings)
         return
     }
     val signedIn = Account.signedIn && !GuestMode.active
@@ -170,6 +172,10 @@ fun HomeScreen(
         if (signedIn && subsShorts) lib.subscriptionsForHome()
     }
     var showFit by remember { mutableStateOf(false) }
+    // Feed rules are snapshot state: recompute the narrowed list only when the feed or a rule changes,
+    // never on unrelated recompositions (header, scroll state, sheets).
+    val filteredVideos by remember(home) { derivedStateOf { FeedFilters.apply(home.videos) } }
+    val filtersActive by remember { derivedStateOf { FeedFilters.active } }
     CollapsingHeaderLayout(
         resetKey = scrollToTop to lib.home.generation,
         header = {
@@ -179,11 +185,12 @@ fun HomeScreen(
                     Icon(Icons.Rounded.Schedule, stringResource(R.string.timefit_action), tint = c.onSurface, modifier = Modifier.size(21.dp))
                 }
                 if (signedIn) NotificationsAction(onNotifications)
+                SettingsAction(onSettings)
                 AccountAction(onAccount)
             }
         },
     ) { top ->
-        FeedList(home, contentPadding.withTop(top), onOpen, videos = FeedFilters.apply(home.videos), filtered = FeedFilters.active,
+        FeedList(home, contentPadding.withTop(top), onOpen, videos = filteredVideos, filtered = filtersActive,
             state = state,
             filteredEmpty = { more ->
                 FilteredOut(stringResource(R.string.feed_filtered_out_title), stringResource(R.string.feed_filtered_out_body), stringResource(R.string.feed_edit_filters), onEditFilters, more)
@@ -259,7 +266,7 @@ fun HomeScreen(
     if (showFit) TimeFitSheet(
         onPick = { n ->
             showFit = false
-            val picked = fitVideos(FeedFilters.apply(home.videos), n)
+            val picked = fitVideos(filteredVideos, n)
             if (picked.isEmpty()) message(str(R.string.timefit_none))
             else {
                 onQueue(picked)
@@ -415,6 +422,7 @@ fun SubscriptionsScreen(
     onOpen: (VideoItem) -> Unit,
     onSignIn: () -> Unit,
     onAccount: () -> Unit,
+    onSettings: () -> Unit = {},
     onEditFilters: () -> Unit = {},
     scrollToTop: Int = 0,
     /** Kept above the tab switcher, so leaving and coming back shows the same place. */
@@ -433,6 +441,7 @@ fun SubscriptionsScreen(
         resetKey = scrollToTop to lib.subscriptions.generation,
         header = {
             ScreenHeader(title = stringResource(R.string.ui_subscriptions_title)) {
+                SettingsAction(onSettings)
                 AccountAction(onAccount)
             }
         },
@@ -440,10 +449,11 @@ fun SubscriptionsScreen(
         if (signedIn) {
             val subs = lib.subscriptions
             val group = SubscriptionGroups.current
-            val narrowed = FeedFilters.active || SubscriptionGroups.narrowing
+            val narrowed by remember { derivedStateOf { FeedFilters.active || SubscriptionGroups.narrowing } }
+            val narrowedVideos by remember(subs) { derivedStateOf { SubscriptionGroups.apply(FeedFilters.apply(subs.videos)) } }
             FeedList(
                 subs, contentPadding.withTop(top), onOpen,
-                videos = SubscriptionGroups.apply(FeedFilters.apply(subs.videos)),
+                videos = narrowedVideos,
                 filtered = narrowed,
                 scrollKey = SubscriptionGroups.selected to SubscriptionGroups.unwatchedOnly,
                 state = state,
@@ -711,6 +721,7 @@ fun LibraryScreen(
     onOpenPlaylist: (PlaylistRef) -> Unit,
     onSignIn: () -> Unit,
     onAccount: () -> Unit,
+    onSettings: () -> Unit = {},
     onOpenHistory: () -> Unit = {},
     onOpenDownloads: () -> Unit = {},
     scrollToTop: Int = 0,
@@ -735,7 +746,12 @@ fun LibraryScreen(
     }
     CollapsingHeaderLayout(
         resetKey = scrollToTop to lib.history.generation,
-        header = { ScreenHeader(title = stringResource(R.string.ui_library_title)) { AccountAction(onAccount) } },
+        header = {
+            ScreenHeader(title = stringResource(R.string.ui_library_title)) {
+                SettingsAction(onSettings)
+                AccountAction(onAccount)
+            }
+        },
     ) { top ->
         PullToRefresh(
             enabled = signedIn,
@@ -1339,10 +1355,13 @@ private fun DeletePlaylistSheet(title: String, onDismiss: () -> Unit, onDelete: 
  * one video you came for. "Turn off for now" brings Home back until a scheduled stretch would have ended.
  */
 @Composable
-private fun FocusHome(onSearch: () -> Unit, onAccount: () -> Unit) {
+private fun FocusHome(onSearch: () -> Unit, onAccount: () -> Unit, onSettings: () -> Unit = {}) {
     val c = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(title = "nbtube", brandMark = true) { AccountAction(onAccount) }
+        ScreenHeader(title = "nbtube", brandMark = true) {
+            SettingsAction(onSettings)
+            AccountAction(onAccount)
+        }
         Column(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp),
             verticalArrangement = Arrangement.Center,

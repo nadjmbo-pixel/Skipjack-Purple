@@ -4,6 +4,27 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Release signing comes only from a dedicated owner-held keystore, injected as environment
+// variables or Gradle properties (CI uses encrypted GitHub Actions secrets). Never commit a
+// keystore/password and never fall back to the debug key for release builds.
+fun releaseSetting(name: String): String =
+    (System.getenv(name) ?: providers.gradleProperty(name).orNull)?.trim().orEmpty()
+
+val releaseStoreFile = releaseSetting("NBTUBE_RELEASE_STORE_FILE")
+val releaseStorePassword = releaseSetting("NBTUBE_RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = releaseSetting("NBTUBE_RELEASE_KEY_ALIAS")
+val releaseKeyPassword = releaseSetting("NBTUBE_RELEASE_KEY_PASSWORD")
+val releaseSigningPartial = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword).any { it.isNotEmpty() }
+val releaseSigningReady = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword).all { it.isNotEmpty() } &&
+    file(releaseStoreFile).isFile
+if (releaseSigningPartial && !releaseSigningReady) {
+    throw GradleException(
+        "Release signing is partially configured or the keystore file is missing. Set all four of " +
+            "NBTUBE_RELEASE_STORE_FILE, NBTUBE_RELEASE_STORE_PASSWORD, NBTUBE_RELEASE_KEY_ALIAS, " +
+            "NBTUBE_RELEASE_KEY_PASSWORD (environment or Gradle properties), or leave all unset for an unsigned release build.",
+    )
+}
+
 android {
     namespace = "com.nbtube.app"
     compileSdk = 36
@@ -19,6 +40,21 @@ android {
         versionName = "1.9.11"
     }
 
+    signingConfigs {
+        // Created only when a dedicated release keystore is supplied; otherwise release is unsigned.
+        if (releaseSigningReady) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // All Android phones (64- and 32-bit ARM); x86/x86_64 are only emulators.
@@ -28,9 +64,9 @@ android {
             // Judge speed and smoothness on this build type, never on debug.
             isMinifyEnabled = true
             isShrinkResources = true
-            // Sideloaded personal build: the debug key is fine until there's a reason
-            // to distribute it.
-            signingConfig = signingConfigs.getByName("debug")
+            // Signed only with the dedicated release keystore when configured; otherwise AGP
+            // emits app-release-unsigned.apk, clearly not a debug-signed production release.
+            if (releaseSigningReady) signingConfig = signingConfigs.getByName("release")
             // ML Kit's translator (captions) is the app's only native code, ~16 MB per CPU type: phones only
             // (64- and 32-bit ARM). Debug keeps x86 for the emulator.
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }

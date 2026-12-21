@@ -79,7 +79,31 @@ cd nbtube
 ./gradlew assembleDebug
 ```
 
-The debug APK is generated at `app/build/outputs/apk/debug/nbtube.apk`.
+The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`; CI copies it to `nbtube.apk` only for clearly labelled test builds.
+
+### Signed release builds
+
+Release builds never use the debug signing key. Supply a **dedicated, owner-held release keystore** outside the repository through these environment variables (or Gradle properties of the same names):
+
+| Variable | Meaning |
+| --- | --- |
+| `NBTUBE_RELEASE_STORE_FILE` | Path to the release keystore file |
+| `NBTUBE_RELEASE_STORE_PASSWORD` | Keystore password |
+| `NBTUBE_RELEASE_KEY_ALIAS` | Release key alias |
+| `NBTUBE_RELEASE_KEY_PASSWORD` | Key password |
+
+Then run `./gradlew assembleRelease --no-daemon` (a fresh Gradle process so it sees the exported variables; `-PNBTUBE_RELEASE_...` Gradle properties work too). The signed output is `app/build/outputs/apk/release/app-release.apk`; verify it with `apksigner verify --verbose --print-certs`. If the variables are absent, Gradle produces an **unsigned** `app-release-unsigned.apk`, which is not a production release; partial or missing-keystore configuration fails the build instead of silently falling back.
+
+For GitHub Actions, store the same owner keystore and credentials as **encrypted repository secrets** (never commit them):
+
+- `NBTUBE_RELEASE_KEYSTORE_BASE64` — the keystore encoded as `base64` (for example `base64 -w0 release.jks`)
+- `NBTUBE_RELEASE_STORE_PASSWORD`
+- `NBTUBE_RELEASE_KEY_ALIAS`
+- `NBTUBE_RELEASE_KEY_PASSWORD`
+
+When those four secrets exist, `publish-apk.yml` builds the minified release variant, verifies it with `apksigner`, and publishes `nbtube.apk` from that signed build. When they are absent it publishes only a clearly labelled debug test build and says so in the release notes.
+
+Distribution outside Google Play can still show Android's/Play Protect's unfamiliar-app scan prompt even for a correctly signed APK, because Google has not previously seen that signing identity. Do not disable Play Protect; for the strongest distribution trust, publish through Google Play Console with Play App Signing.
 
 ## Project
 

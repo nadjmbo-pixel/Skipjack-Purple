@@ -20,12 +20,16 @@ object SearchHistory {
         private set
 
     fun init(context: Context) {
-        prefs = context.getSharedPreferences("search", Context.MODE_PRIVATE)
-        val json = prefs?.getString(KEY, null) ?: return
-        entries = runCatching {
-            val array = JSONArray(json)
-            List(array.length()) { array.getString(it) }
-        }.getOrElse { emptyList() }
+        StartupIo.loadPrefs("search history", context, "search", { p ->
+            val json = p.getString(KEY, null) ?: return@loadPrefs emptyList()
+            runCatching {
+                val array = JSONArray(json)
+                List(array.length()) { array.getString(it) }
+            }.getOrElse { emptyList() }
+        }) { p, loaded ->
+            prefs = p
+            entries = loaded
+        }
     }
 
     fun add(query: String) {

@@ -100,3 +100,39 @@ tracking SDKs, so no background telemetry work was added.
 
 These are static/source audits only. Confirm the launch and scroll deltas against the device
 checklist above before claiming any measured speed-up.
+
+## Main-thread and feed-cost fixes (2026-12-21, static audit; no device numbers)
+
+Further changes targeted concrete main-thread and composition bottlenecks:
+
+4. **Downloads startup and persistence** (`Downloads.kt`): opening the SQLite-backed media cache,
+   reading `downloads.json`, checking cached pieces, orphan pruning and scheduling now run off the
+   main thread (`downloads-io` thread, results applied on main); `save()` snapshots on main and
+   serializes/writes JSON in order on the I/O thread. This removes the largest Application.onCreate
+   disk/database/JSON stall.
+5. **LibraryData Home cache/channels** (`Feeds.kt`): production `LibraryData` opens prefs, parses the
+   cached Home/channels JSON and checks the saved discovery mode on `Dispatchers.IO`, then seeds the
+   feed on main; Home cache and channel writes are serialized/written via `StartupIo`. Tests that
+   inject `FakePrefs` keep the synchronous seam. `FeedState` now distinguishes a seeded cache from
+   a fetched network page so startup never starts a duplicate refresh.
+6. **Preference JSON caches** (`FeedControls.kt`, `LocalPlaylists.kt`, `FocusTrails.kt`,
+   `Moments.kt`, `Wrapped.kt`, `SearchHistory.kt`, `Resume.kt` WatchedStore/RecentVideos/ResumeStore/
+   SavedSession, `Feeds.kt` Dismissed, `Live.kt` LiveReminders, `Bell.kt` Bells): shared `StartupIo`
+   single background thread reads and decodes persisted lists off main and applies them on main;
+   UI state objects still initialize on main before composition. Writes before a load lands are
+   tracked/preserved so stale disk values never overwrite newer changes, and SavedSession writes
+   serialize JSON on the background thread.
+7. **Feed filtering/recomposition** (`Screens.kt`, `Feeds.kt`, `UiKit.kt`): Home and Subscriptions
+   narrowed lists and filter-active flags use `derivedStateOf`, so unrelated recompositions and
+   scrolling do not refilter/map the whole feed; lazy cards/rows declare stable content types; card
+   meta text and omission line are remembered per video instead of rebuilding localized text on
+   every recomposition. Header action spacing/padding is tightened so the new Settings gear plus
+   profile action stay usable on 360 dp-wide screens.
+8. **Keystore access and Settings landing** (`SecureStore.kt`, `Settings.kt`): secure-store reads/writes
+   reuse the process's Android Keystore key handle instead of reopening `AndroidKeyStore` for every
+   account value during startup; reopening Settings with the gear (`startPage = null`) resets to the
+   Settings landing page, while rotation keeps the open page and direct links (Account, Your feed,
+   Downloads) still open their requested page.
+
+As above, these are source-level fixes only; no p50/p90/p95 frame time, jank percentage, cold-start
+or memory measurements are claimed without a physical device.

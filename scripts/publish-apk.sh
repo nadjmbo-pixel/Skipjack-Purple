@@ -2,8 +2,11 @@
 # Builds the release APK and publishes it as the newest GitHub Release, so the one download link
 #   https://github.com/<owner>/nbtube/releases/latest/download/nbtube.apk
 # always serves the latest build. The release is tagged v<versionName>; publishing the same
-# version again replaces that release's APK and notes. Build locally, not in CI: the release is signed
-# with this Mac's debug key, and a different key won't install over the app already on the phone.
+# version again replaces that release's APK and notes.
+#
+# Release signing uses a dedicated owner-held keystore through the environment variables
+# NBTUBE_RELEASE_STORE_FILE, NBTUBE_RELEASE_STORE_PASSWORD, NBTUBE_RELEASE_KEY_ALIAS and
+# NBTUBE_RELEASE_KEY_PASSWORD (same names Gradle reads). Debug signing is never used.
 #
 # Release notes (issue #30): CHANGELOG.md's section for this version becomes the release's notes,
 # which the app's What's new sheet shows before updating. Changes go under "## Unreleased" as they're
@@ -18,6 +21,12 @@ cd "$(dirname "$0")/.."
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 GH="$(command -v gh || echo "$HOME/.local/bin/gh")"
 
+: "${NBTUBE_RELEASE_STORE_FILE:?Set NBTUBE_RELEASE_STORE_FILE to the dedicated release keystore}"
+: "${NBTUBE_RELEASE_STORE_PASSWORD:?Set NBTUBE_RELEASE_STORE_PASSWORD (never commit it)}"
+: "${NBTUBE_RELEASE_KEY_ALIAS:?Set NBTUBE_RELEASE_KEY_ALIAS}"
+: "${NBTUBE_RELEASE_KEY_PASSWORD:?Set NBTUBE_RELEASE_KEY_PASSWORD (never commit it)}"
+[[ -f "$NBTUBE_RELEASE_STORE_FILE" ]] || { echo "Release keystore not found: $NBTUBE_RELEASE_STORE_FILE" >&2; exit 1; }
+
 version="$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)"
 tag="v$version"
 
@@ -31,10 +40,21 @@ if ! grep -q '^[-*] ' <<<"$notes"; then
   grep -q '^[-*] ' <<<"$notes" || { echo "CHANGELOG.md has no notes for $version: add them under '## Unreleased'" >&2; exit 1; }
 fi
 
-[[ "${1:-}" == "--no-build" ]] || ./gradlew assembleRelease --console=plain
+# --no-daemon: a fresh Gradle process inherits the exported signing environment.
+[[ "${1:-}" == "--no-build" ]] || ./gradlew assembleRelease --console=plain --no-daemon
+
+release_apk="app/build/outputs/apk/release/app-release.apk"
+test -s "$release_apk" || { echo "Signed release APK missing: $release_apk" >&2; exit 1; }
+sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
+apksigner="$(find "$sdk" -path '*/build-tools/*/apksigner' -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+if [[ -n "$apksigner" ]]; then
+  "$apksigner" verify --verbose --print-certs "$release_apk"
+else
+  echo "apksigner not found under $sdk; skipping signature verification" >&2
+fi
 
 apk="$(mktemp -d)/nbtube.apk"
-cp app/build/outputs/apk/release/app-release.apk "$apk"
+cp "$release_apk" "$apk"
 body="$(dirname "$apk")/notes.md"
 printf '%s\n\n---\n\nInstall nbtube.apk on Android (allow installs from your browser or file manager). Installed copies update from the Update button on Home.\n' \
   "$(sed -e '/./,$!d' <<<"$notes")" >"$body"

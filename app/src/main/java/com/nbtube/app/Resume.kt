@@ -26,16 +26,27 @@ object ResumeStore {
     private const val EDGE_MS = 10_000L
 
     private var prefs: SharedPreferences? = null
+    /** Ids read or changed on main before the background load landed, so it never overwrites them. */
+    private val touched = HashSet<String>()
+    private var loaded = false
     /** id → (positionMs, durationMs), also observable by the UI. */
     val positions = mutableStateMapOf<String, Pair<Long, Long>>()
 
     fun init(context: Context) {
         val p = context.getSharedPreferences("resume", Context.MODE_PRIVATE).also { prefs = it }
-        p.all.forEach { (id, value) ->
-            val parts = (value as? String)?.split(',') ?: return@forEach
-            val pos = parts.getOrNull(0)?.toLongOrNull() ?: return@forEach
-            val dur = parts.getOrNull(1)?.toLongOrNull() ?: 0L
-            positions[id] = pos to dur
+        // Parsing every saved position is disk/JSON work: read on StartupIo, then publish on main.
+        StartupIo.load("resume positions", {
+            buildList {
+                p.all.forEach { (id, value) ->
+                    val parts = (value as? String)?.split(',') ?: return@forEach
+                    val pos = parts.getOrNull(0)?.toLongOrNull() ?: return@forEach
+                    val dur = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+                    add(id to (pos to dur))
+                }
+            }
+        }) { read ->
+            loaded = true
+            read.forEach { (id, spot) -> if (id !in touched && id !in positions) positions[id] = spot }
         }
     }
 
@@ -61,9 +72,12 @@ object ResumeStore {
         if (GuestMode.active || id.isBlank() || durationMs <= 0 || durationMs == C.TIME_UNSET) return
         if (positionMs < EDGE_MS || positionMs > durationMs - EDGE_MS) {
             // Barely started or essentially finished: nothing to resume.
-            if (positions.remove(id) != null) prefs?.edit()?.remove(id)?.apply()
+            if (!loaded) touched += id
+            positions.remove(id)
+            prefs?.edit()?.remove(id)?.apply()
             return
         }
+        if (!loaded) touched += id
         positions[id] = positionMs to durationMs
         prefs?.edit()?.putString(id, "$positionMs,$durationMs")?.apply()
         if (positions.size > MAX_ENTRIES) trim()
@@ -73,7 +87,10 @@ object ResumeStore {
         // Oldest-first isn't tracked; dropping arbitrary extras is fine at this size.
         val extra = positions.keys.take(positions.size - MAX_ENTRIES)
         val edit = prefs?.edit()
-        extra.forEach { positions.remove(it); edit?.remove(it) }
+        extra.forEach {
+            if (!loaded) touched += it
+            positions.remove(it); edit?.remove(it)
+        }
         edit?.apply()
     }
 }
@@ -98,39 +115,60 @@ object SavedSession {
     class Entry(val id: String, val title: String, val channel: String, val thumbnail: String?, val durationSec: Long)
 
     private var prefs: SharedPreferences? = null
+    /** Loaded in the background at startup; [save] updates it so reads stay coherent. */
+    @Volatile private var cached: List<Entry>? = null
 
     fun init(context: Context) {
-        prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
+        val p = context.getSharedPreferences("session", Context.MODE_PRIVATE).also { prefs = it }
+        // Decode the saved queue off the main thread; only publish if no read/save already set it.
+        StartupIo.load("saved session", {
+            val raw = p.getString("items", null) ?: return@load emptyList()
+            parse(raw) { p.edit().remove("items").apply() }
+        }) { loaded -> if (cached == null) cached = loaded }
+    }
+
+    private fun parse(raw: String, drop: () -> Unit): List<Entry> = try {
+        val array = JSONArray(raw)
+        (0 until array.length()).map { i ->
+            val o = array.getJSONObject(i)
+            Entry(o.getString("id"), o.optString("title"), o.optString("channel"), o.optString("thumbnail").ifBlank { null }, o.optLong("duration"))
+        }
+    } catch (e: JSONException) {
+        // Unreadable (older format, partial write): start clean rather than fail every launch.
+        AppLog.w("MyTube", "saved session unreadable, dropped", e)
+        drop()
+        emptyList()
     }
 
     /** Current video first, then the queue; empty when nothing was left open. */
     fun load(): List<Entry> {
-        val raw = prefs?.getString("items", null) ?: return emptyList()
-        return try {
-            val array = JSONArray(raw)
-            (0 until array.length()).map { i ->
-                val o = array.getJSONObject(i)
-                Entry(o.getString("id"), o.optString("title"), o.optString("channel"), o.optString("thumbnail").ifBlank { null }, o.optLong("duration"))
-            }
-        } catch (e: JSONException) {
-            // Unreadable (older format, partial write): start clean rather than fail every launch.
-            AppLog.w("MyTube", "saved session unreadable, dropped", e)
-            prefs?.edit()?.remove("items")?.apply()
-            emptyList()
+        cached?.let { return it }
+        val raw = prefs?.getString("items", null)
+        if (raw == null) {
+            cached = emptyList()
+            return emptyList()
         }
+        return parse(raw) { prefs?.edit()?.remove("items")?.apply() }.also { cached = it }
     }
 
     fun save(items: List<Entry>) {
-        val edit = prefs?.edit() ?: return
-        if (items.isEmpty()) { edit.remove("items").apply(); return }
-        val array = JSONArray()
-        items.forEach {
-            array.put(
-                JSONObject().put("id", it.id).put("title", it.title).put("channel", it.channel)
-                    .put("thumbnail", it.thumbnail.orEmpty()).put("duration", it.durationSec),
-            )
+        val snapshot = items.toList()
+        cached = snapshot
+        val p = prefs ?: return
+        if (snapshot.isEmpty()) {
+            StartupIo.write("saved session") { p.edit().remove("items").apply() }
+            return
         }
-        edit.putString("items", array.toString()).apply()
+        StartupIo.write("saved session") {
+            val array = JSONArray()
+            snapshot.forEach {
+                array.put(
+                    JSONObject().put("id", it.id).put("title", it.title).put("channel", it.channel)
+                        .put("thumbnail", it.thumbnail.orEmpty()).put("duration", it.durationSec),
+                )
+            }
+            p.edit().putString("items", array.toString()).apply()
+        }
     }
 }
 
@@ -235,8 +273,12 @@ object WatchedStore {
     val ids = mutableStateMapOf<String, Unit>()
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("watched", Context.MODE_PRIVATE).also { prefs = it }
-        p.getString("ids", null)?.split(',')?.filter { it.isNotBlank() }?.forEach { order += it; ids[it] = Unit }
+        StartupIo.loadPrefs("watched", context, "watched", { p ->
+            p.getString("ids", null)?.split(',')?.filter { it.isNotBlank() }?.distinct().orEmpty()
+        }) { p, saved ->
+            prefs = p
+            saved.forEach { id -> if (id !in ids) { order += id; ids[id] = Unit } }
+        }
     }
 
     fun watched(id: String) = id in ids
@@ -271,18 +313,24 @@ object RecentVideos {
     val items = mutableStateListOf<VideoItem>()
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("recent", Context.MODE_PRIVATE).also { prefs = it }
-        runCatching {
-            val arr = JSONArray(p.getString("items", null) ?: return)
-            for (i in 0 until arr.length()) {
-                val o = arr.getJSONObject(i)
-                items += VideoItem(
-                    id = o.getString("id"), title = o.optString("title"), channel = o.optString("channel"), channelUrl = null,
-                    thumbnail = o.optString("thumbnail").ifBlank { null }, avatar = null, durationSec = o.optLong("durationSec"),
-                    views = -1, uploaded = null,
-                )
-            }
-        }.onFailure { p.edit().remove("items").apply() }
+        StartupIo.loadPrefs("recent videos", context, "recent", { p ->
+            runCatching {
+                val arr = JSONArray(p.getString("items", null) ?: return@loadPrefs emptyList())
+                List(arr.length()) { i ->
+                    val o = arr.getJSONObject(i)
+                    VideoItem(
+                        id = o.getString("id"), title = o.optString("title"), channel = o.optString("channel"), channelUrl = null,
+                        thumbnail = o.optString("thumbnail").ifBlank { null }, avatar = null, durationSec = o.optLong("durationSec"),
+                        views = -1, uploaded = null,
+                    )
+                }
+            }.onFailure { p.edit().remove("items").apply() }.getOrDefault(emptyList())
+        }) { p, saved ->
+            prefs = p
+            val existing = items.mapTo(HashSet()) { it.id }
+            // A video played before the load finished stays newest; older saved ones follow.
+            items += saved.filterNot { it.id in existing }
+        }
     }
 
     fun add(media: MediaItem) {

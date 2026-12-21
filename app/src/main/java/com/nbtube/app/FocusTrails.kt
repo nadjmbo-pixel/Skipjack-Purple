@@ -47,8 +47,10 @@ object FocusTrails {
         private set
 
     fun init(context: Context) {
-        prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        trails = focusTrailsFromJson(prefs?.getString(KEY, null))
+        StartupIo.loadPrefs("focus trails", context, PREFS, { p -> focusTrailsFromJson(p.getString(KEY, null)) }) { p, loaded ->
+            prefs = p
+            trails = loaded
+        }
     }
 
     fun create(title: String, goal: String = ""): String {

@@ -87,7 +87,6 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SlowMotionVideo
 import androidx.compose.material.icons.rounded.Subscriptions
 import androidx.compose.material.icons.rounded.VideoLibrary
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -794,11 +793,13 @@ fun MyTubeApp() {
             },
             label = "tabs",
         ) { t ->
+            val openSettings = { settingsStart = null; settingsOpen = true }
             when (t) {
                 Tab.Home -> HomeScreen(
                     lib, contentPadding, onOpen = player::open,
                     onQueue = { list -> list.forEach(player::addToQueue) }, onSearch = { tab = Tab.Search },
                     onSignIn = { signingIn = true }, onAccount = { settingsStart = SettingsPage.Account; settingsOpen = true },
+                    onSettings = openSettings,
                     onNotifications = { openNotifications = true },
                     onEditFilters = { settingsStart = SettingsPage.YourFeed; settingsOpen = true },
                     scrollToTop = scrollToTop[Tab.Home] ?: 0,
@@ -811,6 +812,7 @@ fun MyTubeApp() {
                 Tab.Subscriptions -> SubscriptionsScreen(
                     lib, contentPadding, onOpen = player::open,
                     onSignIn = { signingIn = true }, onAccount = { settingsStart = SettingsPage.Account; settingsOpen = true },
+                    onSettings = openSettings,
                     onEditFilters = { settingsStart = SettingsPage.YourFeed; settingsOpen = true },
                     scrollToTop = scrollToTop[Tab.Subscriptions] ?: 0,
                     state = subsList,
@@ -824,12 +826,14 @@ fun MyTubeApp() {
                     search, contentPadding, onOpen = player::open,
                     onOpenPlaylist = { openHistory = false; playlistOverChannel = false; openPlaylist = it },
                     scrollToTop = scrollToTop[Tab.Search] ?: 0,
+                    onSettings = openSettings,
                     channels = lib.channels,
                     onOpenAt = { v, ms -> player.open(v, startAtMs = ms) },
                 )
                 Tab.Library -> LibraryScreen(
                     lib, contentPadding, onOpen = player::open, onOpenPlaylist = { openHistory = false; openPlaylist = it },
                     onSignIn = { signingIn = true }, onAccount = { settingsStart = SettingsPage.Account; settingsOpen = true },
+                    onSettings = openSettings,
                     onOpenHistory = { openHistory = true },
                     onOpenDownloads = { openDownloads = true },
                     scrollToTop = scrollToTop[Tab.Library] ?: 0,
@@ -1090,38 +1094,6 @@ fun MyTubeApp() {
                     translationY = navAway() * (NavHeight + PlayerBarRaise + stackBottom + 24.dp).toPx()
                 },
         )
-        }
-
-        // A visible entry point to the complete feature guide, placed directly above the
-        // bottom dock on the Home screen so viewers can discover it without opening Settings.
-        if (tab == Tab.Home && !showPlayer && !showFullscreen && !settingsOpen && !tv) {
-            val featureContext = LocalContext.current
-            Surface(
-                onClick = {
-                    featureContext.startActivity(
-                        Intent(
-                            Intent.ACTION_VIEW,
-                            android.net.Uri.parse("https://nadjmbo-pixel.github.io/nbtube/features.html"),
-                        ),
-                    )
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = stackBottom + NavHeight + 12.dp)
-                    .shadow(8.dp, RoundedCornerShape(22.dp)),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("Explore all NBtube features", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                }
-            }
         }
 
         // The tab bar's Shorts form: ‹ and the glass pill, out of the tab bar's own spot. It steps

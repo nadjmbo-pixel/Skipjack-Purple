@@ -47,7 +47,9 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
@@ -123,6 +125,8 @@ class FeedState(
     val nextToken get() = next
     /** Not asked for yet: about to load (a list shows its spinner from the first frame, never nothing). */
     val waiting get() = !loaded
+    /** A page from the loader has landed this session (not only a seeded disk cache). */
+    val fetched get() = landedAt != 0L
     /** Loaded, and YouTube sent no videos at all (no error either). */
     val loadedEmpty get() = loaded && !loading && error == null && videos.isEmpty()
 
@@ -397,16 +401,23 @@ enum class DiscoveryMode(val storageKey: String, @StringRes val labelRes: Int) {
 @Stable
 class LibraryData internal constructor(
     private val scope: CoroutineScope,
-    private val prefs: SharedPreferences,
+    initialPrefs: SharedPreferences?,
     private val sources: Sources = Sources(),
     /** Home can load public discovery; a seam for tests. */
     private val homeAllowed: () -> Boolean = { homeDiscoveryAllowed(Account.signedIn, GuestMode.active) },
     /** Whether account-personalized Home can be selected; a seam for tests. */
     private val canPersonalize: () -> Boolean = { personalizationAllowed(Account.signedIn, GuestMode.active) },
+    /** Production: open SharedPreferences, parse cached Home/channels and seed off the main thread. */
+    private val asyncCache: Boolean = false,
+    private val prefsContext: Context? = null,
 ) {
+    private var prefs: SharedPreferences? = initialPrefs
+
     constructor(scope: CoroutineScope, context: Context) : this(
         scope,
-        context.getSharedPreferences(CHANNELS_PREFS, Context.MODE_PRIVATE),
+        null,
+        asyncCache = true,
+        prefsContext = context.applicationContext,
     )
 
     /** The network calls behind the library's feeds; tests substitute fakes. */
@@ -425,7 +436,10 @@ class LibraryData internal constructor(
     )
 
     /** The mode the user picked; guests and signed-out users always get public Explore. */
-    private var selectedDiscoveryMode by mutableStateOf(DiscoveryMode.entries.firstOrNull { it.storageKey == prefs.getString(KEY_HOME_MODE, null) } ?: DiscoveryMode.Explore)
+    private var selectedDiscoveryMode by mutableStateOf(
+        if (asyncCache) DiscoveryMode.Explore
+        else DiscoveryMode.entries.firstOrNull { it.storageKey == prefs?.getString(KEY_HOME_MODE, null) } ?: DiscoveryMode.Explore,
+    )
     val discoveryMode: DiscoveryMode get() = selectedDiscoveryMode
     val effectiveDiscoveryMode: DiscoveryMode get() = if (canPersonalize()) discoveryMode else DiscoveryMode.Explore
 
@@ -444,11 +458,19 @@ class LibraryData internal constructor(
         scope,
         prefetchTop = 2,
         freshOnRefresh = true,
-        onFirstPage = {
-            prefs.edit()
-                .putString(KEY_HOME, homeCacheJson(it))
-                .putString(KEY_HOME_CONTEXT, homeContext())
-                .apply()
+        onFirstPage = { videos ->
+            val context = homeContext()
+            if (asyncCache) {
+                StartupIo.write("home cache") {
+                    val arr = homeCacheJson(videos)
+                    prefs?.edit()?.putString(KEY_HOME, arr)?.putString(KEY_HOME_CONTEXT, context)?.apply()
+                }
+            } else {
+                prefs?.edit()
+                    ?.putString(KEY_HOME, homeCacheJson(videos))
+                    ?.putString(KEY_HOME_CONTEXT, context)
+                    ?.apply()
+            }
         },
         contextKey = { homeContext() },
     ) { next ->
@@ -477,20 +499,57 @@ class LibraryData internal constructor(
     val subscriptions = FeedState(scope, prefetchTop = 2) { sources.subscriptions(it) }
     val history = FeedState(scope) { sources.history(it) }
     val notifications = FeedState(scope) { sources.notifications(it) }
-    var channels by mutableStateOf(readChannels())
+    var channels by mutableStateOf(if (asyncCache) emptyList() else readChannels(prefs))
         private set
 
+    private class CachedLibrary(
+        val prefs: SharedPreferences,
+        val mode: DiscoveryMode,
+        val channels: List<ChannelRef>,
+        val home: List<VideoItem>,
+        val homeContext: String?,
+    )
+
     init {
-        // Last session's Home shows from the first frame; refresh() fetches the real page over it.
-        val cached = homeCacheFromJson(prefs.getString(KEY_HOME, null))
-        val cachedContext = prefs.getString(KEY_HOME_CONTEXT, null)
-        if (cached.isNotEmpty() && (cachedContext == null || cachedContext == homeContext())) {
-            home.seed(cached)
-            if (homeAllowed()) home.refresh()
-        } else if (cached.isNotEmpty()) {
-            // Old country/mode context: never show it under the new one.
-            prefs.edit().remove(KEY_HOME).remove(KEY_HOME_CONTEXT).apply()
-            if (homeAllowed()) home.refresh()
+        if (asyncCache) {
+            // Opening preferences, decoding cached Home/channels and checking the mode are JSON/disk work:
+            // do them off the main thread, then seed the feed on main before the network page lands.
+            scope.launch {
+                val loaded = withContext(Dispatchers.IO) {
+                    val store = prefsContext?.getSharedPreferences(CHANNELS_PREFS, Context.MODE_PRIVATE) ?: return@withContext null
+                    val mode = DiscoveryMode.entries.firstOrNull { it.storageKey == store.getString(KEY_HOME_MODE, null) } ?: DiscoveryMode.Explore
+                    CachedLibrary(
+                        prefs = store,
+                        mode = mode,
+                        channels = readChannels(store),
+                        home = homeCacheFromJson(store.getString(KEY_HOME, null)),
+                        homeContext = store.getString(KEY_HOME_CONTEXT, null),
+                    )
+                } ?: return@launch
+                this@LibraryData.prefs = loaded.prefs
+                selectedDiscoveryMode = loaded.mode
+                channels = loaded.channels
+                if (loaded.home.isNotEmpty() && (loaded.homeContext == null || loaded.homeContext == homeContext())) {
+                    home.seed(loaded.home)
+                    if (homeAllowed() && !home.loading && !home.fetched) home.refresh()
+                } else if (loaded.home.isNotEmpty()) {
+                    // Old country/mode context: never show it under the new one.
+                    loaded.prefs.edit().remove(KEY_HOME).remove(KEY_HOME_CONTEXT).apply()
+                    if (homeAllowed() && !home.loading && !home.fetched) home.refresh()
+                }
+            }
+        } else {
+            // Last session's Home shows from the first frame; refresh() fetches the real page over it.
+            val cached = homeCacheFromJson(prefs?.getString(KEY_HOME, null))
+            val cachedContext = prefs?.getString(KEY_HOME_CONTEXT, null)
+            if (cached.isNotEmpty() && (cachedContext == null || cachedContext == homeContext())) {
+                home.seed(cached)
+                if (homeAllowed()) home.refresh()
+            } else if (cached.isNotEmpty()) {
+                // Old country/mode context: never show it under the new one.
+                prefs?.edit()?.remove(KEY_HOME)?.remove(KEY_HOME_CONTEXT)?.apply()
+                if (homeAllowed()) home.refresh()
+            }
         }
     }
     var playlists by mutableStateOf<List<PlaylistRef>>(emptyList())
@@ -552,7 +611,7 @@ class LibraryData internal constructor(
         homeUsesPublicContinuation = false
         homeUsesSearchFallback = false
         home.reset()
-        prefs.edit().remove(KEY_HOME).remove(KEY_HOME_CONTEXT).apply()
+        prefs?.edit()?.remove(KEY_HOME)?.remove(KEY_HOME_CONTEXT)?.apply()
         if (homeAllowed()) home.refresh()
     }
 
@@ -567,9 +626,9 @@ class LibraryData internal constructor(
         selectedDiscoveryMode = mode
         homeUsesPublicContinuation = false
         homeUsesSearchFallback = false
-        prefs.edit().putString(KEY_HOME_MODE, mode.storageKey).apply()
+        prefs?.edit()?.putString(KEY_HOME_MODE, mode.storageKey)?.apply()
         home.reset()
-        prefs.edit().remove(KEY_HOME).remove(KEY_HOME_CONTEXT).apply()
+        prefs?.edit()?.remove(KEY_HOME)?.remove(KEY_HOME_CONTEXT)?.apply()
         if (homeAllowed()) home.refresh()
     }
 
@@ -579,21 +638,26 @@ class LibraryData internal constructor(
         home.reset(); subscriptions.reset(); history.reset(); notifications.reset()
         channelsJob?.cancel(); channelsJob = null; subscriptionsShown = false
         channels = emptyList(); playlists = emptyList()
-        prefs.edit().remove(KEY_CHANNELS).remove(KEY_HOME).remove(KEY_HOME_CONTEXT).apply()
+        prefs?.edit()?.remove(KEY_CHANNELS)?.remove(KEY_HOME)?.remove(KEY_HOME_CONTEXT)?.apply()
     }
 
-    private fun readChannels(): List<ChannelRef> = runCatching {
-        val arr = JSONArray(prefs.getString(KEY_CHANNELS, null) ?: return emptyList())
+    private fun readChannels(store: SharedPreferences? = prefs): List<ChannelRef> = runCatching {
+        val raw = store?.getString(KEY_CHANNELS, null) ?: return emptyList()
+        val arr = JSONArray(raw)
         List(arr.length()) { i ->
             val o = arr.getJSONObject(i)
             ChannelRef(o.getString("id"), o.optString("name"), o.optString("avatar").ifBlank { null })
         }
-    }.getOrElse { prefs.edit().remove(KEY_CHANNELS).apply(); emptyList() }
+    }.getOrElse { store?.edit()?.remove(KEY_CHANNELS)?.apply(); emptyList() }
 
     private fun writeChannels(list: List<ChannelRef>) {
-        val arr = JSONArray()
-        list.forEach { arr.put(JSONObject().put("id", it.id).put("name", it.name).put("avatar", it.avatar ?: "")) }
-        prefs.edit().putString(KEY_CHANNELS, arr.toString()).apply()
+        fun serialize(): String {
+            val arr = JSONArray()
+            list.forEach { arr.put(JSONObject().put("id", it.id).put("name", it.name).put("avatar", it.avatar ?: "")) }
+            return arr.toString()
+        }
+        if (asyncCache) StartupIo.write("channels") { prefs?.edit()?.putString(KEY_CHANNELS, serialize())?.apply() }
+        else prefs?.edit()?.putString(KEY_CHANNELS, serialize())?.apply()
     }
 
     private companion object {
@@ -668,14 +732,14 @@ fun LazyListScope.videoCards(
         VideoCard(video, onClick = { onOpen(video) }, modifier = Modifier.first(video))
     }
     if (columns <= 1) {
-        items(videos, key = { it.id }) { video ->
+        items(videos, key = { it.id }, contentType = { "videoCard" }) { video ->
             Card(video, if (onSwipeAway != null) Modifier.animateItem() else Modifier)
         }
         return
     }
     val cells: List<Any> = if (extra != null && videos.isNotEmpty()) videos.take(1) + ExtraCell + videos.drop(1) else videos
     // A row keeps its first video's key (always a video), so rows already shown stay put as more load.
-    items(cells.chunked(columns), key = { row -> "row-" + (row.first() as VideoItem).id }) { row ->
+    items(cells.chunked(columns), key = { row -> "row-" + (row.first() as VideoItem).id }, contentType = { "videoRow" }) { row ->
         Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp)) {
             row.forEach { cell ->
                 if (cell is VideoItem) Card(cell, Modifier.weight(1f))
@@ -738,9 +802,14 @@ object Dismissed {
     private val channels = mutableStateMapOf<String, Unit>()
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("dismissed", Context.MODE_PRIVATE).also { prefs = it }
-        p.getString("videos", null)?.split(',')?.filter { it.isNotBlank() }?.forEach { videos[it] = Unit }
-        p.getString("channels", null)?.split(',')?.filter { it.isNotBlank() }?.forEach { channels[it] = Unit }
+        StartupIo.loadPrefs("dismissed", context, "dismissed", { p ->
+            p.getString("videos", null)?.split(',')?.filter { it.isNotBlank() }?.distinct().orEmpty() to
+                p.getString("channels", null)?.split(',')?.filter { it.isNotBlank() }?.distinct().orEmpty()
+        }) { p, (savedVideos, savedChannels) ->
+            prefs = p
+            savedVideos.forEach { if (it !in videos) videos[it] = Unit }
+            savedChannels.forEach { if (it !in channels) channels[it] = Unit }
+        }
     }
 
     /** The channel's UC id when the card has one (the same everywhere), else its URL. */
