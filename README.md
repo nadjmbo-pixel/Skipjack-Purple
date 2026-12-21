@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/nbtube-banner.svg" alt="NBTUBE — Watch freely. Learn deeply." width="100%">
+  <img src="assets/nbtube-banner.svg" alt="NBtube — Watch freely. Learn deeply." width="100%">
 </p>
 
-<h1 align="center">NBTUBE</h1>
+<h1 align="center">NBtube</h1>
 <p align="center"><strong>Watch freely. Learn deeply.</strong></p>
 <p align="center">A modern Android video experience with a personal space for learning, saving ideas and revisiting the moments that matter.</p>
 
@@ -21,9 +21,9 @@
 
 ---
 
-## Meet NBTUBE
+## Meet NBtube
 
-NBTUBE brings video discovery and personal learning together in one focused app. Explore videos, enjoy a clean viewing experience, and turn useful moments into notes and learning paths you can return to anytime.
+NBtube brings video discovery and personal learning together in one focused app. Explore videos, enjoy a clean viewing experience, and turn useful moments into notes and learning paths you can return to anytime.
 
 ## Features
 
@@ -44,7 +44,7 @@ NBTUBE brings video discovery and personal learning together in one focused app.
 
 ## Designed for focus
 
-NBTUBE follows its **Midnight** visual identity: deep near-black backgrounds, layered graphite surfaces, clear typography and a sky-blue accent. Navigation is built around a custom NBTUBE Dock with a clear active state and comfortable touch targets.
+NBtube follows its **Midnight** visual identity: deep near-black backgrounds, layered graphite surfaces, clear typography and a sky-blue accent. Navigation is built around a custom NBtube Dock with a clear active state and comfortable touch targets.
 
 ## Your learning space
 
@@ -59,14 +59,14 @@ Your notes, trails and knowledge library are stored locally on your device.
 
 ## Getting started
 
-1. Open the **[NBTUBE download page](https://github.com/nadjmbo-pixel/nbtube/blob/main/docs/index.html)** or visit [Latest Releases](https://github.com/nadjmbo-pixel/nbtube/releases/tag/nightly).
+1. Open the **[NBtube download page](https://github.com/nadjmbo-pixel/nbtube/blob/main/docs/index.html)** or visit [Latest Releases](https://github.com/nadjmbo-pixel/nbtube/releases/tag/nightly).
 2. Download the latest Android APK.
 3. Open the downloaded file on your Android device and follow the installation prompt.
-4. Launch NBTUBE and start exploring.
+4. Launch NBtube and start exploring.
 
 <blockquote>
   <strong>Quick download</strong><br>
-  <a href="https://github.com/nadjmbo-pixel/nbtube/releases/download/nightly/nbtube.apk">Download the latest NBTUBE APK</a>
+  <a href="https://github.com/nadjmbo-pixel/nbtube/releases/download/nightly/nbtube.apk">Download the latest NBtube APK</a>
 </blockquote>
 
 ## Build from source
@@ -89,7 +89,7 @@ The debug APK is generated at `app/build/outputs/apk/debug/nbtube.apk`.
 - **License:** GPL-3.0
 - **Upstream project:** [Skipjack](https://github.com/arnauluengo/Skipjack)
 
-NBTUBE is an independent open-source project based on Skipjack. It is not affiliated with or endorsed by YouTube or Google.
+NBtube is an independent open-source project based on Skipjack. It is not affiliated with or endorsed by YouTube or Google.
 
 ## Community
 
@@ -97,4 +97,4 @@ Contributions that improve the experience are welcome: bug reports, translations
 
 ---
 
-<p align="center"><strong>NBTUBE</strong><br><sub>Watch freely. Learn deeply.</sub></p>
+<p align="center"><strong>NBtube</strong><br><sub>Watch freely. Learn deeply.</sub></p>
