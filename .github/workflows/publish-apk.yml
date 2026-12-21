@@ -55,3 +55,11 @@ jobs:
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Remove old APK asset name from Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view nightly --json assets --jq '.assets[].name' | grep -Fxq 'app-debug.apk'; then
+            gh release delete-asset nightly app-debug.apk --yes
+          fi
