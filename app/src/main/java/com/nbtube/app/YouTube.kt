@@ -265,7 +265,10 @@ object YouTube {
             } ?: Description.Empty,
             likes = info.likeCount,
             subscribers = info.uploaderSubscriberCount,
-            related = info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull { it.toVideoItem() },
+            // Related videos are fetched separately with the selected country context (InnerTube.related)
+            // so stream extraction stays independent of the discovery country and playback is never
+            // restarted just to refresh recommendations.
+            related = emptyList(),
             // A just-ended live stream plays from YouTube's manifest for it (YouTubeMediaSourceFactory), so it needs one.
             // Live: YouTube's own manifest for the stream (YouTubeMediaSourceFactory.liveSource).
             playable = if (live) info.dashMpdUrl.isNotBlank() || info.hlsUrl.isNotBlank() else picked.isPlayable && (

@@ -25,7 +25,7 @@
     <string name="settings_section_country">Keşif için ülke</string>
     <string name="settings_discovery_controls">Akış ve odak denetimleri</string>
     <string name="settings_all_groups">Tüm ayarlar</string>
-    <string name="home_search_fallback_notice">YouTube %1$s için genel Ana Sayfa videoları döndürmedi. Bunlar o ülke bağlamıyla istenen “trending” için gerçek arama sonuçlarıdır; sonuçlar yine de küresel olabilir.</string>
+    <string name="home_search_fallback_notice">YouTube %1$s için genel Ana Sayfa videoları döndürmedi. Bu bir yedektir: o ülke bağlamıyla genel konularda döngüsel olarak yapılan aramaların karışımı; sonuçlar yine de küresel olabilir.</string>
     <string name="account_guest_title">Konuk olarak göz atıyorsunuz</string>
     <string name="account_guest_body">Genel keşif, arama, indirmeler, yerel oynatma listeleri ve izleme ilerlemesi oturum açmadan çalışır. Yalnızca hesabınızın aboneliklerini, eşitletilmiş geçmişini ve oynatma listelerini istiyorsanız oturum açın.</string>
     <string name="account_guest_continue">Oturum açmadan devam et</string>

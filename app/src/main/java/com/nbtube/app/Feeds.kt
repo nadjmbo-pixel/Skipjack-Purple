@@ -120,6 +120,8 @@ class FeedState(
     /** Ids already put in front of the user this session (fresh-refresh feeds only). */
     private val shown = HashSet<String>()
     private var job: Job? = null
+    /** Monotonic operation id so a cancelled/superseded job never clears a newer load's flags. */
+    private var op = 0
     val hasMore get() = next != null
     /** The next page's token (for a pager that pages on by itself, like Shorts over a channel's list). */
     val nextToken get() = next
@@ -179,15 +181,17 @@ class FeedState(
     private fun load(fresh: Boolean) {
         loaded = true
         loading = true
+        loadingAll = false
         refreshing = videos.isNotEmpty()
         error = null
         job?.cancel()
+        val myOp = ++op
         val pick = chip
         val ctx = contextKey()
         job = scope.launch {
             if (contextKey() != ctx) {
                 // Country changed before this request started: never send an old token under it.
-                loading = false; refreshing = false
+                if (myOp == op) { loading = false; refreshing = false }
                 return@launch
             }
             val result = runCatching {
@@ -197,7 +201,7 @@ class FeedState(
                     else -> loader(null)
                 }
             }
-            if (!isActive) return@launch // a newer load (another chip) took over
+            if (!isActive || myOp != op) return@launch // a newer load took over
             if (contextKey() != ctx) {
                 // The country changed while this page was in flight: never show it under the new context.
                 loading = false; refreshing = false
@@ -208,6 +212,10 @@ class FeedState(
                     videos = it.videos; next = it.next
                     tokenContext = if (it.next != null) ctx else null
                     generation++
+                    if (BuildConfig.DEBUG) AppLog.d(
+                        "Discovery",
+                        "feed first ctx=$ctx gen=$generation results=${it.videos.size} more=${it.next != null} fallback=${it.fallback}/${it.searchFallback}",
+                    )
                     landedAt = android.os.SystemClock.elapsedRealtime()
                     if (pick == null) {
                         chips = it.chips
@@ -237,14 +245,15 @@ class FeedState(
         }
         loading = true
         error = null
+        val myOp = ++op
         val pick = chip
         job = scope.launch {
             if (contextKey() != ctx) {
-                loading = false; next = null; tokenContext = null
+                if (myOp == op) { loading = false; next = null; tokenContext = null }
                 return@launch
             }
             val result = runCatching { loader(token) }
-            if (!isActive) return@launch
+            if (!isActive || myOp != op) return@launch
             if (contextKey() != ctx) {
                 loading = false
                 return@launch
@@ -261,6 +270,10 @@ class FeedState(
                         fallback = fallback || page.fallback
                         searchFallback = searchFallback || page.searchFallback
                     }
+                    if (BuildConfig.DEBUG) AppLog.d(
+                        "Discovery",
+                        "feed more ctx=$ctx gen=$generation added=${added.size} results=${videos.size} more=${page.next != null} fallback=${page.fallback}/${page.searchFallback}",
+                    )
                 }
                 .onFailure { error = friendly(it) }
             loading = false
@@ -283,23 +296,36 @@ class FeedState(
         error = null
         val previous = job
         job = scope.launch {
+            var ownedOp = -1
             try {
+                // Let an already running page finish normally (its generation stays valid), then
+                // take over ownership of the list and flags for the paging loop.
                 previous?.join()
+                if (!isActive) return@launch
+                ownedOp = ++op
                 loading = true
-                while (isActive) {
+                error = null
+                while (isActive && ownedOp == op) {
                     val token = next ?: break
+                    val ctx = contextKey()
+                    if (!tokenMatchesContext(tokenContext, ctx)) { next = null; tokenContext = null; break }
                     val result = runCatching { loader(token) }
-                    if (!isActive) return@launch
+                    if (!isActive || ownedOp != op) return@launch
+                    if (contextKey() != ctx) { next = null; tokenContext = null; break }
                     val page = result.getOrElse { error = friendly(it); break }
                     val seen = videos.mapTo(HashSet()) { it.id }
                     val added = page.videos.filter { seen.add(it.id) }
                     videos = videos + added
                     next = page.next
+                    tokenContext = if (page.next != null) ctx else null
                     if (added.isNotEmpty()) onPage?.invoke(added)
                 }
             } finally {
-                loading = false
-                loadingAll = false
+                // A newer load/reset owns the flags; a cancelled or superseded job never clears them.
+                if (ownedOp != -1 && ownedOp == op) {
+                    loading = false
+                    loadingAll = false
+                }
             }
         }
     }
@@ -328,9 +354,11 @@ class FeedState(
     }
 
     fun reset() {
+        op++
         job?.cancel()
+        job = null
         shown.clear()
-        videos = emptyList(); next = null; tokenContext = null; loaded = false; loading = false; error = null
+        videos = emptyList(); next = null; tokenContext = null; loaded = false; loading = false; loadingAll = false; refreshing = false; error = null
         chips = emptyList(); chip = null; chipsContext = null; landedAt = 0L; shorts = emptyList(); fallback = false; searchFallback = false
     }
 

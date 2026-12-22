@@ -72,7 +72,7 @@ private enum class DrawerTab { Queue, More, Channel }
 @Composable
 fun FullscreenDrawer(state: PlayerState, onDrag: (Float) -> Unit, onDragEnd: (Float) -> Unit, onPicked: () -> Unit, modifier: Modifier = Modifier) {
     val view = LocalView.current
-    val related = state.details?.related.orEmpty().filterNot { Dismissed.hides(it) || FeedFilters.blocksChannel(it) }
+    val related = state.related.filterNot { Dismissed.hides(it) || FeedFilters.blocksChannel(it) }
     val channel = state.current?.channel.orEmpty()
     val fromChannel = related.filter { channel.isNotBlank() && it.channel == channel }
     val tabs = buildList {
@@ -114,10 +114,30 @@ fun FullscreenDrawer(state: PlayerState, onDrag: (Float) -> Unit, onDragEnd: (Fl
         Spacer(Modifier.height(10.dp))
         if (videos.isEmpty()) {
             Box(Modifier.fillMaxWidth().height(120.dp), Alignment.Center) {
-                Text(
-                    stringResource(if (current == DrawerTab.More && !Downloads.online) R.string.video_drawer_offline else R.string.video_drawer_empty),
-                    color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                )
+                when {
+                    current == DrawerTab.More && state.relatedLoading -> androidx.compose.material3.CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        strokeWidth = 3.dp,
+                        modifier = Modifier.size(28.dp),
+                    )
+                    current == DrawerTab.More && state.relatedError != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            state.relatedError.orEmpty(),
+                            color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            stringResource(R.string.video_try_again),
+                            color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.pressable(pressedScale = 0.96f, onClick = { state.retryRelated() }).padding(8.dp),
+                        )
+                    }
+                    else -> Text(
+                        stringResource(if (current == DrawerTab.More && !Downloads.online) R.string.video_drawer_offline else R.string.video_drawer_empty),
+                        color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
         } else {
             val list = rememberLazyListState()

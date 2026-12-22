@@ -324,7 +324,7 @@ private fun BoxScope.TvControls(
     }
 
     // The bottom block: times, track, keys, and More videos peeking under them (all of it slides up when focused).
-    val related = remember(details) { details?.related.orEmpty().filterNot { Dismissed.hides(it) || FeedFilters.blocksChannel(it) }.take(24) }
+    val related = remember(state.related) { state.related.filterNot { Dismissed.hides(it) || FeedFilters.blocksChannel(it) }.take(24) }
     val density = LocalDensity.current
     var moreHeight by remember { mutableIntStateOf(0) }
     val rise by animateFloatAsState(if (inMore) 1f else 0f, if (reduced) snap() else spring(dampingRatio = 0.86f, stiffness = 420f), label = "tvMoreRise")
@@ -396,9 +396,14 @@ private fun BoxScope.TvControls(
             }
         }
         Spacer(Modifier.height(18.dp))
+        val canRecommend = state.current?.upcoming != true
         Column(Modifier.onSizeChanged { moreHeight = it.height }) {
             Row(Modifier.padding(horizontal = TvSide).height(MoreLabelHeight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 if (related.isNotEmpty()) TvHint("▼", stringResource(R.string.player_more_videos))
+                if (related.isEmpty() && state.relatedLoading && canRecommend) {
+                    CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                    TvHint("…", stringResource(R.string.player_more_videos))
+                }
                 TvHint("◀ ▶", stringResource(R.string.tv_hint_seek))
                 TvHint("OK", stringResource(R.string.tv_hint_play_pause))
             }
@@ -412,6 +417,10 @@ private fun BoxScope.TvControls(
                 ) {
                     items(related, key = { it.id }) { video -> TvMoreCard(video, enabled = shown, onClick = { onOpen(video) }) }
                 }
+            } else if (canRecommend && state.relatedError != null) {
+                TvRelatedNotice(state.relatedError.orEmpty(), onRetry = state::retryRelated)
+            } else if (canRecommend && !state.relatedLoading && state.details != null) {
+                TvRelatedNotice(stringResource(R.string.video_drawer_empty), onRetry = state::retryRelated)
             }
         }
     }
@@ -600,6 +609,30 @@ private fun TvHint(cap: String, label: String) {
         }
         Spacer(Modifier.width(7.dp))
         Text(label, color = Color.White.copy(alpha = 0.66f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Related-video failure or empty notice with the same retry action as the phone player. */
+@Composable
+private fun TvRelatedNotice(text: String, onRetry: () -> Unit) {
+    Row(
+        Modifier.padding(horizontal = TvSide, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+        )
+        Spacer(Modifier.width(12.dp))
+        Box(
+            Modifier
+                .pressable(focusedScale = 1.08f, focusCorner = 12.dp, onClick = onRetry)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.White.copy(alpha = 0.18f))
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+        ) {
+            Text(stringResource(R.string.video_try_again), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 

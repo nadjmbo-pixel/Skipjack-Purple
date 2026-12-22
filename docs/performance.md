@@ -167,3 +167,51 @@ Second pass focused on the remaining cold-start blockers and every-tab-visit wor
 
 Static/source changes only; no frame-rate or launch-time numbers are claimed without a physical
 device run.
+
+## Discovery/related isolation and pagination race fixes (2026-12-21, static audit; no device numbers)
+
+The regional-discovery, related-video and pagination work also removed avoidable blocking,
+duplicate-request and stale-state paths:
+
+1. **Related videos outside stream extraction** (`YouTube.kt`, `Account.kt`, `Discovery.kt`,
+   `PlayerState.kt`): video details/playback stream extraction no longer carries the related list.
+   `RelatedFeed` loads the recommendation list separately through the existing watch-next call,
+   cancels a superseded list request when the video or country changes, ignores a duplicate load
+   for the same video/context, and discards late answers from an older video or country. Playback
+   and stream URLs are never mutated by this refresh, so switching recommendations does not pause,
+   recreate or restart the player.
+2. **Feed pagination ownership** (`Feeds.kt`): `FeedState` now uses a monotonic operation id and
+   only the current owner clears loading flags. A cancelled/superseded first-page load or
+   `loadMore` can no longer clear the spinner of a newer load; `reset()` clears all in-flight flags
+   and tokens; `loadAll()` waits for an already running page to land and then pages from its next
+   token without sending that token twice, while a later refresh/reset cancels it without leaking
+   `loadingAll`/`refreshing`. `loadFresh` checks the country context between every page.
+3. **Bounded discovery fallback** (`Discovery.kt`, `Account.kt`): the old public Explore fallback
+   made one search request for `trending`; the replacement makes at most three concurrent search
+   requests per page (bounded, all on `Dispatchers.IO` via `withContext`), mixes their results
+   round-robin, deduplicates and locally filters/down-ranks before publishing to Compose state.
+   Continuation tokens are local opaque tokens bound to the exact country/language context, so a
+   stale token is rejected before any network request.
+4. **Debug observability** (`Account.kt`, `Feeds.kt`, `Discovery.kt`): discovery/feed debug lines
+   are guarded by `if (BuildConfig.DEBUG)`, report country/context/source/fallback/result counts
+   and feed generation, and contain no cookies, credentials or personal data. Release builds do
+   not emit them.
+5. **Memory/lifecycle checks**: the country listener remains registered once in `MyTubeApp` and
+   removed in `DisposableEffect.onDispose`; both feed and related jobs are cancelled on reset /
+   video close / newer request; feed lists keep stable `video.id` keys and append pages without
+   bumping `generation`, so scroll position and composition are preserved while paging. Thumbnail
+   requests stay on the existing Coil stack (layout-constrained sizing, memory/disk cache caps,
+   `hq720`→`hqdefault` fallback, automatic cancellation when a composable leaves composition);
+   no new blur/shadow/animation was added to scrolling surfaces, and the existing reduced-motion
+   handling (`Motion.kt` / player morph) is unchanged.
+6. **Related-video UI states** (`PlayerUi.kt`, `FullscreenDrawer.kt`, `Tv.kt`, `Tabletop.kt`):
+   phone/tablet/fullscreen-drawer/TV related sections read the separate `PlayerState.related`
+   feed and show loading, empty and error/retry states using the existing localized strings.
+   The tablet/tabletop Next key now checks only the play queue, because `PlayerState.playNextUp()`
+   only advances queued videos; related cards remain explicit picks, so the key no longer enables
+   and does nothing when a queue is empty.
+
+Regression tests in `DiscoveryRelatedPerformanceTest.kt` cover duplicate `loadMore`, `loadAll`
+waiting/superseding, refresh/reset cancellation flags, stale country responses, related dedupe and
+discard, and search-mix rotation/token binding. These are source/unit-level validations; frame
+timing, cold-start and memory numbers still require the device checklist above.

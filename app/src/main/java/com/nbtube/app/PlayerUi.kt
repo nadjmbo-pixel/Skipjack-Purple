@@ -462,8 +462,9 @@ fun PlayerScreen(
                     }
             }
             if (layout == PlayerLayout.Phone) {
+                    // Recommendations load separately from the stream with the selected country context.
                     // Blocked channels and "not interested" cards stay out of More videos too.
-                    val related = details?.related.orEmpty().filterNot { FeedFilters.blocksChannel(it) || Dismissed.hides(it) }
+                    val related = state.related.filterNot { FeedFilters.blocksChannel(it) || Dismissed.hides(it) }
                     if (related.isNotEmpty()) {
                         item(key = "moreTitle") { SectionTitle(stringResource(R.string.player_more_videos)) }
                         items(related, key = { "rel-" + it.id }) { video ->
@@ -472,10 +473,32 @@ fun PlayerScreen(
                                 VideoRow(video, onClick = { onOpen(video) })
                             }
                         }
-                    } else if (state.loading) {
-                        item(key = "loading") {
+                    } else if (state.relatedLoading) {
+                        item(key = "relatedLoading") {
                             Box(Modifier.fillMaxWidth().padding(top = 40.dp), Alignment.Center) {
                                 CircularProgressIndicator(color = c.primary, strokeWidth = 4.dp, modifier = Modifier.size(32.dp))
+                            }
+                        }
+                    } else if (state.relatedError != null) {
+                        item(key = "relatedError") {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(state.relatedError.orEmpty(), color = c.onSurfaceVariant, fontSize = 13.5.sp, lineHeight = 18.sp)
+                                FilterPill(stringResource(R.string.video_try_again), selected = false) { state.retryRelated() }
+                            }
+                        }
+                    } else if (state.current?.upcoming != true && state.details != null) {
+                        item(key = "relatedEmpty") {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(stringResource(R.string.video_drawer_empty), color = c.onSurfaceVariant, fontSize = 13.5.sp)
+                                FilterPill(stringResource(R.string.video_try_again), selected = false) { state.retryRelated() }
                             }
                         }
                     }
@@ -595,7 +618,7 @@ fun PlayerScreen(
 @Composable
 private fun MoreVideosColumn(state: PlayerState, onOpen: (VideoItem) -> Unit, contentPadding: PaddingValues, modifier: Modifier) {
     val c = MaterialTheme.colorScheme
-    val related = state.details?.related.orEmpty().filterNot { FeedFilters.blocksChannel(it) || Dismissed.hides(it) }
+    val related = state.related.filterNot { FeedFilters.blocksChannel(it) || Dismissed.hides(it) }
     val channel = state.current?.channel.orEmpty()
     val fromChannel = remember(related, channel) { related.filter { channel.isNotBlank() && it.channel == channel } }
     // 0 all, 1 from this channel, 2 the rest; back to all for each video.
@@ -622,9 +645,29 @@ private fun MoreVideosColumn(state: PlayerState, onOpen: (VideoItem) -> Unit, co
                 VideoRow(video, onClick = { onOpen(video) })
             }
         }
-        if (related.isEmpty() && state.loading) item(key = "loading") {
+        if (related.isEmpty() && state.relatedLoading) item(key = "relatedLoading") {
             Box(Modifier.fillMaxWidth().padding(top = 40.dp), Alignment.Center) {
                 CircularProgressIndicator(color = c.primary, strokeWidth = 4.dp, modifier = Modifier.size(32.dp))
+            }
+        }
+        if (related.isEmpty() && !state.relatedLoading && state.relatedError != null) item(key = "relatedError") {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(state.relatedError.orEmpty(), color = c.onSurfaceVariant, fontSize = 13.5.sp, lineHeight = 18.sp)
+                FilterPill(stringResource(R.string.video_try_again), selected = false) { state.retryRelated() }
+            }
+        }
+        if (related.isEmpty() && !state.relatedLoading && state.relatedError == null && state.current?.upcoming != true && state.details != null) item(key = "relatedEmpty") {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(R.string.video_drawer_empty), color = c.onSurfaceVariant, fontSize = 13.5.sp)
+                FilterPill(stringResource(R.string.video_try_again), selected = false) { state.retryRelated() }
             }
         }
     }

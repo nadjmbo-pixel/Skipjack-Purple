@@ -25,7 +25,7 @@
     <string name="settings_section_country">खोज के लिए देश</string>
     <string name="settings_discovery_controls">फ़ीड और फ़ोकस नियंत्रण</string>
     <string name="settings_all_groups">सभी सेटिंग्स</string>
-    <string name="home_search_fallback_notice">YouTube ने %1$s के लिए कोई सार्वजनिक होम वीडियो नहीं भेजे। ये उस देश के संदर्भ में माँगे गए “trending” के वास्तविक खोज परिणाम हैं; नतीजे फिर भी वैश्विक हो सकते हैं।</string>
+    <string name="home_search_fallback_notice">YouTube ने %1$s के लिए कोई सार्वजनिक होम वीडियो नहीं भेजे। यह एक विकल्प है: उस देश के संदर्भ में सामान्य विषयों पर बदलती हुई खोजों का मिश्रण; नतीजे फिर भी वैश्विक हो सकते हैं।</string>
     <string name="account_guest_title">अतिथि के रूप में ब्राउज़ कर रहे हैं</string>
     <string name="account_guest_body">सार्वजनिक खोज, खोज, डाउनलोड, स्थानीय प्लेलिस्ट और देखने की प्रगति साइन इन के बिना काम करते हैं। साइन इन तभी करें जब आप अपने खाते की सदस्यताएँ, सिंक किया इतिहास और प्लेलिस्ट चाहते हों।</string>
     <string name="account_guest_continue">साइन इन किए बिना जारी रखें</string>

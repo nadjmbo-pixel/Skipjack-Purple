@@ -25,7 +25,7 @@
     <string name="settings_section_country">Paese per la scoperta</string>
     <string name="settings_discovery_controls">Controlli feed e concentrazione</string>
     <string name="settings_all_groups">Tutte le impostazioni</string>
-    <string name="home_search_fallback_notice">YouTube non ha restituito video pubblici della Home per %1$s. Questi sono veri risultati di ricerca per «trending» richiesti con il contesto di quel paese; i risultati possono comunque essere globali.</string>
+    <string name="home_search_fallback_notice">YouTube non ha restituito video pubblici della Home per %1$s. Questo è un ripiego: un mix a rotazione di ricerche su argomenti generali richieste con il contesto di quel paese; i risultati possono comunque essere globali.</string>
     <string name="account_guest_title">Navigazione come ospite</string>
     <string name="account_guest_body">Scoperta pubblica, ricerca, download, playlist locali e avanzamento della visione funzionano senza accedere. Accedi solo se vuoi iscrizioni, cronologia sincronizzata e playlist del tuo account.</string>
     <string name="account_guest_continue">Continua senza accedere</string>

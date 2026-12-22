@@ -252,6 +252,7 @@ fun MyTubeApp() {
         val onCountryChange: (String?) -> Unit = { _ ->
             lib.onCountryChanged()
             search.onCountryChanged()
+            player.onCountryChanged()
         }
         CountryPreference.addListener(onCountryChange)
         onDispose { CountryPreference.removeListener(onCountryChange) }
