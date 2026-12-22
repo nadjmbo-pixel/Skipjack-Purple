@@ -274,7 +274,7 @@ class DiscoveryGuestShortsSettingsTest {
 
     @Test
     fun publicExploreFallsBackToAnonymousRegionalSearchWhenHomeHasNoVideos() = runBlocking {
-        val calls = mutableListOf<InnerTubeTestCall>()
+        val calls = java.util.Collections.synchronizedList(mutableListOf<InnerTubeTestCall>())
         InnerTube.testSession = InnerTubeTestSession(
             signedIn = true,
             respond = { call ->
@@ -292,19 +292,30 @@ class DiscoveryGuestShortsSettingsTest {
         assertTrue(page.videos.isNotEmpty())
         assertNotNull(page.next)
         assertTrue(page.chips.isEmpty())
-        assertEquals(listOf("browse", "search"), calls.map { it.endpoint })
+        assertEquals(1, calls.count { it.endpoint == "browse" })
+        val searches = calls.filter { it.endpoint == "search" }
+        assertEquals(ExploreMix.QUERIES_PER_PAGE, searches.size)
         calls.forEach {
             assertFalse(it.authenticated)
             assertNull(it.cookie)
             assertNull(it.authorization)
             assertRegional(it, "SA")
         }
-        val search = calls[1]
-        assertEquals(InnerTube.EXPLORE_FALLBACK_QUERY, search.body.getString("query"))
-        assertFalse(search.body.has("params"))
-        assertFalse(search.body.has("continuation"))
+        val queries = searches.map { it.body.getString("query") }
+        assertTrue(queries.all { it in ExploreMix.TOPICS })
+        assertEquals(queries.size, queries.toSet().size)
+        assertFalse(queries.any { it.equals("trending", ignoreCase = true) })
+        searches.forEach {
+            assertEquals(SearchFilters(type = SearchType.Videos).params(), it.body.getString("params"))
+            assertFalse(it.body.has("continuation"))
+        }
+        val decoded = ExploreMix.decodeToken(page.next)
+        assertNotNull(decoded)
+        assertEquals(CountryPreference.contextKey, decoded!!.context)
+        assertEquals(queries.toSet(), decoded.cursors.map { it.query }.toSet())
 
-        // Next pages follow the search answer's own continuation token, still anonymous and regional.
+        // Next pages continue each topic with its own YouTube token, still anonymous and regional,
+        // wrapped in the local composite token bound to the country/language context.
         calls.clear()
         InnerTube.testSession = InnerTubeTestSession(
             signedIn = true,
@@ -314,11 +325,15 @@ class DiscoveryGuestShortsSettingsTest {
             },
         )
         val more = InnerTube.exploreSearch(page.next)
-        assertEquals(1, calls.size)
-        assertEquals("search", calls.single().endpoint)
-        assertEquals(page.next, calls.single().body.getString("continuation"))
-        assertFalse(calls.single().authenticated)
-        assertRegional(calls.single(), "SA")
+        assertEquals(ExploreMix.QUERIES_PER_PAGE, calls.size)
+        assertTrue(calls.all { it.endpoint == "search" })
+        assertEquals(decoded.cursors.map { it.token }.toSet(), calls.map { it.body.getString("continuation") }.toSet())
+        calls.forEach {
+            assertFalse(it.authenticated)
+            assertNull(it.cookie)
+            assertNull(it.authorization)
+            assertRegional(it, "SA")
+        }
         assertTrue(more.searchFallback)
         assertTrue(more.videos.isNotEmpty())
     }
@@ -326,7 +341,7 @@ class DiscoveryGuestShortsSettingsTest {
     @Test
     fun publicExploreRecoversFromAPrimaryFailureButNeverSwallowsBothFailures() = runBlocking {
         // The public Home browse is refused, but the search fallback answers with real videos.
-        val calls = mutableListOf<InnerTubeTestCall>()
+        val calls = java.util.Collections.synchronizedList(mutableListOf<InnerTubeTestCall>())
         InnerTube.testSession = InnerTubeTestSession(
             signedIn = false,
             respond = { call ->
@@ -341,7 +356,8 @@ class DiscoveryGuestShortsSettingsTest {
         val recovered = InnerTube.explore()
         assertTrue(recovered.searchFallback)
         assertTrue(recovered.videos.isNotEmpty())
-        assertEquals(listOf("browse", "search"), calls.map { it.endpoint })
+        assertEquals(1, calls.count { it.endpoint == "browse" })
+        assertEquals(ExploreMix.QUERIES_PER_PAGE, calls.count { it.endpoint == "search" })
 
         // Both empty: an honest empty page (never an invented video).
         InnerTube.testSession = InnerTubeTestSession(signedIn = false, respond = { JSONObject() })

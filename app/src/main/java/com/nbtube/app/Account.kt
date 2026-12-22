@@ -8,6 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -598,13 +601,9 @@ object InnerTube {
     /** The client language sent with every InnerTube request (parsers expect English). */
     internal const val CLIENT_HL = "en"
 
-    /**
-     * Public Home's real fallback when YouTube's logged-out FEwhat_to_watch carries only its
-     * feed nudge (no videos): a regional search for this fixed general query through the same
-     * supported InnerTube search endpoint. It is labelled as fallback in Home, never as a
-     * dedicated per-country trending feed.
-     */
-    internal const val EXPLORE_FALLBACK_QUERY = "trending"
+    /** Public Explore rotates a multi-topic search fallback; see [ExploreMix]. */
+    private val exploreRound = java.util.concurrent.atomic.AtomicInteger(0)
+    internal fun resetExploreRoundForTest() { exploreRound.set(0) }
 
     /** The client country used when no Country Experience choice applies (the old default). */
     internal const val DEFAULT_GL = CountryPreference.DEFAULT_GL
@@ -637,18 +636,25 @@ object InnerTube {
     }
 
     /** Signed in when there's a session, otherwise anonymous (public pages like channels). */
-    internal fun postAny(endpoint: String, body: JSONObject, regional: Boolean = false): JSONObject =
-        if (signedInNow()) post(endpoint, body, regional = regional)
-        else post(endpoint, body, anonymous = true, regional = regional)
+    internal fun postAny(endpoint: String, body: JSONObject, regional: Boolean = false, gl: String? = null): JSONObject =
+        if (signedInNow()) post(endpoint, body, regional = regional, gl = gl)
+        else post(endpoint, body, anonymous = true, regional = regional, gl = gl)
 
-    internal fun post(endpoint: String, body: JSONObject, anonymous: Boolean = false, regional: Boolean = false): JSONObject {
+    internal fun post(
+        endpoint: String,
+        body: JSONObject,
+        anonymous: Boolean = false,
+        regional: Boolean = false,
+        gl: String? = null,
+    ): JSONObject {
+        val requestGl = gl ?: CountryPreference.resolvedGl
         val test = testSession
         if (test != null) {
             val auth = if (anonymous) null else {
                 if (!test.signedIn) throw NotSignedInException()
                 test.authorization ?: throw NotSignedInException()
             }
-            applyRequestContext(body, regional)
+            applyRequestContext(body, regional, gl = requestGl)
             val call = InnerTubeTestCall(
                 endpoint = endpoint,
                 body = JSONObject(body.toString()),
@@ -659,7 +665,7 @@ object InnerTube {
             return test.respond(call)
         }
         val auth = if (anonymous) null else Account.authorization() ?: throw NotSignedInException()
-        applyRequestContext(body, regional)
+        applyRequestContext(body, regional, gl = requestGl)
         val request = Request.Builder()
             .url("$BASE$endpoint?prettyPrint=false")
             .post(body.toString().toRequestBody(JSON_TYPE))
@@ -711,12 +717,18 @@ object InnerTube {
                 AppLog.w("MyTube", "home: signed-in discovery failed, falling back to public Explore", e)
                 null
             }
-            if (signed != null && signed.videos.isNotEmpty()) return@withContext signed
+            if (signed != null && signed.videos.isNotEmpty()) {
+                if (BuildConfig.DEBUG) AppLog.d("Discovery", "home source=signed gl=${CountryPreference.resolvedGl} ctx=${CountryPreference.contextKey} results=${signed.videos.size}")
+                return@withContext signed
+            }
+            if (BuildConfig.DEBUG) AppLog.d("Discovery", "home source=public-explore fallback=signed-unavailable gl=${CountryPreference.resolvedGl} ctx=${CountryPreference.contextKey}")
             return@withContext explore(null).copy(fallback = true)
         }
         val req = homeRequest(next)
         val root = post(req.endpoint, req.body, regional = req.regional)
-        parseFeed(root)
+        parseFeed(root).also {
+            if (BuildConfig.DEBUG) AppLog.d("Discovery", "home source=signed-next gl=${CountryPreference.resolvedGl} ctx=${CountryPreference.contextKey} results=${it.videos.size}")
+        }
     }
 
     /**
@@ -730,50 +742,152 @@ object InnerTube {
      * [FeedPage.searchFallback] so Home states plainly that it is a fallback. Both empty answers
      * stay an honest empty page; failures surface as errors (never a permanent blank list).
      */
-    suspend fun explore(next: String? = null): FeedPage = withContext(Dispatchers.IO) {
-        if (next != null) {
-            val req = homeRequest(next)
-            val root = post(req.endpoint, req.body, anonymous = true, regional = req.regional)
-            return@withContext parseFeed(root)
+    suspend fun explore(next: String? = null): FeedPage {
+        val gl = CountryPreference.resolvedGl
+        return withContext(Dispatchers.IO) {
+            if (next != null) {
+                val req = homeRequest(next)
+                val root = post(req.endpoint, req.body, anonymous = true, regional = req.regional, gl = gl)
+                return@withContext parseFeed(root)
+            }
+            val req = homeRequest(null)
+            var primaryError: Exception? = null
+            val primary = try {
+                val root = post(req.endpoint, req.body, anonymous = true, regional = req.regional, gl = gl)
+                val page = parseFeed(root)
+                page.copy(chips = parseHomeChips(root))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                primaryError = e
+                AppLog.w("MyTube", "explore: public Home failed, trying regional search fallback", e)
+                null
+            }
+            if (primary != null && primary.videos.isNotEmpty()) {
+                if (BuildConfig.DEBUG) AppLog.d("Discovery", "explore source=public-home gl=$gl ctx=${CountryPreference.contextKey} results=${primary.videos.size}")
+                return@withContext primary
+            }
+            if (BuildConfig.DEBUG) AppLog.d("Discovery", "explore source=public-home empty/failed=${primaryError != null} gl=$gl ctx=${CountryPreference.contextKey} -> search-mix fallback")
+            val fallback = try {
+                exploreSearch(null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw primaryError ?: e
+            }
+            if (fallback.videos.isNotEmpty()) return@withContext fallback
+            // Primary failed and the fallback had nothing either: show the failure with Retry.
+            if (primaryError != null) throw primaryError
+            // Both answered without errors but had no videos: an honest empty discovery page.
+            fallback
         }
-        val req = homeRequest(null)
-        var primaryError: Exception? = null
-        val primary = try {
-            val root = post(req.endpoint, req.body, anonymous = true, regional = req.regional)
-            val page = parseFeed(root)
-            page.copy(chips = parseHomeChips(root))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            primaryError = e
-            AppLog.w("MyTube", "explore: public Home failed, trying regional search fallback", e)
-            null
-        }
-        if (primary != null && primary.videos.isNotEmpty()) return@withContext primary
-        val fallback = try {
-            exploreSearch(null)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            throw primaryError ?: e
-        }
-        if (fallback.videos.isNotEmpty()) return@withContext fallback
-        // Primary failed and the fallback had nothing either: show the failure with Retry.
-        if (primaryError != null) throw primaryError
-        // Both answered without errors but had no videos: an honest empty discovery page.
-        fallback
     }
 
     /**
-     * Anonymous regional search pages used only as [explore]'s clearly marked fallback when
-     * YouTube sends no public Home videos. [next] is the search answer's own continuation token.
+     * Anonymous multi-topic regional search fallback used only as [explore]'s clearly marked
+     * fallback when YouTube sends no public Home videos. This is not presented as a country
+     * trending feed: it rotates broad general topics through the supported search endpoint with
+     * the picked `gl`, mixes/deduplicates/down-ranks their results, drops dismissed/blocked
+     * videos, and binds its local composite continuation token to the exact country/language
+     * context. [next] is that local token; each underlying YouTube continuation token is still
+     * sent to the same search endpoint anonymously.
      */
-    suspend fun exploreSearch(next: String? = null): FeedPage = withContext(Dispatchers.IO) {
-        val req = searchRequest(EXPLORE_FALLBACK_QUERY, SearchFilters(), next)
-        val root = post(req.endpoint, req.body, anonymous = true, regional = req.regional)
-        val page = parseSearch(root)
-        val videos = page.hits.mapNotNull { (it as? SearchHit.Video)?.video }
-        FeedPage(videos, page.next, searchFallback = true)
+    suspend fun exploreSearch(next: String? = null): FeedPage {
+        val gl = CountryPreference.resolvedGl
+        val context = CountryPreference.contextKey
+        return withContext(Dispatchers.IO) {
+            if (next != null) {
+                val decoded = ExploreMix.decodeToken(next)
+                if (decoded == null || decoded.context != context) {
+                    // Never send a continuation token from another country/language context.
+                    if (BuildConfig.DEBUG) AppLog.d("Discovery", "explore source=search-mix-next rejected=out-of-context ctx=$context")
+                    return@withContext FeedPage(emptyList(), null, searchFallback = true)
+                }
+                val results = exploreBatch(decoded.cursors.map { it.query to it.token }, gl)
+                val ok = results.mapIndexedNotNull { i, r -> r.getOrNull()?.let { i to it } }
+                if (ok.isEmpty()) throw results.firstNotNullOf { it.exceptionOrNull() }
+                val videos = ExploreMix.candidates(ExploreMix.mixPages(ok.map { it.second }))
+                val cursors = decoded.cursors.mapIndexedNotNull { i, old ->
+                    val result = results[i]
+                    if (result.isFailure) old
+                    else result.getOrNull()?.next?.let { ExploreMixCursor(old.query, it) }
+                }
+                val token = if (cursors.isEmpty()) null else ExploreMix.encodeToken(context, cursors)
+                if (BuildConfig.DEBUG) AppLog.d(
+                    "Discovery",
+                    "explore source=search-mix-next gl=$gl ctx=$context topics=${decoded.cursors.joinToString("+") { it.query }} results=${videos.size} next=${token != null} fallback=regional-search",
+                )
+                return@withContext FeedPage(videos, token, searchFallback = true)
+            }
+            val round = exploreRound.getAndIncrement()
+            val topics = ExploreMix.queriesFor(gl, round)
+            val results = exploreBatch(topics.map { it to null }, gl)
+            val ok = results.mapIndexedNotNull { i, r -> r.getOrNull()?.let { i to it } }
+            if (ok.isEmpty()) throw results.firstNotNullOf { it.exceptionOrNull() }
+            val videos = ExploreMix.candidates(ExploreMix.mixPages(ok.map { it.second }))
+            val cursors = ok.mapNotNull { (i, page) ->
+                page.next?.let { ExploreMixCursor(topics[i], it) }
+            }
+            val token = if (cursors.isEmpty()) null else ExploreMix.encodeToken(context, cursors)
+            if (BuildConfig.DEBUG) AppLog.d(
+                "Discovery",
+                "explore source=search-mix gl=$gl ctx=$context round=$round topics=${topics.joinToString("+")} results=${videos.size} next=${token != null} fallback=regional-search",
+            )
+            FeedPage(videos, token, searchFallback = true)
+        }
+    }
+
+    private suspend fun exploreBatch(items: List<Pair<String, String?>>, gl: String): List<Result<SearchPage>> =
+        coroutineScope {
+            items.map { (query, continuation) ->
+                async {
+                    try {
+                        val filters = if (continuation == null) SearchFilters(type = SearchType.Videos) else SearchFilters()
+                        val req = searchRequest(query, filters, continuation)
+                        val root = post(req.endpoint, req.body, anonymous = true, regional = req.regional, gl = gl)
+                        Result.success(parseSearch(root))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        AppLog.w("MyTube", "discovery search-mix topic failed: ${query.substring(0, query.length.coerceAtMost(32))} (${e.javaClass.simpleName})")
+                        Result.failure(e)
+                    }
+                }
+            }.awaitAll()
+        }
+
+    /**
+     * Related videos for a video, fetched anonymously from the supported watch-next endpoint
+     * with the selected country context (`gl`). Playback streams stay untouched: this request
+     * only produces the recommendation list, so changing country can refresh it without
+     * restarting playback.
+     */
+    suspend fun related(videoId: String, gl: String = CountryPreference.resolvedGl): List<VideoItem> {
+        val requestGl = CountryPreference.normalizeCode(gl) ?: DEFAULT_GL
+        return withContext(Dispatchers.IO) {
+            val root = post(
+                "next",
+                JSONObject().put("videoId", videoId),
+                anonymous = true,
+                regional = true,
+                gl = requestGl,
+            )
+            val raw = parseRelated(root)
+            val videos = ExploreMix.candidates(raw.filterNot { it.id == videoId }) {
+                Dismissed.hides(it) || FeedFilters.blocksChannel(it)
+            }
+            if (BuildConfig.DEBUG) AppLog.d("Discovery", "related gl=$requestGl ctx=${CountryPreference.contextKey} results=${videos.size}/${raw.size}")
+            videos
+        }
+    }
+
+    /** The watch-next `secondaryResults` videos, in YouTube's order; empty when the page has none. */
+    internal fun parseRelated(root: JSONObject): List<VideoItem> {
+        val secondary = root.optJSONObject("contents")
+            ?.optJSONObject("twoColumnWatchNextResults")
+            ?.optJSONObject("secondaryResults")
+            ?.optJSONObject("secondaryResults")
+        return if (secondary != null) parseFeed(secondary).videos else emptyList()
     }
 
     /**

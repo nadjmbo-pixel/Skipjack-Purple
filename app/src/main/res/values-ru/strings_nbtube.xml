@@ -25,7 +25,7 @@
     <string name="settings_section_country">Страна обзора</string>
     <string name="settings_discovery_controls">Настройки ленты и фокуса</string>
     <string name="settings_all_groups">Все настройки</string>
-    <string name="home_search_fallback_notice">YouTube не вернул общедоступные видео главной страницы для %1$s. Это настоящие результаты поиска по запросу «trending» с контекстом этой страны; результаты всё равно могут быть общими для всех.</string>
+    <string name="home_search_fallback_notice">YouTube не вернул общедоступные видео главной страницы для %1$s. Это запасной вариант: чередующаяся смесь запросов по общим темам с контекстом этой страны; результаты всё равно могут быть общими для всех.</string>
     <string name="account_guest_title">Просмотр как гость</string>
     <string name="account_guest_body">Общедоступные рекомендации, поиск, загрузки, локальные плейлисты и прогресс просмотра работают без входа. Входите, только если нужны подписки, синхронизированная история и плейлисты вашего аккаунта.</string>
     <string name="account_guest_continue">Продолжить без входа</string>

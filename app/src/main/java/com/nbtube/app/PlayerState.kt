@@ -256,6 +256,11 @@ class PlayerState(private val scope: CoroutineScope) {
     var actionUndo by mutableStateOf<Pair<String, () -> Unit>?>(null)
 
     private var loadJob: Job? = null
+    /** Related videos for the open video, fetched separately with the selected country context. */
+    private val relatedFeed = RelatedFeed(scope)
+    val related: List<VideoItem> get() = relatedFeed.items
+    val relatedLoading: Boolean get() = relatedFeed.loading
+    val relatedError: String? get() = relatedFeed.error
     /** A video picked before the service connection finished; started on connect. */
     private var pendingStart: VideoItem? = null
 
@@ -351,8 +356,11 @@ class PlayerState(private val scope: CoroutineScope) {
         loadAccountState(item.id)
         loadDislikes(item.id)
         loadJob?.cancel()
+        relatedFeed.reset()
         // Hasn't begun: nothing to extract yet (YouTube answers LIVE_STREAM_OFFLINE); count down to it instead.
         if (item.upcoming) { waitForStart(item); return }
+        // Recommendations load in parallel with the stream details and never touch playback.
+        relatedFeed.load(item.id)
         loadJob = scope.launch {
             runCatching { YouTube.details(item.id) }
                 .onSuccess { d ->
@@ -1232,8 +1240,23 @@ class PlayerState(private val scope: CoroutineScope) {
             .build()
     }
 
+    /** Retry button for an empty/failed related list. */
+    fun retryRelated() {
+        val item = current ?: return
+        if (item.upcoming) return
+        relatedFeed.load(item.id, force = true)
+    }
+
+    /** The selected country changed: refresh only recommendations; playback stays untouched. */
+    internal fun onCountryChanged() {
+        val item = current ?: return
+        if (item.upcoming) return
+        relatedFeed.load(item.id, force = true)
+    }
+
     fun close() {
         loadJob?.cancel()
+        relatedFeed.reset()
         controller?.run { stop(); clearMediaItems() }
         queue = emptyList()
         upNextCancelledFor = null

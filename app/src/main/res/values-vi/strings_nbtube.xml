@@ -25,7 +25,7 @@
     <string name="settings_section_country">Quốc gia khám phá</string>
     <string name="settings_discovery_controls">Điều khiển bảng tin và tập trung</string>
     <string name="settings_all_groups">Tất cả cài đặt</string>
-    <string name="home_search_fallback_notice">YouTube không trả về video Trang chủ công khai cho %1$s. Đây là kết quả tìm kiếm thật cho “trending” được yêu cầu với ngữ cảnh quốc gia đó; kết quả vẫn có thể mang tính toàn cầu.</string>
+    <string name="home_search_fallback_notice">YouTube không trả về video Trang chủ công khai cho %1$s. Đây là phương án dự phòng: tổ hợp luân phiên các tìm kiếm về chủ đề chung được gửi với ngữ cảnh quốc gia đó; kết quả vẫn có thể mang tính toàn cầu.</string>
     <string name="account_guest_title">Đang duyệt với tư cách khách</string>
     <string name="account_guest_body">Khám phá công khai, tìm kiếm, tải xuống, danh sách phát cục bộ và tiến độ xem đều hoạt động khi chưa đăng nhập. Chỉ đăng nhập nếu bạn muốn có đăng ký, lịch sử đồng bộ và danh sách phát của tài khoản.</string>
     <string name="account_guest_continue">Tiếp tục không đăng nhập</string>

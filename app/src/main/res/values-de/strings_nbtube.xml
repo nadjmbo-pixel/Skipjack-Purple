@@ -25,7 +25,7 @@
     <string name="settings_section_country">Land für Entdecken</string>
     <string name="settings_discovery_controls">Feed- &amp; Fokussteuerung</string>
     <string name="settings_all_groups">Alle Einstellungen</string>
-    <string name="home_search_fallback_notice">YouTube hat keine öffentlichen Startseiten-Videos für %1$s geliefert. Dies sind echte Suchergebnisse für „trending“ mit dem Länderkontext; die Ergebnisse können trotzdem global sein.</string>
+    <string name="home_search_fallback_notice">YouTube hat keine öffentlichen Startseiten-Videos für %1$s geliefert. Dies ist ein Ersatz: eine wechselnde Mischung von Suchanfragen zu allgemeinen Themen mit dem Länderkontext; die Ergebnisse können trotzdem global sein.</string>
     <string name="account_guest_title">Als Gast unterwegs</string>
     <string name="account_guest_body">Öffentliche Entdeckung, Suche, Downloads, lokale Playlists und Wiedergabefortschritt funktionieren ohne Anmeldung. Melde dich nur an, wenn du Abos, synchronisierten Verlauf und Playlists deines Kontos möchtest.</string>
     <string name="account_guest_continue">Ohne Anmeldung weiter</string>

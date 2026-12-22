@@ -25,7 +25,7 @@
     <string name="settings_section_country">País para el descubrimiento</string>
     <string name="settings_discovery_controls">Controles de feed y enfoque</string>
     <string name="settings_all_groups">Todos los ajustes</string>
-    <string name="home_search_fallback_notice">YouTube no devolvió vídeos públicos de Inicio para %1$s. Estos son resultados de búsqueda reales de «trending» solicitados con el contexto de ese país; pueden seguir siendo globales.</string>
+    <string name="home_search_fallback_notice">YouTube no devolvió vídeos públicos de Inicio para %1$s. Esto es un respaldo: una mezcla rotativa de búsquedas sobre temas generales solicitadas con el contexto de ese país; los resultados pueden seguir siendo globales.</string>
     <string name="account_guest_title">Navegando como invitado</string>
     <string name="account_guest_body">El descubrimiento público, la búsqueda, las descargas, las listas locales y el progreso de reproducción funcionan sin iniciar sesión. Inicia sesión solo si quieres las suscripciones, el historial sincronizado y las listas de tu cuenta.</string>
     <string name="account_guest_continue">Continuar sin iniciar sesión</string>

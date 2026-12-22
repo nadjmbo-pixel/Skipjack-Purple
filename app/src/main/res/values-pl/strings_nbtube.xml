@@ -25,7 +25,7 @@
     <string name="settings_section_country">Kraj odkrywania</string>
     <string name="settings_discovery_controls">Sterowanie kanałem i skupieniem</string>
     <string name="settings_all_groups">Wszystkie ustawienia</string>
-    <string name="home_search_fallback_notice">YouTube nie zwrócił publicznych filmów strony głównej dla %1$s. To prawdziwe wyniki wyszukiwania „trending” wysłanego z kontekstem tego kraju; wyniki mogą nadal być globalne.</string>
+    <string name="home_search_fallback_notice">YouTube nie zwrócił publicznych filmów strony głównej dla %1$s. To rozwiązanie zastępcze: rotacyjna mieszanka wyszukiwań ogólnych tematów wysłanych z kontekstem tego kraju; wyniki mogą nadal być globalne.</string>
     <string name="account_guest_title">Przeglądanie jako gość</string>
     <string name="account_guest_body">Publiczne odkrywanie, wyszukiwanie, pobieranie, lokalne playlisty i postęp oglądania działają bez logowania. Zaloguj się tylko, jeśli chcesz subskrypcje, zsynchronizowaną historię i playlisty swojego konta.</string>
     <string name="account_guest_continue">Kontynuuj bez logowania</string>
